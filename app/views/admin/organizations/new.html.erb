@@ -1,0 +1,83 @@
+<div class="max-w-2xl mx-auto space-y-6">
+  <div class="flex items-center gap-4 pb-4 border-b border-border">
+    <%= link_to admin_organizations_path, class: "p-2 rounded-xl bg-surface border border-border-strong text-foreground hover:bg-background transition" do %>
+      <%= icon "arrow-left", class: "w-5 h-5" %>
+    <% end %>
+    <div>
+      <h1 class="text-2xl font-bold text-foreground tracking-tight">New organization</h1>
+      <p class="text-sm text-muted">Its first admin is invited by email and chooses their own password.</p>
+    </div>
+  </div>
+
+  <%= form_with url: admin_organizations_path, multipart: true, class: "space-y-6" do |form| %>
+    <div class="p-5 sm:p-6 rounded-2xl bg-surface border border-border space-y-5">
+      <h2 class="text-xs font-bold uppercase tracking-wider text-foreground">The organization</h2>
+
+      <% if @organization.errors.any? %>
+        <div class="p-4 bg-danger/10 border border-danger/40 text-danger-ink rounded-xl text-sm">
+          <p class="font-bold mb-1"><%= pluralize(@organization.errors.count, "error") %> in the organization:</p>
+          <ul class="list-disc list-inside space-y-1">
+            <% @organization.errors.full_messages.each do |message| %><li><%= message %></li><% end %>
+          </ul>
+        </div>
+      <% end %>
+
+      <div>
+        <%= label_tag "organization[name]", "Name", class: "block text-xs font-semibold uppercase tracking-wider text-foreground mb-1.5" %>
+        <%= text_field_tag "organization[name]", @organization.name, required: true, autofocus: true,
+              placeholder: "e.g. Acme Produce Co", class: "w-full px-3.5 py-2.5 rounded-xl text-sm" %>
+      </div>
+
+      <div>
+        <%= label_tag "organization[time_zone]", "Timezone", class: "block text-xs font-semibold uppercase tracking-wider text-foreground mb-1.5" %>
+        <%= time_zone_select "organization", :time_zone, nil, { default: Organization::DEFAULT_TIME_ZONE },
+              { class: "w-full px-3.5 py-2.5 rounded-xl text-sm" } %>
+        <p class="text-xs text-muted mt-1">Their screens show timestamps in this zone.</p>
+      </div>
+
+      <div>
+        <%= label_tag "organization[logo]", "Logo (optional)", class: "block text-xs font-semibold uppercase tracking-wider text-foreground mb-1.5" %>
+        <%= file_field_tag "organization[logo]", accept: "image/png,image/jpeg,image/webp",
+              class: "block w-full text-xs text-muted file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-accent file:text-on-dark hover:file:bg-accent-dark cursor-pointer" %>
+        <p class="text-xs text-muted mt-1">Shown in their header. PNG, JPEG or WEBP.</p>
+      </div>
+    </div>
+
+    <div class="p-5 sm:p-6 rounded-2xl bg-surface border border-border space-y-5">
+      <h2 class="text-xs font-bold uppercase tracking-wider text-foreground">Their first admin</h2>
+
+      <% if @admin.errors.any? %>
+        <div class="p-4 bg-danger/10 border border-danger/40 text-danger-ink rounded-xl text-sm">
+          <p class="font-bold mb-1"><%= pluralize(@admin.errors.count, "error") %> in the admin account:</p>
+          <ul class="list-disc list-inside space-y-1">
+            <% @admin.errors.full_messages.each do |message| %><li><%= message %></li><% end %>
+          </ul>
+        </div>
+      <% end %>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div>
+          <%= label_tag "user[username]", "Username", class: "block text-xs font-semibold uppercase tracking-wider text-foreground mb-1.5" %>
+          <%= text_field_tag "user[username]", @admin.username, required: true, autocomplete: "off",
+                data: { "1p-ignore": "true", lpignore: "true" }, class: "w-full px-3.5 py-2.5 rounded-xl text-sm" %>
+        </div>
+        <div>
+          <%= label_tag "user[email]", "Email", class: "block text-xs font-semibold uppercase tracking-wider text-foreground mb-1.5" %>
+          <%= email_field_tag "user[email]", @admin.email, required: true,
+                placeholder: "admin@example.com", class: "w-full px-3.5 py-2.5 rounded-xl text-sm" %>
+        </div>
+      </div>
+
+      <p class="text-xs text-muted">
+        No password is set here. The invitation email carries the only link that sets one,
+        and it works for seven days.
+      </p>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-3">
+      <%= form.submit "Create organization and invite",
+            class: "px-4 py-2.5 rounded-xl text-sm font-bold bg-accent text-on-dark hover:bg-accent-dark transition cursor-pointer" %>
+      <%= link_to "Cancel", admin_organizations_path, class: "px-3 py-2 text-sm font-semibold text-muted hover:text-foreground" %>
+    </div>
+  <% end %>
+</div>

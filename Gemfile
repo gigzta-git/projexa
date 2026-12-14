@@ -41,6 +41,29 @@ gem "google-cloud-storage", "~> 1.58"
 
 gem "pagy", "~> 43.2"
 
+# Ruby 3.4 no longer ships csv as a default gem, and roo requires it.
+gem "csv", "~> 3.3"
+
+# Read the client's Excel workbooks directly, so the trade structure import needs no
+# manual "save as CSV" step. (Brings nokogiri with it.)
+gem "roo", "~> 2.10"
+
+# Programme import: MSPDI XML (Project's own export) with Nokogiri, and text out of a
+# printed PDF for the printout contractors actually send.
+gem "pdf-reader", "~> 2.13"
+
+# The project cash flow report: laid out in Ruby, no browser on the server.
+gem "prawn", "~> 2.5"
+gem "prawn-table", "~> 0.2"
+
+# prawn loads "matrix" at boot but does not declare it, and the production bundle
+# excludes the test group it would otherwise arrive with.
+gem "matrix", "~> 0.4"
+
+# Currency arithmetic and formatting for the project cash model: every amount is
+# stored in cents, and money keeps the display honest.
+gem "money", "~> 6.19"
+
 group :development, :test do
   # See https://guides.rubyonrails.org/debugging_rails_applications.html#debugging-with-the-debug-gem
   gem "debug", platforms: %i[ mri mswin mingw x64_mingw ], require: "debug/prelude"

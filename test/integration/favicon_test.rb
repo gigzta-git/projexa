@@ -8,6 +8,8 @@ class FaviconTest < ActionDispatch::IntegrationTest
   test "the signed-in app advertises the icons" do
     sign_in_as users(:verified_user)
     get root_path
+    assert_redirected_to edit_user_path
+    follow_redirect!
 
     assert_response :success
     assert_select "link[rel='icon'][type='image/svg+xml'][href*='icon'][href$='.svg']"
@@ -40,5 +42,17 @@ class FaviconTest < ActionDispatch::IntegrationTest
     %w[icon.svg icon-192.png icon-512.png favicon_16x16.png favicon_32x32.png].each do |name|
       assert File.exist?(Rails.root.join("app/assets/images", name)), "#{name} is missing"
     end
+    assert File.exist?(Rails.root.join("public/favicon.ico")), "the /favicon.ico fallback is missing"
+  end
+
+  # The tab icon is the Projexa mark in the app's own palette. It shipped once as the
+  # previous product's lime "C", which is the bug this pins shut.
+  test "the mark uses the app's palette, not another product's" do
+    svg = File.read(Rails.root.join("app/assets/images/icon.svg"))
+
+    assert_match(/#14263D/i, svg, "the navy tile colour is missing")
+    assert_match(/#168C83/i, svg, "the teal accent is missing")
+    assert_no_match(/#C6F36B/i, svg, "the old lime belongs to the previous product's palette")
+    assert_no_match(/#111C19/i, svg, "the old ink belongs to the previous product's palette")
   end
 end

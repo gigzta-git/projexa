@@ -57,6 +57,6 @@ class SignInFlowTest < ApplicationSystemTestCase
 
     visit sign_in_path
     assert_no_selector "input[name='password']"
-    assert_current_path root_path
+    assert_current_path admin_dashboard_path, ignore_query: true
   end
 end

@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Project xmlns="http://schemas.microsoft.com/project">
+  <Name>Test programme</Name>
+  <Tasks>
+    <Task>
+      <UID>1</UID><ID>1</ID><Name>Excavation and Shoring</Name>
+      <OutlineLevel>1</OutlineLevel><Summary>1</Summary><Milestone>0</Milestone>
+      <Start>2026-06-18T08:00:00</Start><Finish>2027-01-29T17:00:00</Finish>
+      <Duration>PT1136H0M0S</Duration><PercentComplete>60</PercentComplete>
+    </Task>
+    <Task>
+      <UID>2</UID><ID>2</ID><Name>Piling and Shotcrete Package</Name>
+      <OutlineLevel>2</OutlineLevel><Summary>0</Summary><Milestone>0</Milestone>
+      <Start>2026-06-18T08:00:00</Start><Finish>2026-09-04T17:00:00</Finish>
+      <Duration>PT448H0M0S</Duration><PercentComplete>100</PercentComplete>
+    </Task>
+    <Task>
+      <UID>3</UID><ID>3</ID><Name>Excavation</Name>
+      <OutlineLevel>2</OutlineLevel><Summary>0</Summary><Milestone>0</Milestone>
+      <Start>2026-09-07T08:00:00</Start><Finish>2027-01-29T17:00:00</Finish>
+      <Duration>PT744H0M0S</Duration><PercentComplete>34</PercentComplete>
+    </Task>
+    <Task>
+      <UID>5</UID><ID>5</ID><Name>Formwork Level 2 poured ahead of program</Name>
+      <OutlineLevel>3</OutlineLevel><Summary>0</Summary><Milestone>0</Milestone>
+      <Start>2027-01-04T08:00:00</Start><Finish>2027-01-29T17:00:00</Finish>
+      <Duration>PT160H0M0S</Duration><PercentComplete>0</PercentComplete>
+    </Task>
+    <Task>
+      <UID>4</UID><ID>4</ID><Name>Formwork</Name>
+      <OutlineLevel>2</OutlineLevel><Summary>0</Summary><Milestone>0</Milestone>
+      <Start>2027-02-25T08:00:00</Start><Finish>2027-05-31T17:00:00</Finish>
+      <Duration>PT496H0M0S</Duration><PercentComplete>0</PercentComplete>
+    </Task>
+  </Tasks>
+</Project>

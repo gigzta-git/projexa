@@ -5,8 +5,22 @@ module Admin
     include RecordsAudit
     before_action :require_staff
     layout "admin"
+    after_action :remember_last_project
 
     private
+
+    # Any page inside a project — its own page, a discipline, a trade, an import or a
+    # delay — makes that project the one sign-in and "/" take this person back to.
+    # The project-scoped controllers all assign @project; anywhere else there is
+    # nothing to remember.
+    def remember_last_project
+      project = @project if defined?(@project)
+      return unless project&.persisted? && Current.user
+      return unless project.organization_id == Current.user.organization_id
+      return if Current.user.last_project_id == project.id
+
+      Current.user.update_column(:last_project_id, project.id)
+    end
 
     # Both an organization's admin and the platform super_admin can reach the admin area.
     def require_staff

@@ -70,12 +70,28 @@ Rails.application.routes.draw do
       end
     end
 
-    # Read-only for the platform super admin: organizations are created at
-    # sign-up, not provisioned here.
-    resources :organizations, only: %i[ index show ]
+    # The platform super admin creates tenants here (organization + its first admin
+    # as an invited account) as well as seeing them; sign-up creates them too.
+    resources :organizations, only: %i[ index show new create ]
 
     # Inviting a teammate: they set their own password from the email.
     resources :invitations, only: %i[ new create ]
+
+    # A project's trade structure — disciplines, the trades beneath them — and the
+    # recorded delay events that stretch its cash forecast.
+    resources :projects do
+      member do
+        get :cash_flow, defaults: { format: :pdf }
+        # One upload for both files: the cash flow workbook and the programme.
+        post :import
+      end
+      resources :trade_disciplines, only: %i[ index show ]
+      # Recorded delay events (weather days actually lost, and later other kinds).
+      resources :delays, only: %i[ create destroy ], controller: "project_delays"
+      resources :trades, only: %i[ show new create edit update destroy ] do
+        resources :activities, only: %i[ create destroy ], controller: "trade_activities"
+      end
+    end
 
     # An admin's settings for their own organization (name, timezone, logo).
     resource :organization_settings, only: %i[ edit update ], as: :organization_settings

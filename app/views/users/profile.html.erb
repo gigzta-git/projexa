@@ -2,12 +2,12 @@
   <div class="flex items-center gap-6">
     <%= user_avatar_tag(@user, classes: "w-20 h-20 text-3xl") %>
     <div>
-      <h1 class="text-2xl font-bold text-app-text"><%= @user.username %></h1>
-      <p class="text-app-muted"><%= @user.email %></p>
+      <h1 class="text-2xl font-bold text-foreground"><%= @user.username %></h1>
+      <p class="text-muted"><%= @user.email %></p>
     </div>
   </div>
 
   <div class="mt-8">
-    <%= link_to "Edit account", edit_user_path, class: "text-brand-strong hover:underline" %>
+    <%= link_to "Edit account", edit_user_path, class: "text-accent-strong hover:underline" %>
   </div>
 </div>

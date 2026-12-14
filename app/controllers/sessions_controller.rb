@@ -63,7 +63,7 @@ class SessionsController < ApplicationController
         expires: Session::INACTIVITY_TIMEOUT.from_now
       }
 
-      redirect_to after_sign_in_path_for(root_path), notice: "Signed in successfully"
+      redirect_to after_sign_in_path_for(root_path, user: user), notice: "Signed in successfully"
     else
       count = Projexa::LoginThrottle.record_failure!(username: login)
       Rails.logger.warn "Login failed: IP=#{request.ip} username=#{login.inspect} attempts=#{count}"

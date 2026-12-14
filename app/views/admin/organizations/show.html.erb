@@ -1,39 +1,45 @@
 <div class="max-w-3xl mx-auto space-y-6">
-  <div class="flex items-center gap-4 pb-4 border-b border-app-border">
-    <%= link_to admin_organizations_path, class: "p-2 rounded-xl bg-app-surface border border-input-border text-app-text hover:bg-app-bg transition" do %>
+  <div class="flex items-center gap-4 pb-4 border-b border-border">
+    <%= link_to admin_organizations_path, class: "p-2 rounded-xl bg-surface border border-border-strong text-foreground hover:bg-background transition" do %>
       <%= icon "arrow-left", class: "w-5 h-5" %>
     <% end %>
     <div class="flex items-center gap-3 min-w-0">
       <%= org_brand_tag(@organization, classes: "w-10 h-10 text-base") %>
       <div class="min-w-0">
-        <h1 class="text-2xl font-bold text-app-text tracking-tight truncate"><%= @organization.name %></h1>
-        <p class="text-sm text-app-muted">Created <%= @organization.created_at.strftime("%-d %b %Y") %></p>
+        <h1 class="text-2xl font-bold text-foreground tracking-tight truncate"><%= @organization.name %></h1>
+        <p class="text-sm text-muted">Created <%= @organization.created_at.strftime("%-d %b %Y") %></p>
       </div>
     </div>
   </div>
 
-  <section class="p-5 rounded-2xl bg-app-surface border border-app-border">
-    <h2 class="text-xs font-bold uppercase tracking-wider text-app-muted mb-3">People</h2>
-    <p class="text-sm text-app-muted mb-4">
+  <section class="p-5 rounded-2xl bg-surface border border-border">
+    <h2 class="text-xs font-bold uppercase tracking-wider text-foreground mb-3">People</h2>
+    <p class="text-sm text-muted mb-4">
       <%= pluralize(@member_count, "person", plural: "people") %> ·
       <%= pluralize(@pending_count, "pending invitation") %> ·
       timezone <%= @organization.resolved_time_zone %>
     </p>
 
+    <% if @pending_count.positive? %>
+      <p class="text-xs text-warning-ink font-semibold mb-3">
+        <%= pluralize(@pending_count, "invitation") %> still waiting to be accepted.
+      </p>
+    <% end %>
+
     <% if @admins.any? %>
-      <ul class="divide-y divide-app-border text-sm">
+      <ul class="divide-y divide-border text-sm">
         <% @admins.each do |admin| %>
           <li class="py-2.5 flex items-center gap-3">
             <%= user_avatar_tag(admin, classes: "w-8 h-8 text-xs") %>
             <div class="min-w-0">
-              <p class="font-semibold text-app-text truncate"><%= admin.username %></p>
-              <p class="text-xs text-app-muted truncate"><%= admin.email.presence || "no email" %></p>
+              <p class="font-semibold text-foreground truncate"><%= admin.username %></p>
+              <p class="text-xs text-muted truncate"><%= admin.email.presence || "no email" %></p>
             </div>
           </li>
         <% end %>
       </ul>
     <% else %>
-      <p class="text-sm text-app-muted">This organization has no admin.</p>
+      <p class="text-sm text-muted">This organization has no admin.</p>
     <% end %>
   </section>
 </div>

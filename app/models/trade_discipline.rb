@@ -1,0 +1,21 @@
+# frozen_string_literal: true
+
+# A Trade Discipline — the sheet's top level: Excavation and Shoring, Structure,
+# Facade, Fit Out, Services, Provisional Sum, Other, plus Preliminaries and the
+# Commercial block (margin, variations) which carry no work of their own.
+class TradeDiscipline < ApplicationRecord
+  SECTIONS = %w[construction preliminaries commercial].freeze
+
+  belongs_to :project
+  has_many :trades, -> { order(:position, :name) }, dependent: :destroy
+
+  validates :name, presence: true
+  validates :section, inclusion: { in: SECTIONS }
+
+  scope :construction, -> { where(section: "construction") }
+  scope :ordered, -> { order(:position, :name) }
+
+  def total_cents
+    trades.joins(:trade_costs).sum("trade_costs.amount_cents")
+  end
+end

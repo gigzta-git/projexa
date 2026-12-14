@@ -1,7 +1,9 @@
 class HomeController < ApplicationController
-  # The signed-in landing: a way into the admin area for staff and into the
-  # account screens for everyone else. Visitors are sent to sign in.
+  # The front door: whoever is signed in goes straight to where they belong — the
+  # project they were last working in, or their landing page. Visitors sign in.
   def index
-    redirect_to sign_in_path if Current.user.nil?
+    return redirect_to sign_in_path if Current.user.nil?
+
+    redirect_to home_path_for(Current.user)
   end
 end

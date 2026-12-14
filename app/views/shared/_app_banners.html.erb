@@ -1,13 +1,13 @@
 <%# System-wide notices shown above the page on every screen that includes them. %>
 <% unless Projexa::MailSettings.configured? %>
-  <div class="bg-error/10 border-b border-error/30">
+  <div class="bg-danger/10 border-b border-danger/30">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
-      <p class="text-error-ink">
+      <p class="text-danger-ink">
         <span class="font-semibold">Email isn't set up.</span>
         <%= Projexa::MailSettings.delivery_note %>
         Missing: <span class="font-mono"><%= Projexa::MailSettings.missing.join(", ") %></span>
       </p>
-      <p class="text-error-ink">
+      <p class="text-danger-ink">
         Set them in <span class="font-mono">.env</span> then run
         <span class="font-mono">bin/rails projexa:mail:test[you@example.com]</span> to check.
       </p>
@@ -29,7 +29,7 @@
         </p>
       </div>
       <%= button_to "Resend the link", resend_email_verification_path,
-            class: "inline-flex flex-none items-center rounded-lg px-3 py-1.5 text-[11px] font-bold bg-app-text text-app-surface hover:opacity-90 transition cursor-pointer" %>
+            class: "inline-flex flex-none items-center rounded-lg px-3 py-1.5 text-[11px] font-bold bg-primary text-on-dark hover:opacity-90 transition cursor-pointer" %>
     </div>
   </div>
 <% end %>

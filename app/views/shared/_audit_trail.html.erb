@@ -1,15 +1,15 @@
 <%# One audit trail, rendered by every screen that shows one. Locals: events, empty_text %>
 <% if events.any? %>
-  <ol class="rounded-2xl bg-app-surface border border-app-border divide-y divide-app-border overflow-hidden"
+  <ol class="rounded-2xl bg-surface border border-border divide-y divide-border overflow-hidden"
       data-testid="audit-trail">
     <% events.each do |event| %>
       <li class="flex items-start gap-3 p-4" data-testid="audit-event" data-kind="<%= event.kind %>">
-        <div class="w-9 h-9 rounded-xl bg-app-bg border border-app-border flex items-center justify-center flex-shrink-0 text-app-muted">
+        <div class="w-9 h-9 rounded-xl bg-background border border-border flex items-center justify-center flex-shrink-0 text-muted">
           <%= icon(audit_event_icon(event.kind), class: "w-4 h-4") %>
         </div>
         <div class="min-w-0 flex-1">
-          <p class="text-sm font-semibold text-app-text"><%= event.description %></p>
-          <p class="text-xs text-app-muted mt-0.5">
+          <p class="text-sm font-semibold text-foreground"><%= event.description %></p>
+          <p class="text-xs text-muted mt-0.5">
             <%= event.actor %>
             &bull; <%= event.created_at.in_time_zone(Time.zone).strftime("%a %b %-d, %Y %-I:%M %p") %>
           </p>
@@ -18,6 +18,6 @@
     <% end %>
   </ol>
 <% else %>
-  <p class="text-sm text-app-muted p-4 rounded-2xl bg-app-surface border border-app-border"
+  <p class="text-sm text-muted p-4 rounded-2xl bg-surface border border-border"
      data-testid="audit-empty"><%= empty_text %></p>
 <% end %>

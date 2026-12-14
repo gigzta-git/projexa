@@ -1,16 +1,16 @@
 <div class="max-w-3xl mx-auto space-y-6">
-  <div class="flex items-center justify-between gap-4 pb-4 border-b border-app-border">
+  <div class="flex items-center justify-between gap-4 pb-4 border-b border-border">
     <div class="flex items-center gap-4">
-      <%= link_to admin_user_path(@user), class: "p-2 rounded-xl bg-app-surface border border-input-border text-app-text hover:bg-app-bg transition" do %>
+      <%= link_to admin_user_path(@user), class: "p-2 rounded-xl bg-surface border border-border-strong text-foreground hover:bg-background transition" do %>
         <%= icon "arrow-left", class: "w-5 h-5" %>
       <% end %>
       <div>
-        <h1 class="text-2xl font-bold text-app-text tracking-tight">Edit <%= @user.username %></h1>
-        <p class="text-sm text-app-muted">Update their details, role or password.</p>
+        <h1 class="text-2xl font-bold text-foreground tracking-tight">Edit <%= @user.username %></h1>
+        <p class="text-sm text-muted">Update their details, role or password.</p>
       </div>
     </div>
     <%= link_to "View profile", admin_user_path(@user),
-          class: "px-3.5 py-2 rounded-xl text-xs font-semibold bg-app-surface border border-input-border text-app-text hover:bg-app-bg transition" %>
+          class: "px-3.5 py-2 rounded-xl text-xs font-semibold bg-surface border border-border-strong text-foreground hover:bg-background transition" %>
   </div>
 
   <%= render "form", user: @user %>

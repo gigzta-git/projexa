@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_01_01_000000) do
+ActiveRecord::Schema[8.1].define(version: 2026_01_02_001100) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -42,6 +42,25 @@ ActiveRecord::Schema[8.1].define(version: 2026_01_01_000000) do
     t.index ["blob_id", "variation_digest"], name: "index_active_storage_variant_records_uniqueness", unique: true
   end
 
+  create_table "activities", force: :cascade do |t|
+    t.bigint "project_id", null: false
+    t.string "source_uid"
+    t.string "name", null: false
+    t.integer "outline_level", default: 1, null: false
+    t.date "starts_on"
+    t.date "finishes_on"
+    t.integer "duration_days"
+    t.integer "percent_complete", default: 0, null: false
+    t.boolean "milestone", default: false, null: false
+    t.boolean "summary", default: false, null: false
+    t.integer "position", default: 0, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["project_id", "position"], name: "index_activities_on_project_id_and_position"
+    t.index ["project_id", "source_uid"], name: "index_activities_on_project_id_and_source_uid", unique: true
+    t.index ["project_id"], name: "index_activities_on_project_id"
+  end
+
   create_table "audit_events", force: :cascade do |t|
     t.string "auditable_type", null: false
     t.bigint "auditable_id", null: false
@@ -59,6 +78,80 @@ ActiveRecord::Schema[8.1].define(version: 2026_01_01_000000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index "lower((name)::text)", name: "index_organizations_on_lower_name", unique: true
+  end
+
+  create_table "project_delays", force: :cascade do |t|
+    t.bigint "project_id", null: false
+    t.string "kind", default: "weather", null: false
+    t.string "label"
+    t.date "starts_on", null: false
+    t.date "finishes_on", null: false
+    t.decimal "days_lost", precision: 6, scale: 2, default: "0.0", null: false
+    t.string "scope", default: "project", null: false
+    t.bigint "trade_discipline_id"
+    t.string "method", default: "stretch", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["kind"], name: "index_project_delays_on_kind"
+    t.index ["project_id"], name: "index_project_delays_on_project_id"
+    t.index ["trade_discipline_id"], name: "index_project_delays_on_trade_discipline_id"
+    t.check_constraint "days_lost >= 0::numeric", name: "project_delays_days_lost_positive"
+  end
+
+  create_table "project_holidays", force: :cascade do |t|
+    t.bigint "project_id", null: false
+    t.date "occurs_on", null: false
+    t.string "name"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["project_id", "occurs_on"], name: "index_project_holidays_on_project_id_and_occurs_on", unique: true
+    t.index ["project_id"], name: "index_project_holidays_on_project_id"
+  end
+
+  create_table "project_imports", force: :cascade do |t|
+    t.bigint "project_id", null: false
+    t.bigint "imported_by_id"
+    t.string "workbook_filename"
+    t.string "programme_filename"
+    t.integer "trades", default: 0, null: false
+    t.integer "activities", default: 0, null: false
+    t.integer "dated_trades", default: 0, null: false
+    t.integer "total_trades", default: 0, null: false
+    t.integer "unlinked_activities", default: 0, null: false
+    t.jsonb "unmatched_trades", default: [], null: false
+    t.bigint "total_cents"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["imported_by_id"], name: "index_project_imports_on_imported_by_id"
+    t.index ["project_id", "created_at"], name: "index_project_imports_on_project_id_and_created_at"
+    t.index ["project_id"], name: "index_project_imports_on_project_id"
+  end
+
+  create_table "project_periods", force: :cascade do |t|
+    t.bigint "project_id", null: false
+    t.date "starts_on", null: false
+    t.string "label"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["project_id", "starts_on"], name: "index_project_periods_on_project_id_and_starts_on", unique: true
+    t.index ["project_id"], name: "index_project_periods_on_project_id"
+  end
+
+  create_table "projects", force: :cascade do |t|
+    t.bigint "organization_id", null: false
+    t.string "name", null: false
+    t.string "currency", default: "AUD", null: false
+    t.date "data_date"
+    t.integer "working_days", default: [1, 2, 3, 4, 5], null: false, array: true
+    t.string "client_name"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.string "forecast_stance", default: "balanced", null: false
+    t.decimal "contingency_pct", precision: 5, scale: 2, default: "2.5", null: false
+    t.boolean "include_provisional_sums", default: true, null: false
+    t.datetime "programme_imported_at"
+    t.index ["organization_id", "name"], name: "index_projects_on_organization_id_and_name", unique: true
+    t.index ["organization_id"], name: "index_projects_on_organization_id"
   end
 
   create_table "sessions", force: :cascade do |t|
@@ -215,6 +308,65 @@ ActiveRecord::Schema[8.1].define(version: 2026_01_01_000000) do
     t.index ["key"], name: "index_solid_queue_semaphores_on_key", unique: true
   end
 
+  create_table "trade_activities", force: :cascade do |t|
+    t.bigint "trade_id", null: false
+    t.bigint "activity_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.string "origin", default: "imported", null: false
+    t.index ["activity_id"], name: "index_trade_activities_on_activity_id"
+    t.index ["origin"], name: "index_trade_activities_on_origin"
+    t.index ["trade_id", "activity_id"], name: "index_trade_activities_on_trade_id_and_activity_id", unique: true
+    t.index ["trade_id"], name: "index_trade_activities_on_trade_id"
+  end
+
+  create_table "trade_costs", force: :cascade do |t|
+    t.bigint "trade_id", null: false
+    t.string "basis", default: "monthly", null: false
+    t.bigint "project_period_id"
+    t.date "occurs_on"
+    t.bigint "amount_cents", default: 0, null: false
+    t.string "note"
+    t.string "origin", default: "client", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["project_period_id"], name: "index_trade_costs_on_project_period_id"
+    t.index ["trade_id", "project_period_id"], name: "index_trade_costs_monthly_unique", unique: true, where: "((basis)::text = 'monthly'::text)"
+    t.index ["trade_id"], name: "index_trade_costs_on_trade_id"
+    t.check_constraint "basis::text = 'monthly'::text AND project_period_id IS NOT NULL AND occurs_on IS NULL OR basis::text = 'project_total'::text AND project_period_id IS NULL AND occurs_on IS NOT NULL", name: "trade_costs_basis_shape"
+  end
+
+  create_table "trade_disciplines", force: :cascade do |t|
+    t.bigint "project_id", null: false
+    t.string "section", default: "construction", null: false
+    t.string "name", null: false
+    t.string "code"
+    t.integer "position", default: 0, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["project_id", "code"], name: "index_trade_disciplines_on_project_id_and_code", unique: true
+    t.index ["project_id", "position"], name: "index_trade_disciplines_on_project_id_and_position"
+    t.index ["project_id"], name: "index_trade_disciplines_on_project_id"
+  end
+
+  create_table "trades", force: :cascade do |t|
+    t.bigint "trade_discipline_id", null: false
+    t.string "name", null: false
+    t.string "code"
+    t.integer "position", default: 0, null: false
+    t.date "starts_on"
+    t.date "finishes_on"
+    t.string "origin", default: "client", null: false
+    t.string "source_ref"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.string "activity_pattern"
+    t.string "spread"
+    t.index ["trade_discipline_id", "code"], name: "index_trades_on_trade_discipline_id_and_code", unique: true
+    t.index ["trade_discipline_id", "position"], name: "index_trades_on_trade_discipline_id_and_position"
+    t.index ["trade_discipline_id"], name: "index_trades_on_trade_discipline_id"
+  end
+
   create_table "users", force: :cascade do |t|
     t.bigint "organization_id"
     t.string "email"
@@ -226,11 +378,29 @@ ActiveRecord::Schema[8.1].define(version: 2026_01_01_000000) do
     t.datetime "email_verified_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.bigint "last_project_id"
     t.index ["created_at"], name: "index_users_on_created_at"
     t.index ["email"], name: "index_users_on_email", unique: true
     t.index ["invited_at"], name: "index_users_on_invited_at"
+    t.index ["last_project_id"], name: "index_users_on_last_project_id"
     t.index ["organization_id", "role"], name: "index_users_on_organization_id_and_role"
     t.index ["organization_id"], name: "index_users_on_organization_id"
     t.index ["username"], name: "index_users_on_username", unique: true
   end
+
+  add_foreign_key "activities", "projects"
+  add_foreign_key "project_delays", "projects"
+  add_foreign_key "project_delays", "trade_disciplines"
+  add_foreign_key "project_holidays", "projects"
+  add_foreign_key "project_imports", "projects"
+  add_foreign_key "project_imports", "users", column: "imported_by_id"
+  add_foreign_key "project_periods", "projects"
+  add_foreign_key "projects", "organizations"
+  add_foreign_key "trade_activities", "activities"
+  add_foreign_key "trade_activities", "trades"
+  add_foreign_key "trade_costs", "project_periods"
+  add_foreign_key "trade_costs", "trades"
+  add_foreign_key "trade_disciplines", "projects"
+  add_foreign_key "trades", "trade_disciplines"
+  add_foreign_key "users", "projects", column: "last_project_id", on_delete: :nullify
 end

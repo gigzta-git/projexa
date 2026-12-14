@@ -2,8 +2,8 @@
 
 Projexa is a starter Rails 8.1 application (PostgreSQL, Hotwire/Stimulus, Tailwind):
 accounts, organizations, invitations and a small admin area. Multi-tenant: a signed-up
-organization owns its people; one seeded platform super admin can see every
-organization read-only. There is no other product on top yet — when a feature is
+organization owns its people; one seeded platform super admin can create an
+organization (with its first invited admin) and see every organization. There is no other product on top yet — when a feature is
 built, add it deliberately rather than importing it from a previous project.
 
 ## Hard rules
@@ -39,7 +39,17 @@ built, add it deliberately rather than importing it from a previous project.
   invitations, email verification, password rules.
 - `app/models/organization.rb` — the tenant: name, timezone, logo, people.
 - `app/models/session.rb` — the signed cookie session, with an inactivity window.
-- `app/controllers/admin/` — the people-management screens behind `require_staff`.
+- `app/controllers/admin/` — the people-management screens behind `require_staff`,
+  plus organizations for the super admin (`Admin::OrganizationsController`).
+- `app/models/project.rb`, `trade_discipline.rb`, `trade.rb`, `trade_cost.rb`,
+  `project_delay.rb` — the trade structure, its money and the recorded delays.
+- `app/services/programme_import.rb` — reads a programme (MSPDI XML or the PDF
+  printout) into `activities`, matches them to trades and sets trade dates;
+  `cash_flow_report.rb` builds the PDF.
+- `app/services/cash_flow_forecast.rb` — the forecast (baseline + recorded delays),
+  `project_forecast.rb` for the stance allowance, `project_calendar.rb` for working days,
+  `money_splitter.rb` for cent-exact allocation, `trade_structure_importer.rb` for
+  reading a contractor's workbook.
 - `app/services/projexa/` — mail settings, login throttling, client IP, and
   `lib/projexa/error_notifications.rb` for production error mail.
 - `db/migrate/20260101000000_create_projexa_schema.rb` — the whole schema in one

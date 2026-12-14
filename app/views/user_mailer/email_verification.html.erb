@@ -7,10 +7,10 @@
     above the brand header and ignore the card's width. %>
 <tr>
   <td class="content-padding" style="padding: 30px 28px 6px 28px;">
-    <p style="margin: 0 0 8px 0; font-size: 11px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: #1D3029; font-family: Arial, Helvetica, sans-serif;">
+    <p style="margin: 0 0 8px 0; font-size: 11px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: #14263D; font-family: Arial, Helvetica, sans-serif;">
       Confirm your email
     </p>
-    <h1 style="margin: 0; font-size: 24px; line-height: 1.25; color: #111C19; font-weight: 700; letter-spacing: -0.01em;">
+    <h1 style="margin: 0; font-size: 24px; line-height: 1.25; color: #14263D; font-weight: 700; letter-spacing: -0.01em;">
       One click and you are in
     </h1>
   </td>
@@ -18,8 +18,8 @@
 
 <tr>
   <td class="content-padding" style="padding: 16px 28px 0 28px;">
-    <p style="margin: 0; font-size: 15px; line-height: 1.6; color: #66756C;">
-      Hello <strong style="color: #111C19;"><%= @user.username %></strong> — thanks for signing up<%= " at #{@organization.name}" if @organization.present? %>.
+    <p style="margin: 0; font-size: 15px; line-height: 1.6; color: #4A5568;">
+      Hello <strong style="color: #1F2D4A;"><%= @user.username %></strong> — thanks for signing up<%= " at #{@organization.name}" if @organization.present? %>.
       Confirm this address to finish setting up your account. The link works for seven days.
     </p>
   </td>
@@ -28,7 +28,7 @@
 <tr>
   <td class="content-padding" style="padding: 24px 28px 6px 28px;">
     <a href="<%= @verify_url %>"
-       style="display: inline-block; padding: 14px 26px; border-radius: 10px; background-color: #C6F36B; color: #14221A; font-size: 15px; font-weight: 700; text-decoration: none; font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;">
+       style="display: inline-block; padding: 14px 26px; border-radius: 10px; background-color: #168C83; color: #FFFFFF; font-size: 15px; font-weight: 700; text-decoration: none; font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;">
       Confirm my email
     </a>
   </td>
@@ -36,13 +36,13 @@
 
 <tr>
   <td class="content-padding" style="padding: 20px 28px 28px 28px;">
-    <p style="margin: 0 0 6px 0; font-size: 13px; color: #8A968D;">
+    <p style="margin: 0 0 6px 0; font-size: 13px; color: #4A5568;">
       If the button doesn't work, paste this link into your browser:
     </p>
-    <p style="margin: 0; font-size: 11px; line-height: 1.5; color: #66756C; word-break: break-word;">
-      <a href="<%= @verify_url %>" style="color: #1D3029;"><%= @verify_url %></a>
+    <p style="margin: 0; font-size: 11px; line-height: 1.5; color: #4A5568; word-break: break-word;">
+      <a href="<%= @verify_url %>" style="color: #0F6F68;"><%= @verify_url %></a>
     </p>
-    <p style="margin: 12px 0 0 0; font-size: 13px; line-height: 1.6; color: #66756C;">
+    <p style="margin: 12px 0 0 0; font-size: 13px; line-height: 1.6; color: #4A5568;">
       If you didn't create this account, ignore this email and nothing happens.
     </p>
   </td>

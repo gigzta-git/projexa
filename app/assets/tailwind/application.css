@@ -1,119 +1,154 @@
+/* Projexa — the one file that decides the colours.
+ *
+ * Corporate navy and teal. Everything the app renders uses these tokens through
+ * Tailwind utilities (`bg-surface`, `text-foreground`, `border-border`, …). No view
+ * carries a raw hex, so retuning the palette is an edit here and nowhere else.
+ *
+ *   brand        primary / primary-soft / accent / accent-dark / accent-strong / gold
+ *   surfaces     background / surface / surface-2
+ *   text         foreground / muted / faint / on-dark
+ *   borders      border / border-strong
+ *   fields       input-* (white fill, defined border, teal focus)
+ *   states       success / danger / warning / info, each with an -ink text variant
+ *
+ * --- The same palette outside the app ------------------------------------
+ * Mailer templates (app/views/layouts/mailer.html.erb and the mailer bodies) and
+ * the static public/404|422|500.html pages cannot read these variables, so they
+ * repeat the hexes literally. When a token below changes, change its twin there:
+ *
+ *   token                   hex        used in mailers/pages as
+ *   --color-background      #F3F4F8    inset tint (mailers: page background)
+ *   --color-page            #E6E9F1    the page behind the app's cards (no mailer twin)
+ *   --color-surface         #FFFFFF    cards
+ *   --color-surface-2       #E9EEF4    inset panels
+ *   --color-border          #C3CBD9    panel borders and hairlines
+ *   --color-border-strong   #C3CBD9    emphasised edges and form fields
+ *   --color-foreground      #1F2D4A    ink and value text
+ *   --color-muted           #4A5568    secondary ink
+ *   --color-faint           #4A5568    quiet labels (same ink as muted)
+ *   --color-primary         #14263D    header band, headings
+ *   --color-primary-soft    #1C3B55    secondary navy
+ *   --color-accent          #168C83    primary fill, links
+ *   --color-accent-dark     #127770    primary fill, hover
+ *   --color-accent-strong   #0F6F68    link ink on light
+ *   --color-on-dark         #FFFFFF    text on navy/teal
+ *   --color-success         #23966B
+ *   --color-danger          #D9534F
+ *   --color-warning         #D9A441
+ *   --color-info            #3978B8
+ */
+
 @import "tailwindcss";
 
 @config "../../../config/tailwind.config.js";
 
 @theme {
-    /* Electric Lime palette.
-       Soft-white page, white cards, deep-forest ink, lime accents. Change these
-       and the whole app follows — no view carries a raw colour. */
-    --color-app-bg: #E8EDE7;
-    /* page (Soft White) */
-    --color-app-surface: #FFFFFF;
-    /* cards, nav, inputs */
-    --color-app-border: #C5CEC4;
-    /* hairlines (Border Grey) */
-    --color-app-text: #14221A;
-    /* ink (Deep Forest) */
-    --color-app-muted: #526157;
-    /* secondary ink — Muted Grey darkened for readable small text */
-    --color-app-faint: #78857B;
-    /* decorative grey: dividers, inactive icons (Muted Grey) */
-    --color-field: #F1F5EF;
-    /* inputs: a shade below the card they sit in */
+    /* --- Brand ---------------------------------------------------------- */
+    --color-primary: #14263D;
+    /* Midnight navy: navigation, headings, dark surfaces */
+    --color-primary-soft: #1C3B55;
+    /* Secondary navy: hover and inset strips on navy */
+    --color-accent: #168C83;
+    /* Teal: primary actions, active navigation, focus */
+    --color-accent-dark: #127770;
+    /* Teal, one step down: hover on accent fills */
+    --color-accent-strong: #0F6F68;
+    /* Teal ink on light surfaces: readable as link/text colour */
+    --color-gold: #D9A441;
+    /* Muted gold: sparing emphasis, never a large fill */
 
-    /* --- Inputs -----------------------------------------------------------
-       Editable fields are white on white cards, so their border carries the
-       distinction: one step darker than any card or page colour in the app. */
-    --color-input-bg: #F9FBF8;
-    --color-input-border: #718477;
-    --color-input-text: #14221A;
-    --color-input-placeholder: #6C7A70;
-    --color-input-focus: #A4CF53;
-    --color-input-disabled-bg: #EDF1EC;
-    --color-input-disabled-border: #D5DED5;
-    --color-input-disabled-text: #89938C;
+    /* --- Surfaces -------------------------------------------------------- */
+    --color-background: #F3F4F8;
+    /* tinted strips inside panels (step cards, form areas); the page itself is
+       --color-page, and mailers still use this value as their page background */
+    --color-surface: #FFFFFF;
+    /* cards, tables, nav cards, inputs */
+    --color-surface-2: #E9EEF4;
+    /* secondary surface: inset panels, badges, inactive chips */
 
-    /* Brand Identity - Electric Lime */
-    --color-brand: #C6F36B;
-    /* Electric Lime (DEFAULT): primary fills */
-    --color-brand-light: #D6F79C;
-    /* lighter lime */
-    --color-brand-dark: #A8D94F;
-    /* deeper lime, hover */
-    --color-brand-hover: #B4E45A;
-    /* lime on hover */
-    --color-brand-ink: #14221A;
-    /* text and icons on Electric Lime (Deep Forest) */
-    --color-brand-strong: #1D3029;
-    /* accent text and links on light (Forest Green) */
-    --color-brand-line: #7BA83A;
-    /* a deeper lime, for edges that have to read as an edge: button borders on a
-       lime-tinted fill vanished at brand-dark, which is lighter than the fill looks */
+    /* --- Ink ------------------------------------------------------------- */
+    --color-foreground: #1F2D4A;
+    /* primary text, values, headings */
+    --color-muted: #4A5568;
+    /* secondary text: labels, hints, subtitles, helper text (7.4:1 on white) */
+    --color-faint: #4A5568;
+    /* quiet labels share the readable ink: nothing grey sits below AA */
+    --color-on-dark: #FFFFFF;
+    /* text and icons on navy or teal */
 
-    /* Palette stops, for the rare place a specific stop is wanted */
-    --color-forest: #1D3029;
-    --color-forest-deep: #14221A;
-    --color-lime: #C6F36B;
-    --color-soft-white: #F4F7F3;
-    --color-muted-grey: #A3AEA6;
-    --color-border-grey: #C5CEC4;
+    /* --- Borders --------------------------------------------------------- */
+    --color-border: #C3CBD9;
+    /* panel borders and hairlines — visible against both white and the page */
+    --color-border-strong: #C3CBD9;
+    /* emphasised edge: inputs, active nav, secondary buttons */
 
-    /* Semantic states. The plain colour is for fills and borders; the -ink
-       variant is the readable text colour on a light tint of the same state. */
-    --color-success: #287A48;
-    --color-success-ink: #1F5B36;
-    --color-warning: #F2B84B;
-    --color-warning-ink: #7A5210;
-    --color-error: #C43D43;
-    --color-error-ink: #9B2F35;
+    /* --- Editable fields -------------------------------------------------
+       White fill on white cards, so the border carries the distinction: strong
+       enough to read as a field, never washed out against the page. */
+    --color-input-bg: #FFFFFF;
+    --color-input-border: #C3CBD9;
+    --color-input-text: #1F2D4A;
+    --color-input-placeholder: #6B7280;
+    --color-input-focus: #168C83;
+    --color-input-disabled-bg: #EEF1F5;
+    --color-input-disabled-border: #C3CBD9;
+    --color-input-disabled-text: #6B7280;
 
-    /* --- Form builder surfaces ------------------------------------------
-       The editor's own ladder, deepest to lightest:
+    /* --- Functional ------------------------------------------------------
+       The plain colour is for fills, borders and charts; the -ink variant is
+       the readable text colour on a light tint of the same state. Positive and
+       negative values must be distinguishable at a glance. */
+    --color-success: #23966B;
+    --color-success-ink: #1B7353;
+    --color-danger: #D9534F;
+    --color-danger-ink: #A63F3B;
+    --color-warning: #D9A441;
+    --color-warning-ink: #855F1C;
+    --color-info: #3978B8;
+    --color-info-ink: #2C5D8F;
 
-         canvas      the page behind the editor
-         panel       cards, panels and inputs: white, the top of the ladder
-         head        a section's header strip
-         well        a section's body, behind its field cards
-         well-deep   an open field's own body, behind its inputs
+    /* --- Project detail panels -------------------------------------------
+       The project page's information cards: a solid navy hero, white cards
+       with a visible edge and a teal cap, a head-tinted panel header, amber
+       notice and the palette's link inks. Scoped to those panels; the header,
+       buttons and form controls keep their existing tokens. */
+    --color-navy: #1F2B45;
+    /* the hero card's fill and the panel ink */
+    --color-navy-soft: #3B4760;
+    /* labels and secondary lines inside the cards */
+    --color-navy-label: #B9C4DC;
+    /* label and supporting text on the navy hero */
+    --color-teal: #3F8F86;
+    /* the 3px cap on the stat cards */
+    --color-teal-dark: #2A6F66;
+    /* links inside white cards (AA on white) */
+    --color-teal-light: #7FD1C6;
+    /* the stance link on the navy hero */
+    --color-page: #E6E9F1;
+    /* the page behind the cards */
+    --color-card-border: #C5CCDB;
+    /* white information card edge */
+    --color-card-head: #D9DFEC;
+    /* panel header strips */
+    --color-amber-bg: #F7ECD4;
+    /* the last-import notice fill */
+    --color-amber-border: #D4B06A;
+    /* the last-import notice edge */
+    --color-amber-text: #7A4F0A;
+    /* the notice's warning line and label */
+    --color-amber-ink: #2B2417;
+    /* body text on amber */
+    --color-amber-chip-border: #C2A56A;
+    /* trade chips inside the notice */
 
-       Retune the builder by changing these, not the views. */
-    --color-builder-canvas: #E8EDE7;
-    --color-builder-panel: #FFFFFF;
-    /* A panel's own header strip: brand lime as a pale wash, not a dark block.
-       Dark here shouted over the cards the header is meant to introduce. */
-    --color-builder-panel-head: #F4FBE6;
-    --color-builder-panel-head-line: #D8EEB0;
-    --color-builder-head: #FAFCF9;
-    --color-builder-head-line: #DCE4DB;
-    --color-builder-head-hover: #F1F5EF;
-    --color-builder-well: #F1F5EF;
-    --color-builder-well-line: #D8E1D7;
-    --color-builder-well-deep: #EAEFE7;
-    --color-builder-line: #C5CEC4;
-    --color-builder-card-line: #C5CEC4;
-    --color-builder-chip: #F1F5EF;
-    --color-builder-card-hover: #FAFCF9;
-    --color-builder-tray: #E8EDE7;
-    --color-builder-tray-line: #D5DFD4;
-
-    --shadow-builder-card: 0 1px 2px rgba(17, 28, 25, 0.05), 0 12px 28px -20px rgba(17, 28, 25, 0.4);
-    --shadow-builder-field: 0 1px 2px rgba(17, 28, 25, 0.05);
-    --shadow-builder-panel: 0 1px 2px rgba(17, 28, 25, 0.05), 0 10px 24px -22px rgba(17, 28, 25, 0.45);
-
-    /* Accent Colors */
-    --color-accent-orange: #F2B84B;
-    /* warning accent for important text */
-    --color-accent-yellow: #C6F36B;
-    /* Electric Lime accent */
-    --color-accent-green: #68B984;
-    /* success accent */
+    /* A one-pixel navy shadow, light enough not to read as a edge. */
+    --shadow-panel: 0 1px 2px 0 rgb(31 43 69 / 0.10);
 }
-
 
 /* ---------------------------------------------------------------------------
    Form controls.
    One rule for every editable control the app renders, so a field is
-   recognisable whether it was written as f.text_field, input_tag or raw HTML.
+   recognisable whether it was written as f.text_field, form.select or raw HTML.
    Dimensions, radius and spacing still come from each element's own utilities;
    this only decides fill, border, text, placeholder and the focus treatment.
 --------------------------------------------------------------------------- */
@@ -135,12 +170,9 @@
 
     input:not([type="checkbox"]):not([type="radio"]):not([type="submit"]):not([type="button"]):not([type="reset"]):not([type="file"]):not([type="hidden"]):not([type="range"]):not([type="color"]):focus,
     textarea:focus,
-    select:focus,
-    input:not([type="checkbox"]):not([type="radio"]):not([type="submit"]):not([type="button"]):not([type="reset"]):not([type="file"]):not([type="hidden"]):not([type="range"]):not([type="color"]):focus-visible,
-    textarea:focus-visible,
-    select:focus-visible {
+    select:focus {
         border-color: var(--color-input-focus);
-        box-shadow: 0 0 0 3px color-mix(in oklab, var(--color-brand) 32%, transparent);
+        box-shadow: 0 0 0 3px color-mix(in oklab, var(--color-accent) 22%, transparent);
         outline: none;
     }
 
@@ -154,320 +186,48 @@
         color: var(--color-input-disabled-text);
     }
 
-    /* Native checks take the brand accent instead of the browser blue. */
+    /* Native checks take the accent instead of the browser blue. */
     input[type="checkbox"],
     input[type="radio"],
     input[type="range"],
     progress {
-        accent-color: var(--color-brand);
+        accent-color: var(--color-accent);
+    }
+
+    /* The date picker itself, not just the field around it. */
+    input[type="date"] {
+        color-scheme: light;
+    }
+
+    input[type="date"]::-webkit-calendar-picker-indicator {
+        cursor: pointer;
     }
 }
 
 @layer components {
-
-    /* The footer is pinned to the bottom of the viewport, so anything scrolled to
-       by an anchor, a focus jump or the browser's own "scroll into view" would
-       otherwise land underneath it and be unclickable. This reserves its height. */
-    html {
-        scroll-padding-bottom: 4.5rem;
-    }
-
-    /* --- Button System --- */
-    .btn-base,
-    .btn-brand,
-    .btn-submit,
-    .btn-secondary {
-        @apply inline-flex items-center justify-center rounded-lg px-4 py-3 text-lg font-medium transition-all shadow-md focus:outline-none focus:ring-2 focus:ring-offset-2;
-    }
-
-    .btn-brand {
-        @apply bg-brand text-brand-ink hover:bg-brand-dark;
-    }
-
-    /* Standard primary action button: white text on blue (brand). Used for all
-       primary/submit actions app-wide (Create, Save, Edit, Search, New, ...). */
-    .btn-primary {
-        @apply inline-flex items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-sm font-semibold bg-brand text-brand-ink hover:bg-brand-dark transition shadow-lg shadow-brand/20 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed;
-    }
-
-    /* --- Navigation buttons ---------------------------------------------
-       Shared style for primary navigation links (standard header + admin nav
-       and drawer). All nav buttons are solid blue; the CURRENT page uses the
-       darker `.nav-btn-active` so the active section stands out.
-
-       Change nav-button appearance here ONCE and it updates everywhere. Usage:
-         class="nav-btn <%= current_page?(x) ? 'nav-btn-active' : '' %>"
-    */
-    .nav-btn {
-        @apply inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold text-brand-ink bg-brand hover:bg-brand-dark transition;
-    }
-
-    /* Top bar nav item. The border is always there — transparent when idle — so
-       the header does not shift when the active item gains its outline, and no
-       item can look different from its neighbours (buttons and links alike). */
+    /* Header navigation item. The border is always there — transparent when idle —
+       so the header does not shift when the active item gains its outline, and no
+       item can look different from its neighbours (links and buttons alike).
+       Sits on the navy bar: light text idle, teal indicator when active. */
     .top-nav-item {
-        @apply inline-flex items-center gap-1 rounded-md border border-transparent px-3 py-2 text-sm font-medium text-app-text transition hover:bg-app-surface hover:border-app-border cursor-pointer;
+        @apply inline-flex items-center gap-1 rounded-md border border-transparent px-3 py-2 text-sm font-medium text-on-dark/75 transition hover:bg-white/10 hover:text-on-dark cursor-pointer;
     }
 
     .top-nav-item-active {
-        @apply bg-app-surface border-input-border;
-    }
-
-    .nav-btn-active {
-        @apply bg-brand-strong text-brand hover:bg-brand-strong ring-2 ring-brand/40;
-    }
-
-    .btn-primary-yellow {
-        @apply w-full py-4 text-xl shadow-xl hover:scale-[1.01] transition-all flex items-center justify-center gap-2 rounded-xl font-bold bg-brand text-brand-ink disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100;
-    }
-
-    .btn-submit {
-        @apply w-full sm:w-auto bg-brand text-brand-ink hover:bg-brand-dark;
-    }
-
-    .btn-secondary {
-        @apply bg-transparent text-app-text border border-app-border hover:bg-app-border hover:text-app-text shadow-none;
-    }
-
-    .btn-primary-yellow {
-        @apply w-full py-4 text-xl shadow-xl hover:scale-[1.01] transition-all flex items-center justify-center gap-2 rounded-xl font-bold bg-[#FFBF00] text-black disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100;
-    }
-
-    /* --- Form System --- */
-    .input-base,
-    .input-primary,
-    .input-error,
-    .input-dark {
-        @apply block w-full rounded-md border shadow-sm px-3 py-2 mt-2 focus:ring-2 focus:ring-offset-1 transition;
-    }
-
-    /* Base Styles specific to light mode */
-    .input-base {
-        @apply bg-white text-gray-900;
-    }
-
-    .input-primary {
-        @apply border-input-border focus:border-input-focus bg-input-bg text-input-text;
-        color-scheme: light;
-    }
-
-    /* Input with brand background for white text */
-    .input-brand {
-        @apply border-input-border focus:border-input-focus bg-brand text-brand-ink;
-        color-scheme: dark;
-    }
-
-    .input-error {
-        @apply border-red-400 focus:border-red-600 focus:ring-red-600 text-red-900 bg-white;
-    }
-
-    /* --- Light Mode Input Variant --- */
-    .input-light {
-        @apply bg-input-bg text-input-text border-input-border focus:border-input-focus;
-        color-scheme: light;
+        @apply bg-white/10 border-accent text-on-dark;
     }
 }
 
 @layer utilities {
+    /* A field no person should see or tab to, for bots that fill everything. */
     .honeypot-field {
         @apply absolute w-px h-px opacity-0 overflow-hidden pointer-events-none;
         left: -9999px;
     }
-
-    .filter-pill {
-        @apply inline-block text-brand-ink px-3 py-1 rounded-full font-semibold mr-1 text-sm bg-brand;
-    }
-
-    /* Important text */
-    .text-important {
-        @apply text-warning-ink font-bold;
-    }
-
-    /* Text on a lime background is deep forest, never white */
-    .text-on-brand {
-        @apply text-brand-ink;
-    }
-
-    /* Container with a brand background */
-    .bg-brand-text-white {
-        @apply bg-brand text-brand-ink;
-    }
-
-    /* List Empty States */
-    .list-container .empty-placeholder {
-        @apply hidden;
-    }
-
-    .list-container:not(:has(.list-entry)) .empty-placeholder {
-      @apply block;
-    }
-
-    .btn-unfriend {
-        @apply inline-flex items-center justify-center rounded-xl px-6 py-2.5 text-sm font-bold transition-all shadow-sm bg-app-surface border border-brand/50 text-app-text hover:border-error/50 hover:text-error hover:bg-error/5 active:scale-95 whitespace-nowrap;
-    }
-
-    .btn-friend-add {
-        @apply inline-flex items-center justify-center rounded-xl px-6 py-2.5 text-sm font-bold transition-all shadow-sm bg-app-surface border border-brand/50 text-app-text hover:border-brand hover:text-brand-strong hover:bg-brand/10 active:scale-95 whitespace-nowrap;
-    }
-
-    .custom-scrollbar::-webkit-scrollbar {
-        width: 6px;
-    }
-    .custom-scrollbar::-webkit-scrollbar-track {
-        background: transparent;
-    }
-    .custom-scrollbar::-webkit-scrollbar-thumb {
-        background: var(--color-app-border);
-        border-radius: 10px;
-    }
-    .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-        background: var(--color-app-faint);
-    }
 }
 
-/* Custom Styles */
-input[type="date"]::-webkit-calendar-picker-indicator {
-    cursor: pointer;
-}
-
-/* Ensure date inputs use light theme for the picker itself */
-input[type="date"] {
-    color-scheme: light;
-}
-
+/* Turbo's own progress bar, drawn in the accent colour. */
 .turbo-progress-bar {
     height: 3px;
-    background: linear-gradient(to right, var(--color-brand), var(--color-brand-dark));
+    background: linear-gradient(to right, var(--color-accent), var(--color-primary));
 }
-
-.pac-container {
-    @apply bg-white border border-app-border rounded-lg z-[10000];
-    font-family: inherit;
-}
-
-.pac-item {
-    @apply cursor-pointer p-2 text-sm text-app-text border-t border-app-border hover:bg-app-surface;
-}
-
-.pac-item-query {
-    @apply text-sm text-app-text font-bold;
-}
-
-@keyframes slideIn {
-    from {
-        transform: translateX(100%);
-        opacity: 0;
-    }
-
-    to {
-        transform: translateX(0);
-        opacity: 1;
-    }
-}
-
-.animate-slide-in {
-    animation: slideIn 0.3s ease-out;
-}
-
-/* --- Pagy Pagination Styles --- */
-.pagy-nav-container nav.pagy {
-    @apply flex items-center gap-2;
-}
-
-.pagy-nav-container nav.pagy .page a,
-.pagy-nav-container nav.pagy .page.current,
-.pagy-nav-container nav.pagy .prev a,
-.pagy-nav-container nav.pagy .next a,
-.pagy-nav-container nav.pagy .first a,
-.pagy-nav-container nav.pagy .last a {
-    @apply inline-flex items-center justify-center min-w-[36px] h-9 px-3 text-sm font-medium rounded-md transition-colors;
-}
-
-/* Default Link State */
-.pagy-nav-container nav.pagy a {
-    @apply bg-white text-app-text border border-app-border hover:bg-app-surface hover:text-app-text;
-}
-
-/* Active Page State */
-.pagy-nav-container nav.pagy .page.current {
-    @apply bg-brand text-brand-ink border-brand cursor-default font-bold;
-}
-
-/* Disabled State (Use opacity to dim) */
-.pagy-nav-container nav.pagy .page.disabled,
-.pagy-nav-container nav.pagy .prev.disabled,
-.pagy-nav-container nav.pagy .next.disabled {
-    @apply text-app-text cursor-not-allowed opacity-50;
-}
-
-/* Gap / Ellipsis */
-.pagy-nav-container nav.pagy .page.gap {
-    @apply text-app-muted px-2;
-}
-
-/* ---------------------------------------------------------------------------
-   Landing product card: four jobs, three scenes each, on a 60s loop — five
-   seconds a scene, of which about three and a half are visible. Slower than the
-   first pass (42s) because the card now carries six lines of detail per scene.
-
-   A scene sets --scene: 0..11 and one animation does the rest; a job label sets
-   --job: 0..3 and lights for its three scenes. Adding a fifth job is one more
-   entry in the array in the view — no new keyframes, no images, no JavaScript.
---------------------------------------------------------------------------- */
-@keyframes hero-scene-cycle {
-    0% { opacity: 0; }
-    1.6%, 7% { opacity: 1; }
-    8.6%, 100% { opacity: 0; }
-}
-
-@keyframes hero-job-cycle {
-    0%, 24% { color: var(--color-app-text); opacity: 1; }
-    25.5%, 100% { color: var(--color-app-muted); opacity: 0.55; }
-}
-
-/* Every scene shares one grid cell, so the card is exactly as tall as its
-   tallest scene and nothing is clipped. */
-/* One place to change the pace: the cycle is the sum of twelve scene slots, and
-   a job slot is three of them. 7s holds each scene long enough to read the whole
-   card; 5s was quick enough that the labels flicked past. */
-.hero-demo {
-    --hero-scene-slot: 7s;
-    --hero-cycle: calc(var(--hero-scene-slot) * 12);
-}
-
-.hero-demo .hero-scene {
-    grid-area: 1 / 1;
-    opacity: 0;
-    animation: hero-scene-cycle var(--hero-cycle) linear infinite;
-    animation-delay: calc(var(--scene) * var(--hero-scene-slot));
-}
-
-.hero-demo .hero-step {
-    animation: hero-job-cycle var(--hero-cycle) linear infinite;
-    animation-delay: calc(var(--job) * var(--hero-scene-slot) * 3);
-}
-
-@media (prefers-reduced-motion: reduce) {
-    /* Hold the first job's first scene, lit, rather than cycling. */
-    .hero-demo .hero-scene,
-    .hero-demo .hero-step {
-        animation: none;
-    }
-    .hero-demo .hero-scene {
-        opacity: 0;
-        visibility: hidden;
-    }
-    .hero-demo .hero-scene:first-of-type {
-        opacity: 1;
-        visibility: visible;
-    }
-    .hero-demo .hero-step {
-        color: var(--color-app-muted);
-        opacity: 0.55;
-    }
-    .hero-demo .hero-step:first-of-type {
-        color: var(--color-app-text);
-        opacity: 1;
-    }
-}
-

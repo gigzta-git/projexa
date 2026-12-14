@@ -1,0 +1,67 @@
+# frozen_string_literal: true
+
+module Admin
+  # The project's Trade Disciplines: searchable, and each one opens to its trades.
+  class TradeDisciplinesController < BaseController
+    include Paginatable
+
+    before_action :require_organization
+    before_action :set_project
+    before_action :set_discipline, only: :show
+
+    def index
+      scope = @project.trade_disciplines.ordered
+      if params[:query].present?
+        q = "%#{params[:query].downcase.strip}%"
+        # A discipline matches by its own name, or because a trade inside it does.
+        matching_trades = Trade.where("lower(name) LIKE ?", q).select(:trade_discipline_id)
+        scope = scope.where("lower(trade_disciplines.name) LIKE ? OR trade_disciplines.id IN (?)", q, matching_trades)
+      end
+
+      @pagy, @disciplines = pagy(scope, page_key: "disciplines_page")
+      @total_cents = @project.total_cents
+      @discipline_count = @project.trade_disciplines.count
+      load_structure
+    end
+
+    def show
+      @trades = @discipline.trades.ordered
+      if params[:query].present?
+        q = "%#{params[:query].downcase.strip}%"
+        @trades = @trades.where("lower(name) LIKE ? OR lower(code) LIKE ?", q, q)
+      end
+      @pagy, @trades = pagy(@trades, page_key: "trades_page")
+      @discipline_total_cents = @discipline.total_cents
+      @all_trades_count = @discipline.trades.count
+    end
+
+    private
+
+    # Everything the open discipline panels show, loaded in a handful of queries
+    # rather than one per discipline and one per trade.
+    def load_structure
+      ids = @disciplines.map(&:id)
+      @trades_by_discipline = Trade.where(trade_discipline_id: ids).ordered.group_by(&:trade_discipline_id)
+      trade_ids = @trades_by_discipline.values.flatten.map(&:id)
+
+      @trade_totals = TradeCost.where(trade_id: trade_ids).group(:trade_id).sum(:amount_cents)
+      @discipline_totals = TradeCost.joins(:trade).where(trades: { trade_discipline_id: ids })
+                                    .group("trades.trade_discipline_id").sum("trade_costs.amount_cents")
+      @dated_trade_ids = TradeActivity.where(trade_id: trade_ids).distinct.pluck(:trade_id).to_set
+    end
+
+    def require_organization
+      return if current_organization
+
+      redirect_to admin_root_path, alert: "Projects belong to an organization."
+    end
+
+    def set_project
+      @project = current_organization.projects.find(params[:project_id])
+    end
+
+    def set_discipline
+      @discipline = @project.trade_disciplines.find(params[:id])
+    end
+  end
+end

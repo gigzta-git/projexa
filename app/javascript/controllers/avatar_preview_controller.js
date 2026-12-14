@@ -42,7 +42,7 @@ export default class extends Controller {
     const classes = existing ? existing.getAttribute("class") : "w-20 h-20 rounded-lg object-cover"
     const img = document.createElement("img")
     img.src = this.objectUrl
-    img.className = classes.replace(/bg-brand|flex|items-center|justify-center|font-bold|text-white|shadow-lg|shadow-brand\/20/g, "").trim() + " object-cover"
+    img.className = classes.replace(/bg-primary|bg-accent|flex|items-center|justify-center|font-bold|text-on-dark|shadow-lg|shadow-primary\/10/g, "").trim() + " object-cover"
     img.alt = "Avatar preview"
     this.previewTarget.replaceChildren(img)
   }

@@ -1,233 +1,49 @@
-/* Main CSS file can be empty or contain non-tailwind styles */
+/* Non-Tailwind styles. Colours are not set here: the palette lives in
+ * app/assets/tailwind/application.css, and everything visible uses its tokens.
+ *
+ * What is left is behaviour that CSS variables in @theme cannot express.
+ */
 
-@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@600&display=swap');
-
-/* Date header styling moved to app/assets/stylesheets/date_header.css for priority and cache bypassing */
-
-/* ========================================
-   Pagy Pagination Styling
-   ======================================== */
-
-.pagy {
-  /* Custom CSS variables for light theme + brand colors */
-  --B: 1;                    /* Brightness mode (1 = light) */
-  --H: 230;                  /* Hue for brand blue */
-  --S: 100%;                 /* Saturation */
-  --L: 43%;                  /* Lightness for #0015DA */
-  --A: 1;                    /* Alpha/opacity */
-  --spacing: 0.5rem;         /* Gap between pagination items */
-  --padding: 0.75rem;        /* Padding inside each item */
-  --rounding: 0.5rem;        /* Border radius */
-  --border-width: 1px;       /* Border thickness */
-  --font-size: 0.875rem;     /* Text size */
-  --font-weight: 600;        /* Font weight */
-  --line-height: 1.5;        /* Line height */
-
-  /* Color scheme for light theme */
-  --text:               #1A365D;           /* Dark blue text for inactive pages */
-  --text-hover:         #FF6B00;           /* Orange on hover */
-  --text-current:       #ffffff;           /* White text for active page */
-  --background:         #ffffff;           /* White background */
-  --background-hover:   #E8E2D6;           /* Cream on hover */
-  --background-current: #1E40AF;           /* Brand blue for active page */
-  --border-color:       #D4CEC2;           /* Border color for items */
-  --border-current:     #1E40AF;           /* Brand blue border for active */
-
-  color: var(--text);
-  font-size: var(--font-size);
-  line-height: var(--line-height);
-  font-weight: var(--font-weight);
-  display: flex;
-  align-items: center;
-  gap: var(--spacing);
-}
-
-/* All pagination links/buttons */
-.pagy a:not([role="separator"]) {
-  display: block;
-  text-decoration: none;
-  background-color: var(--background);
-  padding: calc(var(--padding) / 2) var(--padding);
-  border: var(--border-width) solid var(--border-color);
-  border-radius: var(--rounding);
-  color: inherit;
-  transition: all 0.2s ease;
-  min-width: 2.5rem;
-  text-align: center;
-}
-
-/* Hover state for clickable links */
-.pagy a[href]:hover {
-  background-color: var(--background-hover);
-  color: var(--text-hover);
-  border-color: var(--background-current);
-}
-
-/* Non-clickable items (disabled prev/next) */
-.pagy a:not([href]) {
-  cursor: default;
-  opacity: 0.5;
-}
-
-/* Disabled links (when on first/last page) */
-.pagy a[role="link"]:not([aria-current]) {
-  opacity: 0.6;
-}
-
-/* ACTIVE PAGE - This is the key styling */
-.pagy a[aria-current="page"] {
-  background-color: var(--background-current);
-  color: var(--text-current);
-  border-color: var(--border-current);
-  cursor: default;
-  font-weight: 700;
-}
-
-/* Gap separator (...) */
-.pagy a[role="separator"] {
-  border: none;
-  background: transparent;
-  color: #6b7280;
-  cursor: default;
-}
-
-/* Optional: Style prev/next buttons differently */
-.pagy a[rel="prev"],
-.pagy a[rel="next"] {
-  font-weight: 700;
-}
-/* ========================================
-   Page Slide Transitions
-   ======================================== */
-
-@keyframes slide-from-right {
-  from { transform: translateX(100%); opacity: 0; }
-  to { transform: translateX(0); opacity: 1; }
-}
-
-@keyframes slide-to-left {
-  from { transform: translateX(0); opacity: 1; }
-  to { transform: translateX(-20%); opacity: 0; }
-}
-
-::view-transition-old(root) {
-  animation: 300ms cubic-bezier(0.4, 0, 0.2, 1) both slide-to-left;
-}
-
-::view-transition-new(root) {
-  animation: 300ms cubic-bezier(0.4, 0, 0.2, 1) both slide-from-right;
-}
-
-/* ========================================
-   Chat Animations
-   ======================================== */
-
-@keyframes fade-in-up {
-  from { opacity: 0; transform: translateY(10px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-
-.animate-fade-in-up {
-  animation: fade-in-up 0.3s ease-out forwards;
-}
-
-/* ========================================
-   Error Vibrations/Animations
-   ======================================== */
-
-@keyframes error-shake {
-  0%, 100% { transform: translateX(0); }
-  25% { transform: translateX(-4.5px); }
-  75% { transform: translateX(4.5px); }
-}
-
-@keyframes error-entry {
-  from { opacity: 0; transform: scale(0.98) translateY(-8px); }
-  to { opacity: 1; transform: scale(1) translateY(0); }
-}
-
-.animate-error-entry {
-  animation: error-entry 0.3s cubic-bezier(0.34, 1.56, 0.64, 1) forwards,
-             error-shake 0.15s ease-in-out 0.3s 2;
-}
-
-/* ========================================
-   Image Upload Bubbles
-   ======================================== */
-
-.upload-status-bubble {
-  display: none;
-  padding: 0.25rem 0.75rem;
-  font-size: 10px;
-  font-weight: 900;
-  border-radius: 0.5rem;
-  margin-bottom: 0.75rem;
-  border: 1px solid #D4CEC2; /* --app-border equivalent */
-  backdrop-filter: blur(4px);
-  box-shadow: 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);
-  color: #1A365D;
-  text-transform: uppercase;
-  letter-spacing: -0.05em;
-}
-
-.upload-status-bubble.inline-block {
-  display: inline-block;
-}
-
-/* ========================================
-   Notification Panel & Badges
-   ======================================== */
-
-.notification-item {
-  transition: all 0.15s cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-.notification-item:hover {
-  background-color: rgba(0, 0, 0, 0.05);
-}
-
-.notification-item:active {
-  transform: scale(0.99);
-}
-
-.custom-scrollbar::-webkit-scrollbar {
-  width: 5px;
-}
-
-.custom-scrollbar::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-.custom-scrollbar::-webkit-scrollbar-thumb {
-  background: rgba(0, 0, 0, 0.15);
-  border-radius: 9999px;
-}
-
-.custom-scrollbar::-webkit-scrollbar-thumb:hover {
-  background: rgba(0, 0, 0, 0.3);
-}
-
-/* --- Inspection report print styles (PDF and browser printing) --- */
-@media print {
-  @page {
-    size: A4;
-    margin: 14mm 12mm 18mm 12mm;
+/* Page transitions. Turbo's view transitions are switched on in
+ * app/javascript/application.js; these two animations are what a page change looks
+ * like: the old page slides out to the left, the new one in from the right.
+ *
+ * Respect a reader who asked for less motion: they get the plain swap. */
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes slide-from-right {
+    from { transform: translateX(100%); opacity: 0; }
+    to { transform: translateX(0); opacity: 1; }
   }
-  .no-print { display: none !important; }
-  .page-break { break-before: page; }
-  .break-inside-avoid, .report figure, .report section { break-inside: avoid; }
-  body { background: #fff; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-  /* Repeating footer via fixed positioning for browsers without @page margin boxes */
-  .print-footer {
-    display: block;
-    position: fixed;
-    bottom: 6mm;
-    left: 12mm;
-    right: 12mm;
-    font-size: 9px;
-    color: #6b7280;
-    border-top: 1px solid #e5e7eb;
-    padding-top: 2mm;
+
+  @keyframes slide-to-left {
+    from { transform: translateX(0); opacity: 1; }
+    to { transform: translateX(-20%); opacity: 0; }
+  }
+
+  ::view-transition-old(root) {
+    animation: 300ms cubic-bezier(0.4, 0, 0.2, 1) both slide-to-left;
+  }
+
+  ::view-transition-new(root) {
+    animation: 300ms cubic-bezier(0.4, 0, 0.2, 1) both slide-from-right;
   }
 }
-.print-footer { display: none; }
+
+/* Import progress. The request has no known percentage, so the fill sweeps left to
+ * right across its track while Projexa works. Motion only: the track and fill take
+ * their colours from the Tailwind tokens on the elements. */
+@keyframes import-progress-sweep {
+  from { transform: translateX(-110%); }
+  to { transform: translateX(260%); }
+}
+
+.import-progress-fill {
+  width: 40%;
+  /* Start mid-sweep, so the bar has a visible fill the instant it appears rather
+   * than one that has to enter the track first. */
+  animation: import-progress-sweep 1.15s cubic-bezier(0.4, 0, 0.2, 1) -0.55s infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .import-progress-fill { width: 100%; animation: none; opacity: 0.5; }
+}

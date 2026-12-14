@@ -1,55 +1,55 @@
 <div class="space-y-6">
   <div>
-    <h1 class="text-2xl font-bold text-app-text tracking-tight">Activity</h1>
-    <p class="text-sm text-app-muted mt-1">
+    <h1 class="text-2xl font-bold text-foreground tracking-tight">Activity</h1>
+    <p class="text-sm text-muted mt-1">
       Every recorded change to <%= current_organization&.name || "this organization" %>'s people and settings.
     </p>
   </div>
 
-  <%= form_with url: admin_activity_index_path, method: :get, class: "flex flex-wrap items-end gap-3 p-4 rounded-2xl bg-app-surface border border-app-border" do |form| %>
+  <%= form_with url: admin_activity_index_path, method: :get, class: "flex flex-wrap items-end gap-3 p-4 rounded-2xl bg-surface border border-border" do |form| %>
     <div>
-      <%= form.label :user_id, "Person", class: "block text-xs font-semibold uppercase tracking-wider text-app-muted mb-1" %>
+      <%= form.label :user_id, "Person", class: "block text-xs font-semibold uppercase tracking-wider text-muted mb-1" %>
       <%= form.select :user_id,
             options_for_select(@users.map { |user| [ user.username, user.id ] }, params[:user_id]),
             { include_blank: "Anyone" }, class: "px-3.5 py-2 rounded-xl text-sm" %>
     </div>
     <div>
-      <%= form.label :kind, "What", class: "block text-xs font-semibold uppercase tracking-wider text-app-muted mb-1" %>
+      <%= form.label :kind, "What", class: "block text-xs font-semibold uppercase tracking-wider text-muted mb-1" %>
       <%= form.select :kind,
             options_for_select(@kinds.map { |kind| [ kind.humanize, kind ] }, params[:kind]),
             { include_blank: "Anything" }, class: "px-3.5 py-2 rounded-xl text-sm" %>
     </div>
     <div>
-      <%= form.label :from, "From", class: "block text-xs font-semibold uppercase tracking-wider text-app-muted mb-1" %>
+      <%= form.label :from, "From", class: "block text-xs font-semibold uppercase tracking-wider text-muted mb-1" %>
       <%= form.date_field :from, value: params[:from], class: "px-3.5 py-2 rounded-xl text-sm" %>
     </div>
     <div>
-      <%= form.label :to, "To", class: "block text-xs font-semibold uppercase tracking-wider text-app-muted mb-1" %>
+      <%= form.label :to, "To", class: "block text-xs font-semibold uppercase tracking-wider text-muted mb-1" %>
       <%= form.date_field :to, value: params[:to], class: "px-3.5 py-2 rounded-xl text-sm" %>
     </div>
-    <%= form.submit "Filter", class: "px-3.5 py-2 rounded-xl text-sm font-semibold bg-app-bg border border-input-border hover:border-brand/40 transition cursor-pointer" %>
-    <%= link_to "Clear", admin_activity_index_path, class: "px-2 py-2 text-xs font-semibold text-app-muted hover:text-app-text" %>
+    <%= form.submit "Filter", class: "px-3.5 py-2 rounded-xl text-sm font-semibold bg-background border border-border-strong hover:border-accent/40 transition cursor-pointer" %>
+    <%= link_to "Clear", admin_activity_index_path, class: "px-2 py-2 text-xs font-semibold text-muted hover:text-foreground" %>
   <% end %>
 
-  <div class="rounded-2xl bg-app-surface border border-app-border overflow-hidden">
+  <div class="rounded-2xl bg-surface border border-border overflow-hidden">
     <% if @events.any? %>
-      <ul class="divide-y divide-app-border">
+      <ul class="divide-y divide-border">
         <% @events.each do |event| %>
           <li class="px-4 py-3 flex items-start gap-3">
-            <span class="mt-0.5 text-app-muted"><%= icon audit_event_icon(event.kind), class: "w-4 h-4" %></span>
+            <span class="mt-0.5 text-muted"><%= icon audit_event_icon(event.kind), class: "w-4 h-4" %></span>
             <div class="min-w-0 flex-1">
-              <p class="text-sm text-app-text">
+              <p class="text-sm text-foreground">
                 <span class="font-semibold"><%= event.actor %></span>
                 <%= event.description %>
               </p>
-              <p class="text-xs text-app-muted"><%= event.created_at.strftime("%-d %b %Y, %-H:%M") %></p>
+              <p class="text-xs text-muted"><%= event.created_at.strftime("%-d %b %Y, %-H:%M") %></p>
             </div>
-            <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-app-bg text-app-muted"><%= event.kind %></span>
+            <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-surface-2 text-muted"><%= event.kind %></span>
           </li>
         <% end %>
       </ul>
     <% else %>
-      <p class="p-6 text-sm text-app-muted">Nothing recorded for that filter.</p>
+      <p class="p-6 text-sm text-muted">Nothing recorded for that filter.</p>
     <% end %>
   </div>
 

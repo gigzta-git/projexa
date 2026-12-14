@@ -1,18 +1,18 @@
 <div class="max-w-xl mx-auto space-y-6">
-  <div class="flex items-center gap-4 pb-4 border-b border-app-border">
-    <%= link_to admin_users_path, class: "p-2 rounded-xl bg-app-surface border border-input-border text-app-text hover:bg-app-bg transition" do %>
+  <div class="flex items-center gap-4 pb-4 border-b border-border">
+    <%= link_to admin_users_path, class: "p-2 rounded-xl bg-surface border border-border-strong text-foreground hover:bg-background transition" do %>
       <%= icon "arrow-left", class: "w-5 h-5" %>
     <% end %>
     <div>
-      <h1 class="text-2xl font-bold text-app-text tracking-tight">Invite someone</h1>
-      <p class="text-sm text-app-muted">They choose their own password from the email we send.</p>
+      <h1 class="text-2xl font-bold text-foreground tracking-tight">Invite someone</h1>
+      <p class="text-sm text-muted">They choose their own password from the email we send.</p>
     </div>
   </div>
 
-  <div class="p-5 sm:p-6 rounded-2xl bg-app-surface border border-app-border">
+  <div class="p-5 sm:p-6 rounded-2xl bg-surface border border-border">
     <%= form_with model: @invitation, scope: :user, url: admin_invitations_path, class: "space-y-5" do |form| %>
       <% if @invitation.errors.any? %>
-        <div class="p-4 bg-error/10 border border-error/40 text-error-ink rounded-xl text-sm">
+        <div class="p-4 bg-danger/10 border border-danger/40 text-danger-ink rounded-xl text-sm">
           <ul class="list-disc list-inside space-y-1">
             <% @invitation.errors.full_messages.each do |message| %><li><%= message %></li><% end %>
           </ul>
@@ -20,21 +20,21 @@
       <% end %>
 
       <div>
-        <%= form.label :email, "Email", class: "block text-xs font-semibold uppercase tracking-wider text-app-text mb-1.5" %>
+        <%= form.label :email, "Email", class: "block text-xs font-semibold uppercase tracking-wider text-foreground mb-1.5" %>
         <%= form.email_field :email, required: true, autofocus: true,
               placeholder: "teammate@example.com", class: "w-full px-3.5 py-2.5 rounded-xl text-sm" %>
-        <p class="text-xs text-app-muted mt-1">The invitation expires after seven days.</p>
+        <p class="text-xs text-muted mt-1">The invitation expires after seven days.</p>
       </div>
 
       <div>
-        <%= form.label :role, "Role", class: "block text-xs font-semibold uppercase tracking-wider text-app-text mb-1.5" %>
+        <%= form.label :role, "Role", class: "block text-xs font-semibold uppercase tracking-wider text-foreground mb-1.5" %>
         <%= form.select :role, options_for_select([ [ "Member", "member" ], [ "Admin", "admin" ] ], "member"), {},
               class: "w-full px-3.5 py-2.5 rounded-xl text-sm" %>
-        <p class="text-xs text-app-muted mt-1">An admin can manage this organization's users.</p>
+        <p class="text-xs text-muted mt-1">An admin can manage this organization's users.</p>
       </div>
 
       <%= form.submit "Send invitation",
-            class: "w-full px-4 py-2.5 rounded-xl text-sm font-bold bg-brand text-brand-ink hover:bg-brand-dark transition cursor-pointer" %>
+            class: "w-full px-4 py-2.5 rounded-xl text-sm font-bold bg-accent text-on-dark hover:bg-accent-dark transition cursor-pointer" %>
     <% end %>
   </div>
 </div>

@@ -19,6 +19,41 @@ module ApplicationHelper
     render_initial_avatar(user, classes, **options)
   end
 
+  # The project the top bar's Trade Structure link points at: the one this request is
+  # inside, or the project this person was last working in. nil when there is none
+  # they may open (members, the platform super admin, a first-time admin).
+  def nav_structure_project
+    user = Current.user
+    return nil unless user&.staff? && user.organization_id.present?
+
+    project = @project if defined?(@project)
+    project = nil unless project&.persisted? && project.organization_id == user.organization_id
+    project ||= user.last_project if user.last_project&.organization_id == user.organization_id
+    project
+  end
+
+  # Cents → "$1,234,567.89" in the project's own currency.
+  def cash(cents, project = nil)
+    return "—" if cents.nil?
+
+    Money.new(cents.to_i, project&.currency.presence || "AUD").format
+  end
+
+  # "5 days" / "2.5 days" — trailing zeros dropped, so a half day reads as a half day.
+  def days_text(days)
+    value = days.to_d
+    number = (value % 1).zero? ? value.to_i.to_s : format("%.2f", value).sub(/0+\z/, "")
+    "#{number} #{value == 1 ? 'day' : 'days'}"
+  end
+
+  # "+15 days" / "−10 days", as a signed label.
+  def signed_days(days)
+    value = days.to_d
+    return "0" if value.zero?
+
+    "#{value.positive? ? '+' : '−'}#{days_text(value.abs)}"
+  end
+
   # The organization's brand mark for the app header: the uploaded logo when
   # set, else the initial of its name.
   def org_brand_tag(org, classes: "", fallback_text: nil)
@@ -27,12 +62,12 @@ module ApplicationHelper
                 class: "rounded-lg object-cover #{classes}", loading: "lazy", alt: "#{org.name} logo"
     else
       content_tag :div, fallback_text || org&.name&.first&.upcase || "P",
-                  class: "rounded-lg bg-brand flex items-center justify-center text-brand-ink font-black shadow-md shadow-brand/20 #{classes}"
+                  class: "rounded-lg bg-accent flex items-center justify-center text-on-dark font-black shadow-md shadow-primary/10 #{classes}"
     end
   rescue StandardError => e
     Rails.logger.warn "Org brand render fallback for Organization #{org&.id}: #{e.message}"
     content_tag :div, fallback_text || "P",
-                class: "rounded-lg bg-brand flex items-center justify-center text-brand-ink font-black shadow-md shadow-brand/20 #{classes}"
+                class: "rounded-lg bg-primary flex items-center justify-center text-on-dark font-black shadow-md shadow-primary/10 #{classes}"
   end
 
   # Icon for one audit-trail event (see AuditEvent).
@@ -76,7 +111,7 @@ module ApplicationHelper
   private
 
   def render_initial_avatar(user, classes, **options)
-    content_tag :div, class: "rounded-lg bg-brand flex items-center justify-center font-bold text-brand-ink shadow-lg shadow-brand/20 #{classes}", **options do
+    content_tag :div, class: "rounded-lg bg-primary flex items-center justify-center font-bold text-on-dark shadow-lg shadow-primary/10 #{classes}", **options do
       user.username&.first&.upcase || "?"
     end
   end

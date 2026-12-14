@@ -1,43 +1,43 @@
 <div class="max-w-3xl mx-auto space-y-6">
-  <div class="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-app-border">
+  <div class="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-border">
     <div class="flex items-center gap-4">
-      <%= link_to admin_users_path, class: "p-2 rounded-xl bg-app-surface border border-input-border text-app-text hover:bg-app-bg transition" do %>
+      <%= link_to admin_users_path, class: "p-2 rounded-xl bg-surface border border-border-strong text-foreground hover:bg-background transition" do %>
         <%= icon "arrow-left", class: "w-5 h-5" %>
       <% end %>
       <div class="flex items-center gap-3 min-w-0">
         <%= user_avatar_tag(@user, classes: "w-12 h-12 text-lg") %>
         <div class="min-w-0">
-          <h1 class="text-2xl font-bold text-app-text tracking-tight truncate"><%= @user.username %></h1>
-          <p class="text-sm text-app-muted truncate"><%= @user.email.presence || "no email" %></p>
+          <h1 class="text-2xl font-bold text-foreground tracking-tight truncate"><%= @user.username %></h1>
+          <p class="text-sm text-muted truncate"><%= @user.email.presence || "no email" %></p>
         </div>
       </div>
     </div>
 
     <div class="flex items-center gap-2">
       <%= link_to "Edit", edit_admin_user_path(@user),
-            class: "px-3.5 py-2 rounded-xl text-sm font-semibold bg-app-surface border border-input-border hover:border-brand/40 transition" %>
+            class: "px-3.5 py-2 rounded-xl text-sm font-semibold bg-surface border border-border-strong hover:border-accent/40 transition" %>
       <% unless @user == Current.user || @user.super_admin? %>
         <%= button_to "Delete", admin_user_path(@user), method: :delete,
               form: { data: { turbo_confirm: "Delete #{@user.username}? This cannot be undone." } },
-              class: "px-3.5 py-2 rounded-xl text-sm font-semibold text-error-ink bg-error/10 border border-error/30 hover:bg-error/20 transition cursor-pointer" %>
+              class: "px-3.5 py-2 rounded-xl text-sm font-semibold text-danger-ink bg-danger/10 border border-danger/30 hover:bg-danger/20 transition cursor-pointer" %>
       <% end %>
     </div>
   </div>
 
-  <section class="p-5 rounded-2xl bg-app-surface border border-app-border">
-    <h2 class="text-xs font-bold uppercase tracking-wider text-app-muted mb-3">Account</h2>
+  <section class="p-5 rounded-2xl bg-surface border border-border">
+    <h2 class="text-xs font-bold uppercase tracking-wider text-foreground mb-3">Account</h2>
     <dl class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
       <div>
-        <dt class="text-xs text-app-muted">Role</dt>
-        <dd class="font-semibold text-app-text"><%= @user.super_admin? ? "Super admin" : @user.role.titleize %></dd>
+        <dt class="text-xs text-muted">Role</dt>
+        <dd class="font-semibold text-foreground"><%= @user.super_admin? ? "Super admin" : @user.role.titleize %></dd>
       </div>
       <div>
-        <dt class="text-xs text-app-muted">Organization</dt>
-        <dd class="font-semibold text-app-text"><%= @user.organization&.name || "Platform" %></dd>
+        <dt class="text-xs text-muted">Organization</dt>
+        <dd class="font-semibold text-foreground"><%= @user.organization&.name || "Platform" %></dd>
       </div>
       <div>
-        <dt class="text-xs text-app-muted">Status</dt>
-        <dd class="font-semibold <%= @user.email_verification_pending? || @user.invited? ? 'text-warning-ink' : 'text-app-text' %>">
+        <dt class="text-xs text-muted">Status</dt>
+        <dd class="font-semibold <%= @user.email_verification_pending? || @user.invited? ? 'text-warning-ink' : 'text-foreground' %>">
           <% if @user.invited? %>
             Invitation pending
           <% elsif @user.email_verification_pending? %>
@@ -48,51 +48,51 @@
         </dd>
       </div>
       <div>
-        <dt class="text-xs text-app-muted">Added</dt>
-        <dd class="font-semibold text-app-text"><%= @user.created_at.strftime("%-d %b %Y") %></dd>
+        <dt class="text-xs text-muted">Added</dt>
+        <dd class="font-semibold text-foreground"><%= @user.created_at.strftime("%-d %b %Y") %></dd>
       </div>
     </dl>
 
     <% if @user.invited? && Current.user.admin? %>
-      <div class="mt-5 pt-4 border-t border-app-border flex flex-wrap items-center justify-between gap-3">
-        <p class="text-xs text-app-muted">This invitation hasn't been accepted yet.</p>
+      <div class="mt-5 pt-4 border-t border-border flex flex-wrap items-center justify-between gap-3">
+        <p class="text-xs text-muted">This invitation hasn't been accepted yet.</p>
         <%= button_to "Resend invitation", resend_invitation_admin_user_path(@user), method: :post,
-              class: "px-3 py-1.5 rounded-lg text-xs font-semibold bg-brand text-brand-ink hover:bg-brand-dark transition cursor-pointer" %>
+              class: "px-3 py-1.5 rounded-lg text-xs font-semibold bg-accent text-on-dark hover:bg-accent-dark transition cursor-pointer" %>
       </div>
     <% end %>
 
     <% unless @user.super_admin? || @user == Current.user %>
-      <div class="mt-5 pt-4 border-t border-app-border flex flex-wrap items-center justify-between gap-3">
-        <p class="text-xs text-app-muted">
+      <div class="mt-5 pt-4 border-t border-border flex flex-wrap items-center justify-between gap-3">
+        <p class="text-xs text-muted">
           <%= @user.admin? ? "This person can manage the organization's users." : "This person can sign in and manage their own account." %>
         </p>
         <%= button_to @user.admin? ? "Make member" : "Make admin", toggle_role_admin_user_path(@user), method: :patch,
-              class: "px-3 py-1.5 rounded-lg text-xs font-semibold bg-app-bg border border-input-border hover:border-brand/40 transition cursor-pointer" %>
+              class: "px-3 py-1.5 rounded-lg text-xs font-semibold bg-background border border-border-strong hover:border-accent/40 transition cursor-pointer" %>
       </div>
     <% end %>
   </section>
 
-  <section class="p-5 rounded-2xl bg-app-surface border border-app-border">
-    <h2 class="text-xs font-bold uppercase tracking-wider text-app-muted mb-3">Recent sessions</h2>
+  <section class="p-5 rounded-2xl bg-surface border border-border">
+    <h2 class="text-xs font-bold uppercase tracking-wider text-foreground mb-3">Recent sessions</h2>
     <% if @sessions.any? %>
-      <ul class="divide-y divide-app-border text-sm">
+      <ul class="divide-y divide-border text-sm">
         <% @sessions.each do |session| %>
           <li class="py-2.5 flex items-center justify-between gap-3">
             <div class="min-w-0">
-              <p class="font-semibold text-app-text"><%= device_label(session.user_agent) %></p>
-              <p class="text-xs text-app-muted">
+              <p class="font-semibold text-foreground"><%= device_label(session.user_agent) %></p>
+              <p class="text-xs text-muted">
                 <%= session.ip_address.presence || "unknown address" %>
                 · last seen <%= session.last_seen_at ? l(session.last_seen_at, format: :short) : "never" %>
               </p>
             </div>
-            <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full <%= session.expired? ? 'bg-app-bg text-app-muted' : 'bg-brand/20 text-brand-strong' %>">
+            <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full <%= session.expired? ? 'bg-surface-2 text-muted' : 'bg-accent/15 text-accent-strong' %>">
               <%= session.expired? ? "expired" : "active" %>
             </span>
           </li>
         <% end %>
       </ul>
     <% else %>
-      <p class="text-sm text-app-muted">No sessions recorded.</p>
+      <p class="text-sm text-muted">No sessions recorded.</p>
     <% end %>
   </section>
 </div>

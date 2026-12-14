@@ -12,25 +12,25 @@ Turbo.config.forms.confirm = (message, elementOrType = "confirm") => {
 
     const isAlert = type === "alert"
     const title = isAlert ? "Heads up!" : "Are you sure?"
-    const iconColor = isAlert ? "text-amber-500" : "text-red-500"
-    const iconBg = isAlert ? "bg-amber-900/30" : "bg-red-900/30"
-    const acceptColor = isAlert ? "bg-amber-600 hover:bg-amber-700 border-amber-700 shadow-amber-900/20" : "bg-red-600 hover:bg-red-700 border-red-700 shadow-red-900/20"
+    const iconColor = isAlert ? "text-warning-ink" : "text-danger-ink"
+    const iconBg = isAlert ? "bg-warning/15" : "bg-danger/15"
+    const acceptColor = isAlert ? "bg-warning hover:bg-warning-ink border-warning-ink shadow-primary/10" : "bg-danger hover:bg-danger-ink border-danger-ink shadow-primary/10"
     const acceptText = isAlert ? "Close" : "Continue"
 
     dialog.innerHTML = `
-      <div class="bg-app-bg border border-app-border rounded-2xl shadow-2xl max-w-sm w-full p-6 text-center transform transition-all duration-200 scale-95 opacity-0">
+      <div class="bg-surface border border-border rounded-2xl shadow-2xl max-w-sm w-full p-6 text-center transform transition-all duration-200 scale-95 opacity-0">
         <div class="mb-4">
-          <div class="mx-auto flex items-center justify-center h-14 w-14 rounded-full ${iconBg} ${iconColor} mb-4 border border-app-border">
+          <div class="mx-auto flex items-center justify-center h-14 w-14 rounded-full ${iconBg} ${iconColor} mb-4 border border-border">
             <svg class="h-7 w-7" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
             </svg>
           </div>
-          <h3 class="text-2xl font-bold text-app-text mb-2 tracking-tight">${title}</h3>
-          <p id="custom-modal-message" class="text-app-muted text-base whitespace-pre-wrap"></p>
+          <h3 class="text-2xl font-bold text-primary mb-2 tracking-tight">${title}</h3>
+          <p id="custom-modal-message" class="text-muted text-base whitespace-pre-wrap"></p>
         </div>
         <div class="flex gap-3 justify-center mt-8">
-          ${!isAlert ? `<button type="button" id="confirm-cancel-btn" class="px-5 py-2.5 bg-app-bg text-app-text rounded-xl hover:bg-app-surface font-bold transition-colors border border-app-border w-full">Cancel</button>` : ""}
-          <button type="button" id="confirm-accept-btn" class="px-5 py-2.5 ${acceptColor} text-white rounded-xl font-bold transition-colors border shadow-lg w-full">${acceptText}</button>
+          ${!isAlert ? `<button type="button" id="confirm-cancel-btn" class="px-5 py-2.5 bg-surface text-foreground rounded-xl hover:bg-surface-2 font-bold transition-colors border border-border-strong w-full">Cancel</button>` : ""}
+          <button type="button" id="confirm-accept-btn" class="px-5 py-2.5 ${acceptColor} ${isAlert ? 'text-primary' : 'text-on-dark'} rounded-xl font-bold transition-colors border shadow-lg w-full">${acceptText}</button>
         </div>
       </div>
     `

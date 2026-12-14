@@ -58,17 +58,34 @@ class ApplicationController < ActionController::Base
     user_agent.match?(/facebookexternalhit|slackbot|twitterbot|discordbot|whatsapp|googlebot|bingbot|duckduckbot|pinterest|bitlybot|skypeuripreview/)
   end
 
-  def after_sign_in_path_for(resource_or_default)
-    session.delete(:user_return_to) || home_path_for(Current.user) || resource_or_default
+  # `user` is passed by the sign-in action itself: the person it just authenticated.
+  def after_sign_in_path_for(resource_or_default, user: Current.user)
+    stored = session.delete(:user_return_to)
+    # A return path is only worth following when it is a real, local page — never the
+    # root (where everyone lands anyway), an absolute URL, or a protocol-relative one.
+    stored = nil if stored.blank? || stored == root_path ||
+                    !stored.start_with?("/") || stored.start_with?("//", "/\\")
+
+    stored || home_path_for(user) || resource_or_default
   end
 
   # Where a signed-in person belongs. Returned as a path rather than a redirect
   # so sign-in can land there directly: an extra hop through "/" would sweep the
   # "Signed in successfully" flash before it is ever rendered.
+  #
+  # Staff go back to the project they were last working in, when there is one they
+  # may open (their own organization's — the platform super admin has none), and to
+  # the dashboard otherwise. Members have no projects, so they go to their account.
   def home_path_for(user)
     return nil unless user
+    return edit_user_path unless user.staff?
 
-    user.staff? ? admin_dashboard_path : edit_user_path
+    project = user.last_project
+    if project && user.organization_id.present? && project.organization_id == user.organization_id
+      admin_project_path(project)
+    else
+      admin_dashboard_path
+    end
   end
 
   def store_location

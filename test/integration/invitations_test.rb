@@ -58,9 +58,9 @@ class InvitationsTest < ActionDispatch::IntegrationTest
     refute invitee.invited?
     assert invitee.authenticate("Secret1*3*5*")
 
-    # Signed in from here on: the root renders their own landing page.
+    # Signed in from here on: the root sends them on to their own landing page.
     get root_url
-    assert_response :success
+    assert_redirected_to edit_user_path
   end
 
   test "a used or expired link is refused" do

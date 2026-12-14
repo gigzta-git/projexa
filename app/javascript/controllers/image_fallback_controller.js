@@ -10,8 +10,8 @@ import { Controller } from "@hotwired/stimulus"
 // later. The placeholder is a data: URI, which `img-src` already allows.
 const PLACEHOLDER = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(
   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
-     <rect width="64" height="64" fill="#F3EEE2"/>
-     <g fill="none" stroke="#9CA3AF" stroke-width="2" stroke-linecap="round">
+     <rect width="64" height="64" fill="#F3F4F8"/>
+     <g fill="none" stroke="#6B7280" stroke-width="2" stroke-linecap="round">
        <rect x="14" y="18" width="36" height="28" rx="3"/>
        <path d="M14 38l9-9 7 7 6-6 14 14"/>
        <circle cx="42" cy="26" r="3"/>
@@ -35,7 +35,7 @@ export default class extends Controller {
     if (target.dataset.fallbackApplied === "true") return
 
     target.dataset.fallbackApplied = "true"
-    target.classList.add("bg-app-bg")
+    target.classList.add("bg-surface-2")
     target.src = PLACEHOLDER
     target.alt = "Image unavailable"
   }

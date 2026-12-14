@@ -15,11 +15,11 @@ module PaginationHelper
                 aria: { label: "Pagination" }) do
       safe_join([
         content_tag(:p, "Showing #{pagy.from}–#{pagy.to} of #{pagy.count} #{label}",
-                    class: "text-xs text-app-muted"),
+                    class: "text-xs text-muted"),
         content_tag(:div, class: "flex items-center gap-1.5") do
           safe_join([
             page_link(pagy, pagy.previous, "← Prev"),
-            content_tag(:span, "Page #{pagy.page} of #{last}", class: "px-2 text-xs font-semibold text-app-text"),
+            content_tag(:span, "Page #{pagy.page} of #{last}", class: "px-2 text-xs font-semibold text-foreground"),
             page_link(pagy, pagy.next, "Next →")
           ])
         end
@@ -34,10 +34,10 @@ module PaginationHelper
 
     if page_number.present?
       link_to text, pagy.page_url(page_number),
-              class: "#{classes} bg-app-surface border-app-border text-app-text hover:border-brand/40 hover:text-brand-strong"
+              class: "#{classes} bg-surface border-border text-foreground hover:border-accent/40 hover:text-accent-strong"
     else
       content_tag(:span, text,
-                  class: "#{classes} bg-app-bg border-app-border text-app-muted/60 cursor-not-allowed",
+                  class: "#{classes} bg-background border-border text-muted/60 cursor-not-allowed",
                   aria: { disabled: true })
     end
   end

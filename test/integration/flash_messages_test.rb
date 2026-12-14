@@ -60,7 +60,7 @@ class FlashMessagesTest < ActionDispatch::IntegrationTest
     follow_redirect!
     assert_response :success
     assert_equal 1, response.body.scan("Email or password is incorrect").size
-    assert_select "div.bg-error\\/10", count: 1
+    assert_select "div.bg-danger\\/10", count: 1
     assert_select "#flash-messages [data-flash-type='error']", count: 0
   end
 

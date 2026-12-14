@@ -13,6 +13,9 @@ class User < ApplicationRecord
 
   has_many :sessions, dependent: :destroy
 
+  # Where this person was last working: sign-in and "/" take them back there.
+  belongs_to :last_project, class_name: "Project", optional: true
+
   # Served as uploaded (the browser downscales avatars before upload, see
   # avatar_preview_controller.js) — no server-side derivatives, so the app needs
   # no native image library.
