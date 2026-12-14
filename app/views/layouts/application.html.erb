@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full bg-app-bg antialiased scroll-smooth">
+
+<head>
+  <title>Projexa</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1, maximum-scale=5, viewport-fit=cover">
+  <meta name="theme-color" content="#F4F7F3">
+
+  <%# Private application: never index. %>
+  <meta name="robots" content="noindex, nofollow">
+
+  <%= render "shared/favicons" %>
+
+  <%= csrf_meta_tags %>
+  <%= csp_meta_tag %>
+
+  <%= yield :head %>
+
+  <meta name="turbo-prefetch" content="false">
+  <%= stylesheet_link_tag "application", "data-turbo-track": "reload", preload: false %>
+  <%= stylesheet_link_tag "tailwind", "data-turbo-track": "reload", preload: false %>
+  <%= javascript_importmap_tags %>
+</head>
+
+<body id="app-body" data-controller="image-fallback" data-user-id="<%= Current.user.id if Current.user %>" data-user-logged-in="<%= 'true' if Current.user %>" class="h-full bg-app-bg text-app-text font-sans">
+  <!-- Loading Spinner -->
+  <div data-controller="spinner" class="hidden fixed inset-0 bg-black/50 z-[9999] flex items-center justify-center">
+    <div class="flex flex-col items-center">
+      <div class="animate-spin rounded-full h-16 w-16 border-b-4 border-brand"></div>
+    </div>
+  </div>
+
+  <% if Current.user %>
+    <header class="sticky top-0 z-40 bg-app-surface/90 backdrop-blur-sm border-b border-app-border">
+      <div class="max-w-5xl mx-auto px-4 sm:px-6">
+        <div class="flex items-center justify-between h-16 gap-3">
+          <%= link_to root_path, class: "flex items-center gap-2.5 font-bold text-lg text-app-text hover:text-brand-strong transition min-w-0" do %>
+            <%= org_brand_tag(Current.user.organization, classes: "w-8 h-8 text-sm flex-shrink-0") %>
+            <span class="tracking-tight truncate"><%= Current.user.organization&.name || "Projexa" %></span>
+          <% end %>
+
+          <div class="flex items-center gap-2 flex-shrink-0">
+            <% if Current.user.staff? %>
+              <%= link_to admin_root_path, class: "px-3 py-1.5 rounded-lg text-sm font-semibold bg-app-bg text-app-text border border-input-border hover:border-brand/40 transition" do %>
+                Admin
+              <% end %>
+            <% end %>
+
+            <%= link_to edit_user_path, class: "flex items-center gap-2 p-1 rounded-lg hover:bg-app-bg transition text-app-text", title: "My account" do %>
+              <%= user_avatar_tag(Current.user, classes: "w-7 h-7 text-xs flex-shrink-0") %>
+              <span class="hidden sm:inline text-sm font-medium"><%= Current.user.username %></span>
+            <% end %>
+
+            <%= button_to Current.session, method: :delete, class: "p-1.5 rounded-lg text-app-text hover:text-error-ink hover:bg-error/10 transition cursor-pointer", title: "Sign out" do %>
+              <%= icon "sign-out", class: "w-5 h-5" %>
+            <% end %>
+          </div>
+        </div>
+      </div>
+    </header>
+  <% end %>
+
+  <main class="container mx-auto px-4 pt-8 pb-16">
+    <%# A page that shows the message itself (the sign-in card) suppresses the toast,
+        so one failure is not announced twice to a screen reader. %>
+    <div id="flash-messages" class="fixed top-5 right-5 z-[9999] space-y-2">
+      <% unless content_for?(:suppress_flash_toast) %>
+        <% flash.each do |type, message| %>
+          <%# `notice` renders like a success toast; the others are options (a timeout, a
+              centred card), not messages. %>
+          <% next if %w[timeout centered warning].include?(type.to_s) %>
+          <%= render partial: "flash/messages", locals: { type: type, message: message } %>
+        <% end %>
+      <% end %>
+    </div>
+
+    <%= render "shared/app_banners" %>
+
+    <%= yield %>
+  </main>
+</body>
+
+</html>

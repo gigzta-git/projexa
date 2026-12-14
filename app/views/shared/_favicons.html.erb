@@ -1,0 +1,11 @@
+<%# The tab icon, in one place so every layout has it. An admin page without these
+    makes the browser ask for /favicon.ico and, failing that, keep whatever icon it
+    had cached from a previous visit.
+
+    Order matters: the SVG is sharpest and comes first, then the fixed sizes, then
+    the touch icon. /favicon.ico is served from public/ for the browsers that ask
+    for that path by name. %>
+<link rel="icon" href="<%= path_to_image 'icon.svg' %>" type="image/svg+xml">
+<%= favicon_link_tag 'favicon_32x32.png', rel: 'icon', type: 'image/png', sizes: '32x32' %>
+<%= favicon_link_tag 'favicon_16x16.png', rel: 'icon', type: 'image/png', sizes: '16x16' %>
+<link rel="apple-touch-icon" href="<%= path_to_image 'icon-192.png' %>">

@@ -1,0 +1,13 @@
+
+<div style="text-align: center; padding: 50px;">
+  <h1>🛑 Too Many Requests</h1>
+  <p>You have exceeded the maximum allowed requests for this action.</p>
+
+  <% if @retry_after_seconds %>
+    <p>Please wait **<%= @retry_after_seconds %> seconds** before trying again.</p>
+  <% end %>
+
+  <p>If you believe this is an error, please contact support.</p>
+
+  <%= link_to 'Go Back to Home', root_path, class: 'button' %>
+</div>

@@ -1,0 +1,32 @@
+version: 2
+# Weekly, grouped, and majors kept out of the queue: ten open PRs is a chore, not a
+# habit. Patch bumps arrive as one PR, minor bumps as another, and the two majors that
+# touch the web server and the test framework are upgraded deliberately instead.
+updates:
+  - package-ecosystem: bundler
+    directory: "/"
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      patches:
+        applies-to: version-updates
+        update-types: [ patch ]
+      minors:
+        applies-to: version-updates
+        update-types: [ minor ]
+    ignore:
+      - dependency-name: puma
+        update-types: [ version-update:semver-major ]
+      - dependency-name: minitest
+        update-types: [ version-update:semver-major ]
+
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      actions:
+        applies-to: version-updates
+        update-types: [ patch, minor ]

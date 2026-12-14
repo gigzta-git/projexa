@@ -1,0 +1,67 @@
+
+<div class="max-w-xl mx-auto px-4 py-8 space-y-6">
+  <!-- Header -->
+  <div class="flex items-center justify-between pb-4 border-b border-app-border">
+    <div class="flex items-center gap-3">
+      <%= link_to edit_user_path, class: "p-2 rounded-xl bg-app-surface border border-input-border text-app-text hover:text-brand-strong transition", data: { controller: "go-back", action: "click->go-back#back" } do %>
+        <%= icon "arrow-left", class: "w-5 h-5" %>
+      <% end %>
+      <div>
+        <h1 class="text-2xl font-bold text-app-text tracking-tight">Change Password</h1>
+        <p class="text-xs text-app-muted">Update your account login password</p>
+      </div>
+    </div>
+  </div>
+
+  <% if @user.errors.any? %>
+    <div class="p-4 bg-error/10 border border-error/40 text-error-ink rounded-2xl text-sm">
+      <h2 class="font-bold mb-1"><%= pluralize(@user.errors.count, "error") %>:</h2>
+      <ul class="list-disc list-inside space-y-1 text-error-ink">
+        <% @user.errors.full_messages.each do |msg| %>
+          <li><%= msg %></li>
+        <% end %>
+      </ul>
+    </div>
+  <% end %>
+
+  <div class="p-5 sm:p-6 rounded-2xl bg-app-surface border border-app-border">
+    <%= form_with(url: password_path, method: :patch, class: "space-y-4") do |form| %>
+      <div data-controller="password-visibility" class="space-y-1.5">
+        <%= form.label :password_challenge, "Current password", class: "block text-xs font-semibold uppercase tracking-wider text-app-text" %>
+        <div class="relative">
+          <%= form.password_field :password_challenge, data: { password_visibility_target: "input" }, required: true, autofocus: true, autocomplete: "current-password", placeholder: "Enter current password", class: "w-full px-4 py-3 pr-12 rounded-xl text-base transition" %>
+          <button type="button" data-action="click->password-visibility#toggle" class="absolute inset-y-0 right-0 pr-3.5 flex items-center cursor-pointer text-app-muted hover:text-brand-strong transition">
+            <span data-password-visibility-target="eye"><%= icon "eye", class: "w-5 h-5" %></span>
+            <span data-password-visibility-target="eyeSlash" class="hidden"><%= icon "eye-slash", class: "w-5 h-5" %></span>
+          </button>
+        </div>
+      </div>
+
+      <div data-controller="password-visibility" class="space-y-1.5">
+        <%= form.label :password, "New password", class: "block text-xs font-semibold uppercase tracking-wider text-app-text" %>
+        <div class="relative">
+          <%= form.password_field :password, data: { password_visibility_target: "input" }, required: true, autocomplete: "new-password", placeholder: "Minimum 6 characters", class: "w-full px-4 py-3 pr-12 rounded-xl text-base transition" %>
+          <button type="button" data-action="click->password-visibility#toggle" class="absolute inset-y-0 right-0 pr-3.5 flex items-center cursor-pointer text-app-muted hover:text-brand-strong transition">
+            <span data-password-visibility-target="eye"><%= icon "eye", class: "w-5 h-5" %></span>
+            <span data-password-visibility-target="eyeSlash" class="hidden"><%= icon "eye-slash", class: "w-5 h-5" %></span>
+          </button>
+        </div>
+      </div>
+
+      <div data-controller="password-visibility" class="space-y-1.5">
+        <%= form.label :password_confirmation, "Confirm new password", class: "block text-xs font-semibold uppercase tracking-wider text-app-text" %>
+        <div class="relative">
+          <%= form.password_field :password_confirmation, data: { password_visibility_target: "input" }, required: true, autocomplete: "new-password", placeholder: "Repeat new password", class: "w-full px-4 py-3 pr-12 rounded-xl text-base transition" %>
+          <button type="button" data-action="click->password-visibility#toggle" class="absolute inset-y-0 right-0 pr-3.5 flex items-center cursor-pointer text-app-muted hover:text-brand-strong transition">
+            <span data-password-visibility-target="eye"><%= icon "eye", class: "w-5 h-5" %></span>
+            <span data-password-visibility-target="eyeSlash" class="hidden"><%= icon "eye-slash", class: "w-5 h-5" %></span>
+          </button>
+        </div>
+      </div>
+
+      <div class="pt-2">
+        <%= form.submit "Update password", class: "w-full min-h-[44px] py-3 px-4 rounded-xl text-base font-bold bg-brand text-brand-ink hover:bg-brand-dark transition shadow-lg shadow-brand/20 cursor-pointer text-center" %>
+      </div>
+    <% end %>
+  </div>
+</div>

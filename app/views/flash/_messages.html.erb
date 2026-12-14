@@ -1,0 +1,36 @@
+<% 
+  is_centered = local_assigns[:centered] || flash[:centered]
+  is_warning = type.to_s == 'warning' || flash[:warning]
+
+  # A toast is read at a glance and dismissed by a thumb, so it is a white card with ink
+  # text and one coloured edge: a solid red slab with near-black text (what this used to be)
+  # shouted at people and was the hardest thing on the screen to read.
+  tone = if is_warning then "warning"
+         elsif %w[error alert].include?(type.to_s) then "error"
+         else "success"
+         end
+
+  skin = {
+    "success" => { edge: "border-l-brand-dark", icon: "text-brand-strong", glyph: "check-circle" },
+    "warning" => { edge: "border-l-warning", icon: "text-warning-ink", glyph: "warning" },
+    "error"   => { edge: "border-l-error", icon: "text-error-ink", glyph: "warning" }
+  }.fetch(tone)
+%>
+<div data-controller="flash"
+     data-flash-target="container"
+     data-flash-timeout-value="<%= local_assigns[:timeout] || flash[:timeout] || (Rails.env.test? ? 30000 : 7000) %>"
+     class="<%= is_centered ? 'fixed inset-x-0 top-1/4 z-[2100] px-4 flex justify-center' : 'max-w-sm mx-auto mt-3' %> transition-all duration-500 transform opacity-0 translate-y-4">
+  <div data-flash-type="<%= tone %>"
+       role="<%= tone == "error" ? "alert" : "status" %>"
+       class="bg-app-surface border border-app-border border-l-4 <%= skin[:edge] %> p-4 rounded-2xl shadow-2xl flex items-start gap-3 w-full max-w-sm">
+    <span class="flex-shrink-0 mt-0.5 <%= skin[:icon] %>">
+      <%= icon skin[:glyph], class: "w-5 h-5" %>
+    </span>
+    <div class="flex-1 min-w-0 text-[15px] font-semibold leading-snug text-app-text"><%= message.to_s.sub(/./, &:upcase) %></div>
+    <button type="button" data-action="click->flash#hide"
+            aria-label="Dismiss"
+            class="-mr-1 -mt-1 p-1.5 rounded-lg text-app-muted hover:text-app-text hover:bg-app-bg transition-colors flex-shrink-0">
+      <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 256 256"><rect width="256" height="256" fill="none"/><line x1="200" y1="56" x2="56" y2="200" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="16"/><line x1="200" y1="200" x2="56" y2="56" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="16"/></svg>
+    </button>
+  </div>
+</div>

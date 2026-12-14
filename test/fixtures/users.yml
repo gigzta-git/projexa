@@ -1,0 +1,71 @@
+# test/fixtures/users.yml
+
+# Platform owner. No organization. Only one super_admin may exist.
+super_admin_user:
+  email: super@example.com
+  username: "superadmin"
+  role: 2
+  organization: null
+  password_digest: <%= BCrypt::Password.create('Secret1*3*5*', cost: 4) %>
+  created_at: <%= 120.days.ago %>
+  updated_at: <%= 1.day.ago %>
+
+# Admin for the acme organization.
+admin_user:
+  email: admin@example.com
+  username: "admin"
+  role: 1
+  organization: acme
+  password_digest: <%= BCrypt::Password.create('Secret1*3*5*', cost: 4) %>
+  created_at: <%= 90.days.ago %>
+  updated_at: <%= 1.day.ago %>
+
+# An ordinary member of acme, email confirmed.
+verified_user:
+  email: verified@example.com
+  username: "verified"
+  role: 3
+  organization: acme
+  password_digest: <%= BCrypt::Password.create('Secret1*3*5*', cost: 4) %>
+  created_at: <%= 30.days.ago %>
+  updated_at: <%= 1.day.ago %>
+
+# A self-serve sign-up that has not confirmed its address yet.
+unverified_user:
+  email: unverified@example.com
+  username: "unverified"
+  role: 3
+  organization: acme
+  password_digest: <%= BCrypt::Password.create('Secret1*3*5*', cost: 4) %>
+  email_verification_required_at: <%= 2.days.ago %>
+  created_at: <%= 2.days.ago %>
+  updated_at: <%= 2.days.ago %>
+
+# An invited account: no password until the invitation is accepted.
+invited_user:
+  email: invited@example.com
+  username: "invited"
+  role: 3
+  organization: acme
+  invited_at: <%= 1.day.ago %>
+  created_at: <%= 1.day.ago %>
+  updated_at: <%= 1.day.ago %>
+
+# A user with no email on file (email is optional).
+no_email_user:
+  username: "noemail"
+  role: 3
+  organization: acme
+  password_digest: <%= BCrypt::Password.create('Secret1*3*5*', cost: 4) %>
+  created_at: <%= 5.days.ago %>
+  updated_at: <%= 1.day.ago %>
+
+# A member of a different organization, to exercise tenant isolation.
+other_user:
+  email: other@example.com
+  username: "other"
+  role: 3
+  organization: globex
+  password_digest: <%= BCrypt::Password.create('Secret1*3*5*', cost: 4) %>
+  created_at: <%= 60.days.ago %>
+  updated_at: <%= 2.days.ago %>

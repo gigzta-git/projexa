@@ -1,0 +1,13 @@
+# Read about fixtures at https://api.rubyonrails.org/classes/ActiveRecord/FixtureSet.html
+
+acme:
+  name: Acme Org
+  time_zone: Brisbane
+  created_at: <%= 120.days.ago %>
+  updated_at: <%= 1.day.ago %>
+
+globex:
+  name: Globex Org
+  time_zone: Melbourne
+  created_at: <%= 90.days.ago %>
+  updated_at: <%= 1.day.ago %>

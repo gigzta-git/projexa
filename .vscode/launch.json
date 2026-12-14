@@ -1,0 +1,32 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "type": "rdbg",
+      "name": "Debug Rails Server",
+      "request": "launch",
+      "script": "bin/rails",
+      "cwd": "${workspaceRoot}",
+      "args": [
+        "server"
+      ],
+      "env": {
+        "RUBY_DEBUG_OPEN": "true"
+      }
+    },
+    {
+      "type": "rdbg",
+      "name": "Debug Current File",
+      "request": "launch",
+      "script": "${file}",
+      "cwd": "${workspaceRoot}",
+      "args": [],
+      "askParameters": true
+    },
+    {
+      "type": "rdbg",
+      "name": "Attach with rdbg",
+      "request": "attach"
+    }
+  ]
+}

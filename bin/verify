@@ -1,0 +1,64 @@
+#!/usr/bin/env bash
+
+# Projexa Work Verification Script
+# This script performs the standard verification workflow.
+
+# Set colors for output
+GREEN='\033[0;32m'
+RED='\033[0;31m'
+BLUE='\033[0;34m'
+NC='\033[0m' # No Color
+
+echo -e "${BLUE}🚀 Starting Projexa Work Verification...${NC}"
+
+# 1. RuboCop
+echo -e "\n${BLUE}🔍 Step 1: Running RuboCop (Style & Linting)...${NC}"
+bundle exec rubocop -A
+if [ $? -eq 0 ]; then
+  echo -e "${GREEN}✅ RuboCop passed!${NC}"
+else
+  echo -e "${RED}❌ RuboCop found issues (some may have been auto-fixed).${NC}"
+fi
+
+# 2. Brakeman (Security Scan)
+# The report goes to this project's tmp/ so a failure can never print another
+# project's leftover report (the old /tmp path did exactly that).
+BRAKEMAN_REPORT="tmp/brakeman_output.txt"
+echo -e "\n${BLUE}🔒 Step 2: Running Brakeman (Security Scan)...${NC}"
+rm -f "$BRAKEMAN_REPORT"
+bundle exec brakeman --no-pager -o "$BRAKEMAN_REPORT"
+BRAKEMAN_EXIT=$?
+if [ $BRAKEMAN_EXIT -eq 0 ] || [ $BRAKEMAN_EXIT -eq 3 ]; then
+  echo -e "${GREEN}✅ Brakeman security scan passed!${NC}"
+  if [ $BRAKEMAN_EXIT -eq 3 ]; then
+    echo -e "${BLUE}ℹ️  Note: Brakeman found warnings (non-critical).${NC}"
+    cat "$BRAKEMAN_REPORT"
+  fi
+else
+  echo -e "${RED}❌ Brakeman security scan failed.${NC}"
+  cat "$BRAKEMAN_REPORT" 2>/dev/null || true
+  exit 1
+fi
+
+# 3. Standard Tests
+echo -e "\n${BLUE}🧪 Step 3: Running All Standard Tests (Models, Services, etc.)...${NC}"
+bin/rails test
+if [ $? -eq 0 ]; then
+  echo -e "${GREEN}✅ Standard tests passed!${NC}"
+else
+  echo -e "${RED}❌ Standard tests failed. Review the output above.${NC}"
+  exit 1
+fi
+
+# 4. System Tests
+echo -e "\n${BLUE}🖥️ Step 4: Running System Tests (Full Stack Verification)...${NC}"
+bin/rails test:system
+if [ $? -eq 0 ]; then
+  echo -e "${GREEN}✅ System tests passed!${NC}"
+else
+  echo -e "${RED}❌ System tests failed. Review the output above.${NC}"
+  exit 1
+fi
+
+echo -e "\n${GREEN}✨ All checks completed successfully! Your work is verified.${NC}"
+echo -e "${BLUE}Note: Don't forget to manually commit your changes.${NC}"

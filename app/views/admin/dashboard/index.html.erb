@@ -1,0 +1,107 @@
+<div class="space-y-8">
+  <div class="flex flex-wrap items-end justify-between gap-4">
+    <div>
+      <h1 class="text-2xl font-bold text-app-text tracking-tight">Dashboard</h1>
+      <p class="text-sm text-app-muted mt-1">
+        <%= current_organization&.name || "Platform" %> · signed in as <%= Current.user.username %>
+      </p>
+    </div>
+    <% if Current.user.admin? %>
+      <%= link_to "Invite someone", new_admin_invitation_path,
+            class: "px-4 py-2 rounded-xl text-sm font-bold bg-brand text-brand-ink hover:bg-brand-dark transition" %>
+    <% end %>
+  </div>
+
+  <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+    <% [ [ "People", @total_users, admin_users_path ],
+         [ "Admins", @admin_count, admin_users_path(role: "admin") ],
+         [ "Pending invitations", @pending_count, admin_users_path(role: "pending") ] ].each do |label, count, path| %>
+      <%= link_to path, class: "p-5 rounded-2xl bg-app-surface border border-app-border hover:border-brand/40 transition" do %>
+        <p class="text-xs font-semibold uppercase tracking-wider text-app-muted"><%= label %></p>
+        <p class="mt-2 text-3xl font-bold text-app-text"><%= count %></p>
+      <% end %>
+    <% end %>
+  </div>
+
+  <% if Current.user.super_admin? %>
+    <div class="p-5 rounded-2xl bg-app-surface border border-app-border flex items-center justify-between gap-4">
+      <div>
+        <p class="text-xs font-semibold uppercase tracking-wider text-app-muted">Organizations</p>
+        <p class="mt-2 text-3xl font-bold text-app-text"><%= @organization_count %></p>
+      </div>
+      <%= link_to "View all", admin_organizations_path,
+            class: "px-3 py-1.5 rounded-lg text-xs font-semibold bg-app-bg border border-input-border hover:border-brand/40 transition" %>
+    </div>
+  <% end %>
+
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+    <section class="p-5 rounded-2xl bg-app-surface border border-app-border">
+      <div class="flex items-center justify-between mb-4">
+        <h2 class="text-sm font-bold uppercase tracking-wider text-app-muted">Newest people</h2>
+        <%= link_to "All users", admin_users_path, class: "text-xs font-semibold text-brand-strong hover:underline" %>
+      </div>
+      <% if @recent_users.any? %>
+        <ul class="divide-y divide-app-border">
+          <% @recent_users.each do |user| %>
+            <li class="py-2.5 flex items-center gap-3">
+              <%= user_avatar_tag(user, classes: "w-8 h-8 text-xs") %>
+              <div class="min-w-0 flex-1">
+                <%= link_to user.username, admin_user_path(user), class: "text-sm font-semibold text-app-text hover:text-brand-strong truncate" %>
+                <p class="text-xs text-app-muted truncate"><%= user.email.presence || "no email" %></p>
+              </div>
+              <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full <%= user.admin? ? 'bg-brand/20 text-brand-strong' : 'bg-app-bg text-app-muted' %>">
+                <%= user.role %>
+              </span>
+            </li>
+          <% end %>
+        </ul>
+      <% else %>
+        <p class="text-sm text-app-muted">Nobody here yet.</p>
+      <% end %>
+    </section>
+
+    <section class="p-5 rounded-2xl bg-app-surface border border-app-border">
+      <div class="flex items-center justify-between mb-4">
+        <h2 class="text-sm font-bold uppercase tracking-wider text-app-muted">Recent activity</h2>
+        <% if Current.user.staff? %>
+          <%= link_to "Full trail", admin_activity_index_path, class: "text-xs font-semibold text-brand-strong hover:underline" %>
+        <% end %>
+      </div>
+      <% if @recent_activity.any? %>
+        <ul class="divide-y divide-app-border">
+          <% @recent_activity.each do |event| %>
+            <li class="py-2.5 flex items-start gap-3">
+              <span class="mt-0.5 text-app-muted"><%= icon audit_event_icon(event.kind), class: "w-4 h-4" %></span>
+              <div class="min-w-0">
+                <p class="text-sm text-app-text">
+                  <span class="font-semibold"><%= event.actor %></span>
+                  <%= event.description %>
+                </p>
+                <p class="text-xs text-app-muted"><%= event.created_at.strftime("%-d %b %Y, %-H:%M") %></p>
+              </div>
+            </li>
+          <% end %>
+        </ul>
+      <% else %>
+        <p class="text-sm text-app-muted">Nothing recorded yet.</p>
+      <% end %>
+    </section>
+  </div>
+
+  <% if Current.user.super_admin? && @recent_organizations.any? %>
+    <section class="p-5 rounded-2xl bg-app-surface border border-app-border">
+      <h2 class="text-sm font-bold uppercase tracking-wider text-app-muted mb-4">Newest organizations</h2>
+      <ul class="divide-y divide-app-border">
+        <% @recent_organizations.each do |organization| %>
+          <li class="py-2.5 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+              <%= org_brand_tag(organization, classes: "w-8 h-8 text-xs") %>
+              <%= link_to organization.name, admin_organization_path(organization), class: "text-sm font-semibold text-app-text hover:text-brand-strong truncate" %>
+            </div>
+            <span class="text-xs text-app-muted"><%= pluralize(organization.users.count, "person", plural: "people") %></span>
+          </li>
+        <% end %>
+      </ul>
+    </section>
+  <% end %>
+</div>

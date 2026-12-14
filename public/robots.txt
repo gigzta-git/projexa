@@ -1,0 +1,3 @@
+# Projexa is a signed-in application: there is nothing here for a crawler.
+User-agent: *
+Disallow: /

@@ -1,0 +1,24 @@
+test:
+  service: Disk
+  root: <%= Rails.root.join("tmp/storage") %>
+
+# Neither the bucket nor the project has a default: both are per environment, and
+# more than one bucket exists at a time, so a guess files uploads in the wrong
+# place silently. Environments that use these services are stopped at boot by
+# Util::StorageBucket.verify! when GCS_BUCKET is missing;
+# this file itself must render for every environment, including the test one.
+local:
+  service: GCS
+  public: false
+  # nil lets the service account's own project win, which is the truthful answer
+  # when GCS_PROJECT is not set for this environment.
+  project: <%= ENV["GCS_PROJECT"] %>
+  credentials: <%= Util::StorageCredentialResolver.call.to_json %>
+  bucket: <%= ENV["GCS_BUCKET"] %>
+
+google:
+  service: GCS
+  public: false
+  project: <%= ENV["GCS_PROJECT"] %>
+  credentials: <%= Util::StorageCredentialResolver.call.to_json %>
+  bucket: <%= ENV["GCS_BUCKET"] %>

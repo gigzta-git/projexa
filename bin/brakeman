@@ -1,0 +1,9 @@
+#!/usr/bin/env ruby
+require "rubygems"
+require "bundler/setup"
+
+# No --ensure-latest: it makes every run depend on a remote version check and
+# exits 5 ("not the latest version") even when the scan found nothing, which
+# aborted bin/verify. Version freshness belongs in CI/dependabot, not in the
+# local verification loop.
+load Gem.bin_path("brakeman", "brakeman")

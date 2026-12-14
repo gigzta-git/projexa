@@ -1,0 +1,13 @@
+<div class="max-w-3xl mx-auto space-y-6">
+  <div class="flex items-center gap-4 pb-4 border-b border-app-border">
+    <%= link_to admin_users_path, class: "p-2 rounded-xl bg-app-surface border border-input-border text-app-text hover:bg-app-bg transition" do %>
+      <%= icon "arrow-left", class: "w-5 h-5" %>
+    <% end %>
+    <div>
+      <h1 class="text-2xl font-bold text-app-text tracking-tight">New user</h1>
+      <p class="text-sm text-app-muted">Create an account and choose its role.</p>
+    </div>
+  </div>
+
+  <%= render "form", user: @user %>
+</div>

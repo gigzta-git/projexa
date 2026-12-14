@@ -1,0 +1,18 @@
+PROJEXA — YOU'RE INVITED
+
+You're invited to join <%= @organization.name %>.
+
+<%= @invited_by ? @invited_by.username : "Your organization's admin" %> set up an account for you.
+
+Set your password here (the link works for seven days):
+<%= edit_invitation_url(token: @token) %>
+
+WHAT HAPPENS NEXT
+1. Choose a password on the page the link opens.
+2. Sign in with your email, <%= @user.email %>.
+3. You're in.
+
+If the link has expired, ask <%= @invited_by ? @invited_by.username : "an admin" %> to send the invitation again.
+
+Not expecting this? You can ignore this email — the account does nothing until a
+password is set.

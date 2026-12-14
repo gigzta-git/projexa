@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full bg-app-bg antialiased">
+
+<head>
+  <title>Projexa</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#F4F7F3">
+
+  <%= render "shared/favicons" %>
+
+  <%= csrf_meta_tags %>
+  <%= csp_meta_tag %>
+  <%= yield :head %>
+
+  <meta name="turbo-prefetch" content="false">
+  <%= stylesheet_link_tag "application", "data-turbo-track": "reload", preload: false %>
+  <%= stylesheet_link_tag "tailwind", "data-turbo-track": "reload", preload: false %>
+  <%= javascript_importmap_tags %>
+</head>
+
+<body class="h-full bg-app-bg text-app-text font-sans">
+  <div class="min-h-full flex flex-col">
+    <header class="sticky top-0 z-40 bg-app-surface/90 backdrop-blur-sm border-b border-app-border">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="flex items-center justify-between h-16 gap-3">
+          <div class="flex items-center gap-4 min-w-0">
+            <%= link_to admin_dashboard_path, class: "flex items-center gap-2.5 font-bold text-lg text-app-text hover:text-brand-strong transition min-w-0" do %>
+              <%= org_brand_tag(current_organization, classes: "w-8 h-8 text-sm flex-shrink-0") %>
+              <span class="tracking-tight truncate">
+                <%= current_organization&.name || "Projexa" %>
+              </span>
+            <% end %>
+
+            <nav class="hidden md:flex items-center gap-1">
+              <%= link_to "Dashboard", admin_dashboard_path,
+                    class: "top-nav-item #{current_page?(admin_dashboard_path) ? 'top-nav-item-active' : ''}" %>
+              <% if Current.user.staff? %>
+                <%= link_to "Users", admin_users_path,
+                      class: "top-nav-item #{controller_name == 'users' ? 'top-nav-item-active' : ''}" %>
+                <%= link_to "Activity", admin_activity_index_path,
+                      class: "top-nav-item #{controller_name == 'activity' ? 'top-nav-item-active' : ''}" %>
+              <% end %>
+              <% if Current.user.super_admin? %>
+                <%= link_to "Organizations", admin_organizations_path,
+                      class: "top-nav-item #{controller_name == 'organizations' ? 'top-nav-item-active' : ''}" %>
+              <% end %>
+              <% if Current.user.admin? %>
+                <%= link_to "Settings", edit_admin_organization_settings_path,
+                      class: "top-nav-item #{controller_name == 'organization_settings' ? 'top-nav-item-active' : ''}" %>
+              <% end %>
+            </nav>
+          </div>
+
+          <div class="flex items-center gap-2 flex-shrink-0">
+            <%= link_to root_path, class: "hidden sm:inline px-3 py-1.5 rounded-lg text-sm font-semibold text-app-text hover:bg-app-bg transition", title: "Back to the app" do %>
+              My account
+            <% end %>
+            <%= link_to edit_user_path, class: "flex items-center gap-2 p-1 rounded-lg hover:bg-app-bg transition", title: "My account" do %>
+              <%= user_avatar_tag(Current.user, classes: "w-7 h-7 text-xs") %>
+              <span class="hidden lg:inline text-sm font-medium"><%= Current.user.username %></span>
+            <% end %>
+            <%= button_to Current.session, method: :delete,
+                  class: "p-1.5 rounded-lg text-app-text hover:text-error-ink hover:bg-error/10 transition cursor-pointer", title: "Sign out" do %>
+              <%= icon "sign-out", class: "w-5 h-5" %>
+            <% end %>
+          </div>
+        </div>
+
+        <%# Small screens: the nav moves to its own row rather than a drawer. %>
+        <nav class="md:hidden flex items-center gap-1 overflow-x-auto pb-2 -mx-1 px-1">
+          <%= link_to "Dashboard", admin_dashboard_path,
+                class: "top-nav-item whitespace-nowrap #{current_page?(admin_dashboard_path) ? 'top-nav-item-active' : ''}" %>
+          <% if Current.user.staff? %>
+            <%= link_to "Users", admin_users_path,
+                  class: "top-nav-item whitespace-nowrap #{controller_name == 'users' ? 'top-nav-item-active' : ''}" %>
+            <%= link_to "Activity", admin_activity_index_path,
+                  class: "top-nav-item whitespace-nowrap #{controller_name == 'activity' ? 'top-nav-item-active' : ''}" %>
+          <% end %>
+          <% if Current.user.super_admin? %>
+            <%= link_to "Organizations", admin_organizations_path,
+                  class: "top-nav-item whitespace-nowrap #{controller_name == 'organizations' ? 'top-nav-item-active' : ''}" %>
+          <% end %>
+          <% if Current.user.admin? %>
+            <%= link_to "Settings", edit_admin_organization_settings_path,
+                  class: "top-nav-item whitespace-nowrap #{controller_name == 'organization_settings' ? 'top-nav-item-active' : ''}" %>
+          <% end %>
+        </nav>
+      </div>
+    </header>
+
+    <div id="flash-messages" class="fixed inset-x-3 top-20 z-[9999] space-y-2 sm:inset-x-auto sm:right-5 sm:w-96">
+      <% flash.each do |type, message| %>
+        <% next if %w[timeout centered warning].include?(type.to_s) %>
+        <%= render partial: "flash/messages", locals: { type: type, message: message } %>
+      <% end %>
+    </div>
+
+    <%= render "shared/app_banners" %>
+
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-16">
+      <%= yield %>
+    </main>
+  </div>
+</body>
+</html>

@@ -1,0 +1,29 @@
+<div class="max-w-2xl mx-auto space-y-6">
+  <div class="p-6 sm:p-8 rounded-2xl bg-app-surface border border-app-border">
+    <div class="flex items-center gap-4">
+      <%= org_brand_tag(Current.user.organization, classes: "w-14 h-14 text-xl") %>
+      <div class="min-w-0">
+        <h1 class="text-2xl font-bold text-app-text tracking-tight truncate">
+          <%= Current.user.organization&.name || "Projexa" %>
+        </h1>
+        <p class="text-sm text-app-muted">
+          Signed in as <span class="font-semibold text-app-text"><%= Current.user.username %></span>
+          (<%= Current.user.super_admin? ? "super admin" : Current.user.role %>)
+        </p>
+      </div>
+    </div>
+
+    <div class="mt-8 grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <% if Current.user.staff? %>
+        <%= link_to admin_dashboard_path,
+              class: "p-4 rounded-xl bg-brand text-brand-ink font-bold hover:bg-brand-dark transition" do %>
+          Open the admin area
+        <% end %>
+      <% end %>
+      <%= link_to edit_user_path,
+            class: "p-4 rounded-xl bg-app-bg border border-input-border font-semibold text-app-text hover:border-brand/40 transition" do %>
+        My account
+      <% end %>
+    </div>
+  </div>
+</div>

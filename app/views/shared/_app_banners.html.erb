@@ -1,0 +1,35 @@
+<%# System-wide notices shown above the page on every screen that includes them. %>
+<% unless Projexa::MailSettings.configured? %>
+  <div class="bg-error/10 border-b border-error/30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+      <p class="text-error-ink">
+        <span class="font-semibold">Email isn't set up.</span>
+        <%= Projexa::MailSettings.delivery_note %>
+        Missing: <span class="font-mono"><%= Projexa::MailSettings.missing.join(", ") %></span>
+      </p>
+      <p class="text-error-ink">
+        Set them in <span class="font-mono">.env</span> then run
+        <span class="font-mono">bin/rails projexa:mail:test[you@example.com]</span> to check.
+      </p>
+    </div>
+  </div>
+<% end %>
+
+<%# An unverified self-serve account: reads, but cannot invite anyone until the
+    link is clicked. The banner is the way back to it. %>
+<% if Current.user&.email_verification_pending? %>
+  <div class="bg-warning/15 border-b border-warning/40">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+      <div class="min-w-0">
+        <p class="text-xs text-warning-ink">
+          <span class="font-semibold">Confirm your email</span> — we sent a link to <%= Current.user.email %>.
+        </p>
+        <p class="mt-0.5 text-[11px] text-warning-ink">
+          You can look around now; inviting people needs the link.
+        </p>
+      </div>
+      <%= button_to "Resend the link", resend_email_verification_path,
+            class: "inline-flex flex-none items-center rounded-lg px-3 py-1.5 text-[11px] font-bold bg-app-text text-app-surface hover:opacity-90 transition cursor-pointer" %>
+    </div>
+  </div>
+<% end %>

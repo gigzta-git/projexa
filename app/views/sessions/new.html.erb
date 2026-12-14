@@ -1,0 +1,59 @@
+<div class="min-h-[80vh] flex flex-col justify-center items-center px-4 py-8">
+  <div class="w-full max-w-md bg-app-surface border border-app-border rounded-2xl p-6 sm:p-8 shadow-2xl space-y-6">
+    <div class="text-center space-y-2">
+      <div class="w-12 h-12 rounded-2xl bg-gradient-to-tr from-brand to-brand-dark mx-auto flex items-center justify-center text-white font-black text-xl shadow-lg shadow-brand/20">
+        P
+      </div>
+      <h1 class="text-2xl sm:text-3xl font-bold text-app-text tracking-tight">Sign in</h1>
+      <p class="text-sm text-app-muted">Enter your account credentials to continue</p>
+    </div>
+
+    <%# A failed attempt has to say so on the form itself. The flash toast needs
+        JavaScript and disappears after a few seconds, so a person who mistyped sees a
+        page that looks exactly as it did before they pressed the button. %>
+    <% content_for :suppress_flash_toast, true if flash[:alert].present? %>
+    <% if flash[:alert].present? %>
+      <div role="alert" class="rounded-xl border border-error/40 bg-error/10 px-3 py-2.5 text-sm text-error-ink">
+        <%= flash[:alert] %>
+      </div>
+    <% end %>
+
+    <%= form_with(url: sign_in_path, class: "space-y-4", data: { turbo: false }) do |form| %>
+      <div>
+        <%= form.label :email, "Email or username", class: "block text-xs font-semibold uppercase tracking-wider text-app-text mb-1.5" %>
+        <%= form.text_field :email, value: params[:email_hint], required: true, autofocus: true,
+              autocomplete: "username", placeholder: "you@example.com",
+              class: "w-full px-4 py-3 rounded-xl text-base transition" %>
+      </div>
+
+      <div class="honeypot-field" aria-hidden="true">
+        <%= label_tag :website, "Website" %>
+        <%= text_field_tag :website, "", autocomplete: "off", tabindex: "-1" %>
+      </div>
+
+      <div data-controller="password-visibility" class="space-y-1.5">
+        <div class="flex items-center justify-between">
+          <%= form.label :password, "Password", class: "block text-xs font-semibold uppercase tracking-wider text-app-text" %>
+          <%= link_to "Forgot password?", new_identity_password_reset_path, class: "text-xs text-brand-strong hover:underline font-medium" %>
+        </div>
+        <div class="relative">
+          <%= form.password_field :password, data: { password_visibility_target: "input" }, required: true,
+                autocomplete: "current-password", placeholder: "••••••••",
+                class: "w-full px-4 py-3 pr-12 rounded-xl text-base transition" %>
+          <button type="button" data-action="click->password-visibility#toggle" class="absolute inset-y-0 right-0 pr-3.5 flex items-center cursor-pointer text-app-muted hover:text-brand-strong transition">
+            <span data-password-visibility-target="eye"><%= icon "eye", class: "w-5 h-5" %></span>
+            <span data-password-visibility-target="eyeSlash" class="hidden"><%= icon "eye-slash", class: "w-5 h-5" %></span>
+          </button>
+        </div>
+      </div>
+
+      <div class="pt-2">
+        <%= form.submit "Sign in", class: "w-full min-h-[44px] py-3 px-4 rounded-xl text-base font-bold bg-brand text-brand-ink hover:bg-brand-dark transition shadow-lg shadow-brand/20 cursor-pointer text-center" %>
+      </div>
+    <% end %>
+
+    <p class="text-sm text-app-muted text-center mt-4">
+      New here? <%= link_to "Create an account", sign_up_path, class: "text-brand-strong font-semibold" %>
+    </p>
+  </div>
+</div>
