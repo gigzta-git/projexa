@@ -156,4 +156,33 @@ class PaymentCertificateImporterTest < ActiveSupport::TestCase
 
     assert_match(/does not look like a payment schedule/, error.message)
   end
+  test "pdf_text reads via pdftotext and refuses a failed or missing extractor" do
+    status = Struct.new(:success?).new(true)
+    Open3.stub(:capture2, [ "schedule text", status ]) do
+      assert_equal "schedule text", PaymentCertificateImporter.pdf_text("schedule.pdf")
+    end
+
+    failed = Struct.new(:success?).new(false)
+    Open3.stub(:capture2, [ "", failed ]) do
+      error = assert_raises(PaymentCertificateImporter::Error) do
+        PaymentCertificateImporter.pdf_text("schedule.pdf")
+      end
+      assert_match(/PDF could not be read/, error.message)
+    end
+
+    Open3.stub(:capture2, ->(*) { raise Errno::ENOENT }) do
+      error = assert_raises(PaymentCertificateImporter::Error) do
+        PaymentCertificateImporter.pdf_text("schedule.pdf")
+      end
+      assert_match(/pdftotext is not installed/, error.message)
+    end
+  end
+
+  test "a document whose Schedule of Values cannot be read is refused" do
+    summary_only = @text.lines.take_while { |line| !line.include?("ATTACHMENT 1") }.join
+    error = assert_raises(PaymentCertificateImporter::Error) do
+      PaymentCertificateImporter.parse(summary_only)
+    end
+    assert_match(/Schedule of Values could not be read/, error.message)
+  end
 end

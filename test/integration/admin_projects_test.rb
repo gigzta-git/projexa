@@ -44,7 +44,7 @@ class AdminProjectsTest < ActionDispatch::IntegrationTest
     get project_path(project)
     assert_response :success
     assert_select "h1", text: /Kyabra/
-    assert_select "a[href=?]", project_trade_disciplines_path(project), text: /Trade structure/
+    assert_select "a[href=?]", project_trade_disciplines_path(project), text: /Trade disciplines/
   end
 
   test "the projects list opens the project straight away when there is only one" do
@@ -388,20 +388,20 @@ class AdminTradeDisciplinesTest < ActionDispatch::IntegrationTest
     @formwork.set_cost!(amount_cents: 120_000_00)
   end
 
-  test "the project page links to the trade structure page" do
+  test "the project page links to the trade disciplines page" do
     get project_path(@project)
 
     assert_response :success
-    assert_select "a[href=?]", project_trade_disciplines_path(@project), text: /Trade structure/
-    # The structure itself lives on its own page now, not on the project page.
+    assert_select "a[href=?]", project_trade_disciplines_path(@project), text: /Trade disciplines/
+    # The trade disciplines live on their own page now, not on the project page.
     assert_select "table", text: /Formwork/, count: 0
   end
 
-  test "the structure page lists every discipline collapsed, with its totals" do
+  test "the trade disciplines page lists every discipline collapsed, with its totals" do
     get project_trade_disciplines_path(@project)
 
     assert_response :success
-    assert_select "h1", text: /Trade structure/
+    assert_select "h1", text: /Trade disciplines/
     assert_select "summary", text: /Fit Out/
     assert_select "summary", text: /Structure/
     assert_match "$130,000.00", response.body

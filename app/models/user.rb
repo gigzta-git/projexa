@@ -134,7 +134,7 @@ class User < ApplicationRecord
   end
 
   # A member or client who has been given at least one project — the people who work
-  # inside Projects and Trade Structure instead of the admin screens.
+  # inside Projects and Trade disciplines instead of the admin screens.
   def project_access?
     member_or_client? && project_memberships.exists?
   end

@@ -13,10 +13,10 @@
       <%= link_to "Cash flow PDF", cash_flow_project_path(@project, format: :pdf), target: "_blank",
             class: "px-3.5 py-2 rounded-xl text-sm font-semibold bg-accent text-on-dark hover:bg-accent-dark transition" %>
       <%= link_to "CSV", cash_flow_project_path(@project, format: :csv),
-            class: "px-3 py-2 rounded-xl text-xs font-semibold text-muted hover:text-foreground" %>
+            class: "px-3.5 py-2 rounded-xl text-sm font-semibold bg-surface border border-border-strong hover:border-accent/40 transition" %>
       <%= link_to "Summary", summary_project_path(@project),
             class: "px-3.5 py-2 rounded-xl text-sm font-semibold bg-surface border border-border-strong hover:border-accent/40 transition" %>
-      <%= link_to "Trade structure", project_trade_disciplines_path(@project),
+      <%= link_to "Trade disciplines", project_trade_disciplines_path(@project),
             class: "px-3.5 py-2 rounded-xl text-sm font-semibold bg-surface border border-border-strong hover:border-accent/40 transition" %>
       <%= link_to "Payment certificates", project_payment_certificates_path(@project),
             class: "px-3.5 py-2 rounded-xl text-sm font-semibold bg-surface border border-border-strong hover:border-accent/40 transition" %>
@@ -28,7 +28,7 @@
       <% end %>
       <% if Current.user.staff? %>
         <%= link_to "Settings", edit_project_path(@project),
-              class: "px-3.5 py-2 rounded-xl text-sm font-semibold text-muted hover:text-foreground" %>
+              class: "px-3.5 py-2 rounded-xl text-sm font-semibold bg-surface border border-border-strong hover:border-accent/40 transition" %>
       <% end %>
     </div>
   </div>

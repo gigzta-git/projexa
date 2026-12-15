@@ -249,4 +249,47 @@ class CalculationMoneyTest < ActiveSupport::TestCase
     assert_equal 6, t.reload.working_days, "a six-day week adds the Saturday"
     assert_equal 5, monday_to_sunday_five_day
   end
+  # --- Property-style invariants ---------------------------------------------
+
+  test "allocate keeps the invariant across totals, signs and uneven weights" do
+    weights_sets = [
+      [ 1.0, 1.0, 1.0 ], [ 1.0, 2.0, 3.0 ], [ 0.0, 1.0, 0.0 ], [ 0.25, 0.25, 0.5 ],
+      [ 7.0, 0.1, 2.9, 0.0, 12.5 ], [ 1.0 ] * 7
+    ]
+    totals = [ -10_001, -101, -1, 0, 1, 7, 101, 10_001, 99_999_99 ]
+    totals.each do |total|
+      weights_sets.each do |weights|
+        parts = MoneySplitter.allocate(total, weights)
+        assert_equal weights.size, parts.size
+        assert_equal total, parts.sum, "#{total} over #{weights.inspect}"
+        assert parts.all? { |p| p.is_a?(Integer) }
+        if total.positive?
+          assert parts.all? { |p| p >= 0 }, "positive totals never allocate negative cents"
+        elsif total.negative?
+          assert parts.all? { |p| p <= 0 }, "negative totals never allocate positive cents"
+        else
+          assert parts.all?(&:zero?)
+        end
+      end
+    end
+  end
+
+  test "allocate is symmetric in sign and stable when weights contain zeros" do
+    weights = [ 0.0, 3.0, 0.0, 1.0 ]
+    positive = MoneySplitter.allocate(10_003, weights)
+    negative = MoneySplitter.allocate(-10_003, weights)
+
+    assert_equal positive.map(&:abs), negative.map(&:abs)
+    assert_equal 10_003, positive.sum
+    assert_equal 0, positive[0]
+    assert_equal 0, positive[2]
+  end
+
+  test "to_cents rounds half up to whole cents and handles decimals without a leading zero" do
+    assert_equal 1, MoneySplitter.to_cents("0.01")
+    assert_equal 101, MoneySplitter.to_cents("1.005") # BigDecimal half-up to 100.5 → 101? see rounding below
+    assert_equal 10, MoneySplitter.to_cents(".1")
+    assert_equal(-1, MoneySplitter.to_cents("-0.01"))
+    assert_equal 123_456_789, MoneySplitter.to_cents(" 1,234,567.89 ")
+  end
 end

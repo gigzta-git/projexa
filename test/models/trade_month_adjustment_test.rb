@@ -118,4 +118,46 @@ class TradeMonthAdjustmentTest < ActiveSupport::TestCase
     assert_equal 50_000_00, lump.total_cents
     assert_equal "even", lump.spread
   end
+  test "zero and negative budgets still compare correctly" do
+    zero = @structure.trades.create!(name: "Zero budget", starts_on: Date.new(2027, 1, 4),
+                                     finishes_on: Date.new(2027, 1, 29))
+    zero.set_cost!(amount_cents: 0)
+    assert_equal 0, zero.budget_cents
+    assert_not zero.over_budget?
+
+    zero.adjust_month!(month: Date.new(2027, 1, 1), amount_cents: 50_000_00)
+    assert zero.reload.over_budget?
+    assert_equal 50_000_00, zero.over_budget_cents
+
+    credit = @structure.trades.create!(name: "Credit trade", starts_on: Date.new(2027, 1, 4),
+                                       finishes_on: Date.new(2027, 2, 28))
+    credit.set_cost!(amount_cents: -50_000_00, spread: "on_date", occurs_on: Date.new(2027, 1, 15))
+    assert_equal(-50_000_00, credit.budget_cents)
+    assert_not credit.over_budget?, "at its negative budget"
+
+    credit.adjust_month!(month: Date.new(2027, 2, 1), amount_cents: 10_000_00)
+    assert credit.reload.over_budget?, "a positive month makes the sum less negative than the budget"
+    assert_equal 10_000_00, credit.over_budget_cents
+  end
+
+  test "editing an imported trade keeps imported origins, adds a new month and tracks its budget" do
+    imported = @structure.trades.create!(name: "Imported trade", code: "imported-trade", origin: "imported",
+                                         starts_on: Date.new(2027, 1, 4), finishes_on: Date.new(2027, 2, 28))
+    jan = @project.project_periods.find_or_create_by!(starts_on: Date.new(2027, 1, 1))
+    feb = @project.project_periods.find_or_create_by!(starts_on: Date.new(2027, 2, 1))
+    imported.trade_costs.create!(basis: "monthly", project_period: jan, amount_cents: 20_000_00, origin: "imported")
+    imported.trade_costs.create!(basis: "monthly", project_period: feb, amount_cents: 30_000_00, origin: "imported")
+    imported.update_columns(budget_cents: 50_000_00)
+
+    imported.adjust_month!(month: Date.new(2027, 2, 1), amount_cents: 35_000_00)
+    imported.adjust_month!(month: Date.new(2027, 3, 1), amount_cents: 10_000_00)
+
+    imported.reload
+    assert_equal({ Date.new(2027, 1, 1) => 20_000_00, Date.new(2027, 2, 1) => 35_000_00,
+                   Date.new(2027, 3, 1) => 10_000_00 }, monthly(imported))
+    assert_equal [ "imported" ], imported.trade_costs.pluck(:origin).uniq, "edits keep the imported origin"
+    assert_equal 50_000_00, imported.budget_cents
+    assert_equal 65_000_00, imported.total_cents
+    assert_equal 15_000_00, imported.over_budget_cents
+  end
 end

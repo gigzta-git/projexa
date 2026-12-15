@@ -115,6 +115,41 @@ class CashFlowReportTest < ActiveSupport::TestCase
     assert_includes text, "1 recorded delay event add 5 days"
     assert_includes text, "RECORDED DELAYS"
     assert_includes text, "March rain"
-    assert_includes text, "TRADE STRUCTURE"
+    assert_includes text, "TRADE DISCIPLINES"
+  end
+  test "an Extend PC Date variation moves the report's Approved Revised Date for PC; Hold leaves it" do
+    @project.project_variations.create!(description: "Extended glazing", amount_cents: 20_000_00,
+                                        starts_on: Date.new(2027, 2, 1), finishes_on: Date.new(2027, 9, 30),
+                                        effect: "hold_pc")
+    text = report_text
+    assert_includes text, "Approved Revised Date for PC"
+    assert_match(/Approved Revised Date for PC\s+31 Mar 2027/, text, "Hold PC Date keeps the trade finish")
+    refute_match(/Approved Revised Date for PC\s+30 Sep 2027/, text)
+
+    @project.project_variations.first.update!(effect: "extend_pc")
+    text = report_text
+    assert_match(/Approved Revised Date for PC\s+30 Sep 2027/, text, "Extend PC Date moves the PC date")
+  end
+
+  test "the comments note whether all, some or none of the trades are dated from the programme" do
+    concrete = @structure.trades.create!(name: "Concrete", starts_on: Date.new(2027, 1, 4),
+                                         finishes_on: Date.new(2027, 3, 31))
+    concrete.set_cost!(amount_cents: 100_000_00)
+
+    text = report_text
+    assert_includes text, "No trades are dated from the programme yet (2 trades carry money-derived dates)."
+
+    activity = @project.activities.create!(name: "Formwork", starts_on: Date.new(2027, 1, 4),
+                                           finishes_on: Date.new(2027, 3, 31), position: 0)
+    @trade.claim_manual_links!
+    @trade.trade_activities.create!(activity: activity, origin: "manual")
+    @trade.apply_programme_dates!
+    text = report_text
+    assert_includes text, "1 of 2 trades are dated from the programme; the remaining 1 keep money-derived dates."
+
+    concrete.trade_activities.create!(activity: activity, origin: "manual")
+    concrete.apply_programme_dates!
+    text = report_text
+    assert_includes text, "All 2 trades are dated from the programme."
   end
 end

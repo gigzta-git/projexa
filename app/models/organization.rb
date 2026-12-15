@@ -5,7 +5,7 @@ class Organization < ApplicationRecord
   # The login tenant. Sign-up creates one and its first admin; that admin then
   # manages the organization's people. A platform super_admin belongs to none.
   has_many :users, dependent: :destroy
-  # Projects: a trade structure, its cash flow, the programme and the recorded delays.
+  # Projects: trade disciplines, cash flow, the programme and the recorded delays.
   has_many :projects, dependent: :destroy
 
   # Org logo, shown in the app header in place of the admin's own avatar.

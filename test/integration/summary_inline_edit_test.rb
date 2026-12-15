@@ -174,4 +174,46 @@ class SummaryInlineEditTest < ActionDispatch::IntegrationTest
     assert_match(/read-only/, flash[:alert])
     assert_equal 140_000_00, monthly[Date.new(2027, 2, 1)]
   end
+  test "an over-budget trade's Total cell is red in the Forecast view too, with no month cell marked" do
+    sign_in_as @admin
+    patch adjust_month_project_trade_path(@project, @formwork, format: :turbo_stream),
+          params: { month: "2027-02-01", amount: "200,000" }
+    assert_response :success
+
+    get summary_project_path(@project)
+    assert_response :success
+    assert_select "td#summary-trade-total-#{@formwork.id}.summary-trade-over-budget", text: /over by \$50,000\.00/
+    assert_no_match(/summary-cell-over-budget/, response.body)
+  end
+
+  test "a date-only edit trade re-spread keeps an over-budget trade's budget, while entering an amount resets it" do
+    sign_in_as @admin
+    # Push Formwork over budget with a monthly edit: 650k against a 600k budget.
+    patch adjust_month_project_trade_path(@project, @formwork, format: :turbo_stream),
+          params: { month: "2027-02-01", amount: "200,000" }
+    assert @formwork.reload.over_budget?
+
+    discipline = @formwork.trade_discipline
+    # Moving the dates re-spreads the same total; the budget stays 600k and it is still over.
+    patch project_trade_path(@project, @formwork), params: {
+      trade: { trade_discipline_id: discipline.id, name: "Formwork",
+               starts_on: "2027-01-04", finishes_on: "2027-05-31", spread: "even" }
+    }
+    assert_redirected_to project_path(@project)
+    formwork = @formwork.reload
+    assert_equal 650_000_00, formwork.total_cents
+    assert_equal 600_000_00, formwork.budget_cents, "a date-only re-spread does not reset the budget"
+    assert formwork.over_budget?
+
+    # Entering a new amount replaces the money and resets the budget to it.
+    patch project_trade_path(@project, formwork), params: {
+      trade: { trade_discipline_id: discipline.id, name: "Formwork",
+               starts_on: "2027-01-04", finishes_on: "2027-05-31", amount: "650,000", spread: "even" }
+    }
+    assert_redirected_to project_path(@project)
+    formwork.reload
+    assert_equal 650_000_00, formwork.total_cents
+    assert_equal 650_000_00, formwork.budget_cents, "replacing the amount resets the budget"
+    assert_not formwork.over_budget?
+  end
 end

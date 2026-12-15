@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# A project: the trade structure (Trade Disciplines → trades), the money those
+# A project: the trade disciplines (disciplines → trades), the money those
 # trades carry month by month, the programme that dates them, and the recorded delay
 # events that stretch the forecast.
 class Project < ApplicationRecord

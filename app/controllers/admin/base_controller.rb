@@ -29,7 +29,7 @@ module Admin
       redirect_to root_path, alert: "You are not authorized to access the admin area."
     end
 
-    # Projects and the trade structure beneath them are open to an organization's
+    # Projects and the trade disciplines beneath them are open to an organization's
     # admins and to the members and clients an admin has shared a project with. Every
     # other admin screen stays staff-only.
     def require_project_member_or_staff

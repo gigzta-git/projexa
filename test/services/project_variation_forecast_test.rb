@@ -94,4 +94,53 @@ class ProjectVariationForecastTest < ActiveSupport::TestCase
     assert_equal 17_500_00, projected.contingency_cents
     assert_equal 717_500_00, projected.projected_cents
   end
+  test "multiple variations in the same months round to the cent and add up" do
+    add_variation(description: "A", amount_cents: 10_001, starts_on: Date.new(2027, 3, 1), finishes_on: Date.new(2027, 5, 31))
+    add_variation(description: "B", amount_cents: 20_003, starts_on: Date.new(2027, 3, 1), finishes_on: Date.new(2027, 5, 31))
+    result = forecast
+
+    assert_equal 30_004, result.variation_total_cents
+    assert_equal 30_004, result.variation_by_month.values.sum
+    expected_a = MoneySplitter.allocate(10_001, [ 1.0, 1.0, 1.0 ])
+    expected_b = MoneySplitter.allocate(20_003, [ 1.0, 1.0, 1.0 ])
+    expected = [ 0, 1, 2 ].to_h { |i| [ Date.new(2027, 3 + i, 1), expected_a[i] + expected_b[i] ] }
+    assert_equal expected, result.variation_by_month
+    assert_equal 600_000_00 + 30_004, result.forecast_total_cents
+    assert_equal result.forecast_total_cents, result.forecast_by_month.values.sum
+  end
+
+  test "a single-day variation window lands wholly in that month" do
+    add_variation(description: "One day extra", amount_cents: 12_345_00,
+                  starts_on: Date.new(2027, 6, 15), finishes_on: Date.new(2027, 6, 15))
+    result = forecast
+
+    assert_equal({ Date.new(2027, 6, 1) => 12_345_00 }, result.variation_by_month)
+    assert_equal Date.new(2027, 6, 1), result.months.max
+    assert_equal 612_345_00, result.forecast_total_cents
+    assert_equal 600_000_00, result.baseline_total_cents
+  end
+
+  test "a variation window crossing the year boundary spreads over every month" do
+    add_variation(description: "Year end works", amount_cents: 100_000_00,
+                  starts_on: Date.new(2027, 11, 10), finishes_on: Date.new(2028, 2, 5))
+    result = forecast
+
+    assert_equal [ Date.new(2027, 11, 1), Date.new(2027, 12, 1), Date.new(2028, 1, 1), Date.new(2028, 2, 1) ],
+                 result.variation_by_month.keys
+    assert_equal [ 25_000_00 ] * 4, result.variation_by_month.values
+    assert_equal 700_000_00, result.forecast_total_cents
+    assert_equal Date.new(2028, 2, 1), result.months.max
+  end
+
+  test "a large credit can make a month and the forecast total negative" do
+    add_variation(description: "Major omission", amount_cents: -700_000_00,
+                  starts_on: Date.new(2027, 5, 1), finishes_on: Date.new(2027, 5, 31))
+    result = forecast
+
+    assert_equal({ Date.new(2027, 5, 1) => -700_000_00 }, result.variation_by_month)
+    assert_equal(-700_000_00, result.forecast_by_month[Date.new(2027, 5, 1)])
+    assert_equal(-100_000_00, result.forecast_total_cents)
+    assert_equal result.forecast_total_cents, result.forecast_by_month.values.sum
+    assert_equal 600_000_00, result.baseline_total_cents
+  end
 end

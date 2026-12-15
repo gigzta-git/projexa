@@ -168,7 +168,7 @@ module Admin
         return true if total.zero?
 
         spread = params.dig(:trade, :spread).present? ? requested_spread : trade_spread(trade)
-        return lay_down(trade, total, spread)
+        return lay_down(trade, total, spread, reset_budget: false)
       end
 
       amount = MoneySplitter.to_cents(raw)
@@ -180,7 +180,7 @@ module Admin
       lay_down(trade, amount, requested_spread)
     end
 
-    def lay_down(trade, amount, spread)
+    def lay_down(trade, amount, spread, reset_budget: true)
       if spread == "on_date"
         raw_date = params.dig(:trade, :occurs_on).presence
         date = parse_date(raw_date)
@@ -189,9 +189,9 @@ module Admin
           trade.errors.add(:base, "A date is needed for a whole-of-project amount.")
           return false
         end
-        trade.set_cost!(amount_cents: amount, spread: "on_date", occurs_on: date)
+        trade.set_cost!(amount_cents: amount, spread: "on_date", occurs_on: date, reset_budget: reset_budget)
       else
-        trade.set_cost!(amount_cents: amount, spread: spread)
+        trade.set_cost!(amount_cents: amount, spread: spread, reset_budget: reset_budget)
       end
       true
     end

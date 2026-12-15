@@ -6,9 +6,9 @@
       <% end %>
       <div>
         <p class="text-xs font-semibold uppercase tracking-wider text-ink-secondary">
-          <%= link_to @project.name, project_path(@project), class: "hover:text-teal-link" %> · trade structure
+          <%= link_to @project.name, project_path(@project), class: "hover:text-teal-link" %> · trade disciplines
         </p>
-        <h1 class="text-2xl font-bold text-foreground tracking-tight mt-1">Trade structure</h1>
+        <h1 class="text-2xl font-bold text-foreground tracking-tight mt-1">Trade disciplines</h1>
         <p class="text-sm text-ink-secondary mt-1">
           <%= pluralize(params[:query].present? ? @pagy.count : @discipline_count, "discipline") %> ·
           <%= cash(@total_cents, @project) %> baseline

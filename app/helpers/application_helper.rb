@@ -19,7 +19,7 @@ module ApplicationHelper
     render_initial_avatar(user, classes, **options)
   end
 
-  # The project the top bar's Trade Structure link points at: the one this request is
+  # The project the top bar's Trade disciplines link points at: the one this request is
   # inside, or the project this person was last working in. nil when there is none
   # they may open (the platform super admin, a first-time admin, a member with
   # nothing shared).

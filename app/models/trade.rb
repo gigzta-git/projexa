@@ -76,14 +76,15 @@ class Trade < ApplicationRecord
   # Lays the trade's money down across the months it spans — evenly or on an
   # S-curve — or as one amount for the whole scope on a date. Replaces whatever
   # was there, and records which spread it used.
-  def set_cost!(amount_cents:, spread: "even", occurs_on: nil)
+  # `reset_budget` is true when the amount itself is being replaced (new trade,
+  # Edit trade with an amount); a date-only re-spread keeps the existing budget.
+  def set_cost!(amount_cents:, spread: "even", occurs_on: nil, reset_budget: true)
     spread = SPREADS.include?(spread.to_s) ? spread.to_s : "even"
+    amount_cents = amount_cents.to_i
 
     transaction do
       trade_costs.destroy_all
-      # Replacing the amount (Edit trade / import) resets the budget to the new total.
-      update_columns(spread: spread, budget_cents: amount_cents.to_i)
-      amount_cents = amount_cents.to_i
+      update_columns(spread: spread, budget_cents: reset_budget ? amount_cents : budget_cents)
       return self if amount_cents.zero?
 
       months = spread == "on_date" ? [] : project.calendar.months_between(starts_on, finishes_on)

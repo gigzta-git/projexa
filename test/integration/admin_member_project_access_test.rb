@@ -176,7 +176,7 @@ class AdminMemberProjectAccessTest < ActionDispatch::IntegrationTest
 
     get project_trade_disciplines_path(@project)
     assert_response :success
-    assert_select "h1", text: /Trade structure/
+    assert_select "h1", text: /Trade disciplines/
 
     discipline = @project.trade_disciplines.find_by!(code: "fit-out")
     post project_trades_path(@project), params: {
@@ -240,7 +240,7 @@ class AdminMemberProjectAccessTest < ActionDispatch::IntegrationTest
     assert_response :not_found
   end
 
-  test "the member's top bar shows Projects and Trade Structure only" do
+  test "the member's top bar shows Projects and Trade disciplines only" do
     share(@project)
     sign_in_as @member
 
@@ -249,7 +249,7 @@ class AdminMemberProjectAccessTest < ActionDispatch::IntegrationTest
     assert_response :success
     nav = css_select("nav a")
     assert_includes nav.map { |link| link.text.strip }, "Projects"
-    assert_includes nav.map { |link| link.text.strip }, "Trade Structure"
+    assert_includes nav.map { |link| link.text.strip }, "Trade disciplines"
     %w[Dashboard Users Activity Settings].each do |label|
       assert_not_includes nav.map { |link| link.text.strip }, label,
                           "a member with project access should not see #{label} in the bar"

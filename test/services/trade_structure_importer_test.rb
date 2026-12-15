@@ -109,4 +109,19 @@ class TradeStructureImporterTest < ActiveSupport::TestCase
     assert_equal Date.new(2027, 3, 1), trade.starts_on
     assert_equal Date.new(2027, 5, 31), trade.finishes_on
   end
+  test "re-importing a workbook resets each trade's budget to its new imported total" do
+    importer = TradeStructureImporter.new(project: @project)
+    importer.import(rows)
+    excavation = @project.trades.find_by!(name: "Excavation")
+    assert_equal 30_000_00, excavation.budget_cents
+
+    changed = rows.deep_dup
+    changed[4] = [ "", "2", " Excavation", 40_000.0, 25_000.0, 15_000.0 ]
+    TradeStructureImporter.new(project: @project).import(changed)
+
+    excavation.reload
+    assert_equal 40_000_00, excavation.total_cents
+    assert_equal 40_000_00, excavation.budget_cents
+    assert_not excavation.over_budget?
+  end
 end

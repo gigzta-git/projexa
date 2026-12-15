@@ -483,7 +483,7 @@ class CashFlowReport
       move_down 10
     end
 
-    section_heading("TRADE STRUCTURE")
+    section_heading("TRADE DISCIPLINES")
     rows = [ [ "Trade discipline", "Section", "Trades", "Baseline value" ] ]
     @project.trade_disciplines.ordered.each do |discipline|
       rows << [ discipline.name, discipline.section.titleize, discipline.trades.count.to_s, money(discipline.total_cents) ]

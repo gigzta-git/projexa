@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 module Admin
-  # A project's trade structure: the disciplines, the trades beneath them and the
+  # A project's trade disciplines: the disciplines, the trades beneath them and the
   # money those trades carry. Org-scoped: an admin only ever sees their own.
   class ProjectsController < BaseController
     include Paginatable
