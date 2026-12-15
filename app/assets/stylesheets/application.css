@@ -69,3 +69,28 @@
 @media (prefers-reduced-motion: reduce) {
   .summary-cell-edited { animation: none; }
 }
+
+/* Over budget: a trade whose edited monthly sum exceeds its imported/entered budget
+ * (the original total) shows a red Total cell while it is over, and the month cell
+ * edited to push it over tints red too. */
+.summary-trade-over-budget {
+  background-color: #FDE8E8 !important;
+  box-shadow: inset 0 0 0 1px rgb(166 63 59 / 0.45);
+}
+
+.summary-cell-over-budget {
+  background-color: #FDE8E8 !important;
+  box-shadow: inset 0 0 0 1px rgb(166 63 59 / 0.55);
+  animation: summary-cell-over-budget 1.2s ease-out;
+}
+
+.summary-cell-over-budget button { color: #A63F3B !important; }
+
+@keyframes summary-cell-over-budget {
+  from { background-color: rgb(166 63 59 / 0.38); }
+  to { background-color: #FDE8E8; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .summary-cell-over-budget { animation: none; }
+}

@@ -33,6 +33,18 @@ class Trade < ApplicationRecord
     trade_costs.sum(:amount_cents)
   end
 
+  # The trade's budget is its original total as imported/entered; monthly cell edits
+  # keep it fixed and compare the row's sum against it.
+  def over_budget?
+    budget_cents.present? && total_cents > budget_cents
+  end
+
+  def over_budget_cents
+    return 0 if budget_cents.blank?
+
+    [ total_cents - budget_cents, 0 ].max
+  end
+
   # True when the trade's dates were set from linked programme activities.
   def programme_dated? = activities.exists?
 
@@ -69,7 +81,8 @@ class Trade < ApplicationRecord
 
     transaction do
       trade_costs.destroy_all
-      update_columns(spread: spread)
+      # Replacing the amount (Edit trade / import) resets the budget to the new total.
+      update_columns(spread: spread, budget_cents: amount_cents.to_i)
       amount_cents = amount_cents.to_i
       return self if amount_cents.zero?
 
@@ -98,6 +111,9 @@ class Trade < ApplicationRecord
     amount_cents = amount_cents.to_i
 
     transaction do
+      # A trade imported before budgets were tracked: its pre-edit total becomes the
+      # budget so the first cell edit can still flag going over it.
+      update_columns(budget_cents: total_cents) if budget_cents.nil?
       lumps = trade_costs.lump.to_a
       lumps.each do |lump|
         if lump.occurs_on.beginning_of_month == month

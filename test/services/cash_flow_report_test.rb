@@ -64,6 +64,8 @@ class CashFlowReportTest < ActiveSupport::TestCase
     assert_includes text, "No payment certificate imported yet."
     assert_includes text, "No payment certificate has been imported for this project"
     assert_not_includes text, "PAYMENT CERTIFICATES APPLIED"
+    assert_includes text, "ADDITIONS AND VARIATIONS"
+    assert_includes text, "No additions or variations recorded."
   end
 
   test "approved variations add to the forecast and the report appendix with a matching contract sum" do
@@ -72,7 +74,7 @@ class CashFlowReportTest < ActiveSupport::TestCase
                                         effect: "extend_pc")
     text = report_text
 
-    assert_includes text, "APPROVED ADDITIONS AND VARIATIONS"
+    assert_includes text, "ADDITIONS AND VARIATIONS"
     assert_includes text, "Extra facade glazing"
     assert_includes text, "Extend PC Date"
     assert_includes text, "OK - Current Month cumulative forecast equals the Revised Contract Sum"

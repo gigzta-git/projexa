@@ -438,6 +438,7 @@ class CreateProjexaSchema < ActiveRecord::Migration[8.1]
       t.datetime "updated_at", null: false
       t.string "activity_pattern"
       t.string "spread"
+      t.bigint "budget_cents"
       t.index [ "trade_discipline_id", "code" ], name: "index_trades_on_trade_discipline_id_and_code", unique: true
       t.index [ "trade_discipline_id", "position" ], name: "index_trades_on_trade_discipline_id_and_position"
       t.index [ "trade_discipline_id" ], name: "index_trades_on_trade_discipline_id"

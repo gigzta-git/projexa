@@ -63,6 +63,49 @@ class TradeMonthAdjustmentTest < ActiveSupport::TestCase
     assert_equal "even", lump.spread, "the trade is no longer a single on-date amount"
   end
 
+  test "the trade's original total is its budget; going over flags over_budget_cents" do
+    assert_equal 600_000_00, @trade.budget_cents
+    assert_not @trade.over_budget?
+
+    @trade.adjust_month!(month: Date.new(2027, 2, 1), amount_cents: 200_000_00)
+
+    @trade.reload
+    assert_equal 600_000_00, @trade.budget_cents, "monthly edits keep the budget fixed"
+    assert_equal 650_000_00, @trade.total_cents
+    assert @trade.over_budget?
+    assert_equal 50_000_00, @trade.over_budget_cents
+
+    # Reducing another month back to the budget clears it.
+    @trade.adjust_month!(month: Date.new(2027, 3, 1), amount_cents: 100_000_00)
+    assert_not @trade.reload.over_budget?
+    assert_equal 0, @trade.over_budget_cents
+  end
+
+  test "replacing the amount resets the budget to the new total" do
+    @trade.set_cost!(amount_cents: 550_000_00)
+
+    assert_equal 550_000_00, @trade.reload.budget_cents
+    assert_not @trade.over_budget?
+  end
+
+  test "a trade with no budget yet snapshots its pre-edit total on the first cell edit" do
+    trade = @structure.trades.create!(name: "Legacy", starts_on: Date.new(2027, 1, 4),
+                                      finishes_on: Date.new(2027, 2, 28))
+    period_jan = @project.project_periods.find_or_create_by!(starts_on: Date.new(2027, 1, 1))
+    period_feb = @project.project_periods.find_or_create_by!(starts_on: Date.new(2027, 2, 1))
+    trade.trade_costs.create!(basis: "monthly", project_period: period_jan, amount_cents: 50_000_00)
+    trade.trade_costs.create!(basis: "monthly", project_period: period_feb, amount_cents: 50_000_00)
+    assert_nil trade.reload.budget_cents
+
+    trade.adjust_month!(month: Date.new(2027, 2, 1), amount_cents: 60_000_00)
+
+    trade.reload
+    assert_equal 100_000_00, trade.budget_cents, "the pre-edit total becomes the budget"
+    assert_equal 110_000_00, trade.total_cents
+    assert trade.over_budget?
+    assert_equal 10_000_00, trade.over_budget_cents
+  end
+
   test "editing the lump's own month replaces the lump with that month's new amount" do
     lump = @structure.trades.create!(name: "Insurance", starts_on: Date.new(2027, 1, 4),
                                      finishes_on: Date.new(2027, 4, 30))

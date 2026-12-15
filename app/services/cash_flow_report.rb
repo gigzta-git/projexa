@@ -445,8 +445,10 @@ class CashFlowReport
       move_down 10
     end
 
+    # Always present: the client's report has an additions and variations section
+    # even when none have been recorded yet.
+    section_heading("ADDITIONS AND VARIATIONS")
     if @variations.any?
-      section_heading("APPROVED ADDITIONS AND VARIATIONS")
       rows = [ [ "Description", "Window", "PC date effect", "Amount" ] ]
       @variations.each do |variation|
         rows << [ variation.description,
@@ -460,8 +462,10 @@ class CashFlowReport
         t.column(3).align = :right
         t.row(-1).font_style = :bold
       end
-      move_down 10
+    else
+      font_size(8.5) { text "No additions or variations recorded.", color: MUTED }
     end
+    move_down 10
 
     if @certificates.any?
       section_heading("PAYMENT CERTIFICATES APPLIED")

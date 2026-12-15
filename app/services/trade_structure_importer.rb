@@ -160,6 +160,9 @@ class TradeStructureImporter
       end
     end
 
+    # The imported total is the trade's budget (monthly cell edits compare against it).
+    trade.update_columns(budget_cents: spent)
+
     @result.trades += 1
     @result.costs += trade.trade_costs.count
     result

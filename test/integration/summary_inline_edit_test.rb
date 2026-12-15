@@ -64,6 +64,39 @@ class SummaryInlineEditTest < ActionDispatch::IntegrationTest
                               user_id: @admin.id)
   end
 
+  test "editing a cell above the trade's total flags it red as over budget until it is back within budget" do
+    sign_in_as @admin
+    assert_equal 600_000_00, @formwork.budget_cents
+
+    patch adjust_month_project_trade_path(@project, @formwork, format: :turbo_stream),
+          params: { month: "2027-02-01", amount: "200,000", refocus: "1" }
+
+    assert_response :success
+    assert_includes response.body, "summary-cell-over-budget"
+    assert_includes response.body, "summary-trade-over-budget"
+    assert_includes response.body, "over by $50,000.00"
+    assert_includes response.body, "Over budget by $50,000.00"
+    assert_equal 1, response.body.scan(/summary-cell-over-budget/).size,
+                 "only the edited month cell turns red"
+    assert_equal 650_000_00, @formwork.reload.total_cents
+    assert_equal 600_000_00, @formwork.budget_cents, "the budget is not changed by the edit"
+
+    # A reload keeps the trade Total red while it is over; no month is marked edited.
+    get summary_project_path(@project, side: "baseline")
+    assert_response :success
+    assert_select "td#summary-trade-total-#{@formwork.id}.summary-trade-over-budget", text: /over by \$50,000\.00/
+    assert_no_match(/summary-cell-over-budget/, response.body)
+
+    # Bringing the sum back within budget clears the red highlight.
+    patch adjust_month_project_trade_path(@project, @formwork, format: :turbo_stream),
+          params: { month: "2027-02-01", amount: "150,000", refocus: "1" }
+    assert_response :success
+    assert_no_match(/summary-trade-over-budget/, response.body)
+    assert_no_match(/summary-cell-over-budget/, response.body)
+    assert_no_match(/over by/, response.body)
+    assert_not @formwork.reload.over_budget?
+  end
+
   test "clearing a cell to zero removes that month's cost" do
     sign_in_as @admin
 

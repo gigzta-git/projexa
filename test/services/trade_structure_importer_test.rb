@@ -40,6 +40,8 @@ class TradeStructureImporterTest < ActiveSupport::TestCase
     excavation = @project.trade_disciplines.find_by(name: "Excavation and Shoring")
     assert_equal %w[Excavation Piling\ and\ Shotcrete], excavation.trades.ordered.map(&:name)
     assert_equal 42_000_00, excavation.total_cents
+    assert_equal 30_000_00, excavation.trades.find_by!(name: "Excavation").budget_cents,
+                 "the imported total becomes the trade's budget"
 
     fit_out = @project.trade_disciplines.find_by(name: "Fit Out")
     assert_equal 8_000_00, fit_out.total_cents

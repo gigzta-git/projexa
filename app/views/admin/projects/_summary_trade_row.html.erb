@@ -4,26 +4,36 @@
 <% side_total = ->(row) { row ? row.public_send(baseline ? :baseline_cents : :forecast_cents) : 0 } %>
 <% row = @rows_by_trade[trade.id] %>
 <% series = side_series.call(row) %>
+<% row_total = side_total.call(row) %>
+<% over_budget = trade.budget_cents.present? && row_total > trade.budget_cents %>
+<% over_by = over_budget ? row_total - trade.budget_cents : 0 %>
 <tr id="summary-trade-<%= trade.id %>" class="group">
   <td class="sticky left-0 z-10 w-[15rem] min-w-[15rem] max-w-[15rem] bg-surface group-hover:bg-surface-2/60 border-b border-r border-border px-4 py-1.5">
     <%= link_to trade.name, project_trade_path(@project, trade),
           class: "font-medium text-foreground hover:text-accent-strong" %>
   </td>
-  <td class="sticky left-[15rem] z-10 w-[9.5rem] min-w-[9.5rem] bg-surface group-hover:bg-surface-2/60 border-b border-r border-card-border px-4 py-1.5 text-right text-xs font-semibold text-foreground whitespace-nowrap tabular-nums">
-    <%= cash(side_total.call(row), @project) %>
+  <td id="summary-trade-total-<%= trade.id %>"
+      class="sticky left-[15rem] z-10 w-[9.5rem] min-w-[9.5rem] bg-surface group-hover:bg-surface-2/60 border-b border-r border-card-border px-4 py-1.5 text-right text-xs font-semibold text-foreground whitespace-nowrap tabular-nums <%= 'summary-trade-over-budget' if over_budget %>"
+      <% if over_budget %>title="Over budget by <%= cash(over_by, @project) %>"<% end %>>
+    <%= cash(row_total, @project) %>
+    <% if over_budget %>
+      <span class="block text-[10px] font-semibold text-danger-ink">over by <%= cash(over_by, @project) %></span>
+    <% end %>
   </td>
   <% @months.each do |month| %>
     <% cents = series.fetch(month, 0).to_i %>
     <% edited = @edited_cell.present? && @edited_cell[:trade_id] == trade.id && @edited_cell[:month] == month %>
+    <% over_here = edited && over_budget %>
     <% if editable %>
       <td id="summary-cell-<%= trade.id %>-<%= month.iso8601 %>"
-          class="border-b border-border p-0 text-right text-xs whitespace-nowrap tabular-nums group-hover:bg-surface-2/40 <%= cents.zero? ? 'text-muted' : 'text-foreground' %> <%= 'summary-cell-edited' if edited %>">
+          class="border-b border-border p-0 text-right text-xs whitespace-nowrap tabular-nums group-hover:bg-surface-2/40 <%= cents.zero? ? 'text-muted' : 'text-foreground' %> <%= over_here ? 'summary-cell-over-budget' : ('summary-cell-edited' if edited) %>"
+          <% if over_here %>title="Over budget by <%= cash(over_by, @project) %>"<% end %>>
         <div data-controller="inline-cell"
              data-inline-cell-focus="<%= edited && local_assigns.fetch(:refocus, false) %>"
              data-inline-cell-target="container" class="flex justify-end">
           <button type="button"
-                  class="w-full px-4 py-1.5 text-right tabular-nums cursor-text hover:bg-form-accent/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-teal-accent/40"
-                  title="Click to edit <%= month.strftime('%b %Y') %>"
+                  class="w-full px-4 py-1.5 text-right tabular-nums cursor-text hover:bg-form-accent/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-teal-accent/40 <%= 'text-danger-ink' if over_here %>"
+                  title="<%= over_here ? "Over budget by #{cash(over_by, @project)} — click to edit #{month.strftime('%b %Y')}" : "Click to edit #{month.strftime('%b %Y')}" %>"
                   data-inline-cell-target="display" data-action="click->inline-cell#edit">
             <%= cents.zero? ? "—" : cash(cents, @project) %>
           </button>
@@ -41,7 +51,7 @@
       </td>
     <% else %>
       <td id="summary-cell-<%= trade.id %>-<%= month.iso8601 %>"
-          class="border-b border-border px-4 py-1.5 text-right text-xs whitespace-nowrap tabular-nums group-hover:bg-surface-2/40 <%= cents.zero? ? 'text-muted' : 'text-foreground' %> <%= 'summary-cell-edited' if edited %>">
+          class="border-b border-border px-4 py-1.5 text-right text-xs whitespace-nowrap tabular-nums group-hover:bg-surface-2/40 <%= cents.zero? ? 'text-muted' : 'text-foreground' %> <%= over_here ? 'summary-cell-over-budget' : ('summary-cell-edited' if edited) %>">
         <%= cents.zero? ? "—" : cash(cents, @project) %>
       </td>
     <% end %>
