@@ -5,16 +5,34 @@
 # affected trades — the same money over a longer stretch of time — because lost time
 # moves work rather than adding to the contract.
 class ProjectDelay < ApplicationRecord
-  # Kinds of delay. Weather is the first; add a key here (and a label below) for
-  # industrial action, supply, approvals, and the rest.
-  KINDS = %w[weather].freeze
-  KIND_LABELS = { "weather" => "Weather" }.freeze
+  # Kinds of delay. Add a key here (and a label below) for any further kind.
+  KINDS = %w[
+    weather
+    sequencing_changes
+    onsite_delays
+    loss_of_productivity
+    construction_methodology_change
+    latent_conditions
+    approved_variations
+  ].freeze
+  KIND_LABELS = {
+    "weather" => "Weather",
+    "sequencing_changes" => "Sequencing changes",
+    "onsite_delays" => "Onsite delays",
+    "loss_of_productivity" => "Loss of productivity",
+    "construction_methodology_change" => "Construction methodology change",
+    "latent_conditions" => "Latent conditions (rock, asbestos)",
+    "approved_variations" => "Approved variations"
+  }.freeze
 
-  SCOPES = %w[project discipline].freeze
+  SCOPES = %w[project discipline trade].freeze
+  # Stored keys are internal; the UI names the effect on the PC date.
   METHODS = %w[stretch shift].freeze
+  METHOD_LABELS = { "stretch" => "Extend PC Date", "shift" => "Hold PC Date" }.freeze
 
   belongs_to :project
   belongs_to :trade_discipline, optional: true
+  belongs_to :trade, optional: true
 
   validates :starts_on, :finishes_on, presence: true
   # Half days are real (a wet morning); quarter days are not worth modelling.
@@ -26,11 +44,17 @@ class ProjectDelay < ApplicationRecord
   validate :days_lost_in_half_days
   validate :discipline_matches_scope
   validate :discipline_belongs_to_project
+  validate :trade_matches_scope
+  validate :trade_belongs_to_project
 
   scope :newest_first, -> { order(starts_on: :desc, id: :desc) }
   scope :ordered_by_start, -> { order(:starts_on, :id) }
 
+  after_commit :clear_project_summary
+
   def kind_label = KIND_LABELS[kind] || kind.to_s.humanize
+
+  def method_label = METHOD_LABELS[method] || method.to_s.humanize
 
   # "2.5 days", "1 day" — trailing zeros dropped.
   def days_label
@@ -55,10 +79,28 @@ class ProjectDelay < ApplicationRecord
   end
 
   def in_scope?(trade)
-    scope == "project" || trade.trade_discipline_id == trade_discipline_id
+    case scope
+    when "project" then true
+    when "discipline" then trade.trade_discipline_id == trade_discipline_id
+    when "trade" then trade.id == trade_id
+    else false
+    end
+  end
+
+  # Who a delay applies to, in words: all trades, one discipline or one trade.
+  def applies_to_label
+    case scope
+    when "discipline" then trade_discipline&.name || "one discipline"
+    when "trade" then trade&.name || "one trade"
+    else "all trades"
+    end
   end
 
   private
+
+  def clear_project_summary
+    Project.clear_summary_for!(project_id)
+  end
 
   def days_lost_in_half_days
     return if days_lost.blank?
@@ -86,5 +128,20 @@ class ProjectDelay < ApplicationRecord
     return if trade_discipline.project_id == project_id
 
     errors.add(:trade_discipline, "belongs to another project")
+  end
+
+  def trade_matches_scope
+    if scope == "trade"
+      errors.add(:trade, "is required when the delay is for one trade") if trade.blank?
+    elsif trade.present?
+      errors.add(:trade, "must be blank unless the delay is for one trade")
+    end
+  end
+
+  def trade_belongs_to_project
+    return if trade.blank? || project.blank?
+    return if trade.project == project
+
+    errors.add(:trade, "belongs to another project")
   end
 end

@@ -20,21 +20,21 @@
       <% end %>
 
       <div>
-        <%= form.label :email, "Email", class: "block text-xs font-semibold uppercase tracking-wider text-foreground mb-1.5" %>
+        <%= form.label :email, "Email", class: "form-label" %>
         <%= form.email_field :email, required: true, autofocus: true,
-              placeholder: "teammate@example.com", class: "w-full px-3.5 py-2.5 rounded-xl text-sm" %>
-        <p class="text-xs text-muted mt-1">The invitation expires after seven days.</p>
+              placeholder: "teammate@example.com", class: "form-control w-full px-3.5 py-2.5 text-sm" %>
+        <p class="form-help mt-1">The invitation expires after seven days.</p>
       </div>
 
       <div>
-        <%= form.label :role, "Role", class: "block text-xs font-semibold uppercase tracking-wider text-foreground mb-1.5" %>
-        <%= form.select :role, options_for_select([ [ "Member", "member" ], [ "Admin", "admin" ] ], "member"), {},
-              class: "w-full px-3.5 py-2.5 rounded-xl text-sm" %>
-        <p class="text-xs text-muted mt-1">An admin can manage this organization's users.</p>
+        <%= form.label :role, "Role", class: "form-label" %>
+        <%= form.select :role, options_for_select([ [ "Member", "member" ], [ "Admin", "admin" ], [ "Client", "client" ] ], "member"), {},
+              class: "form-control w-full px-3.5 py-2.5 text-sm" %>
+        <p class="form-help mt-1">An admin can manage this organization's users. A client sees shared projects read-only and uploads payment certificates.</p>
       </div>
 
       <%= form.submit "Send invitation",
-            class: "w-full px-4 py-2.5 rounded-xl text-sm font-bold bg-accent text-on-dark hover:bg-accent-dark transition cursor-pointer" %>
+            class: "w-full px-4 py-2.5 rounded-xl text-sm font-bold form-submit transition cursor-pointer" %>
     <% end %>
   </div>
 </div>

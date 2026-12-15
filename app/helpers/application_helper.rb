@@ -21,22 +21,34 @@ module ApplicationHelper
 
   # The project the top bar's Trade Structure link points at: the one this request is
   # inside, or the project this person was last working in. nil when there is none
-  # they may open (members, the platform super admin, a first-time admin).
+  # they may open (the platform super admin, a first-time admin, a member with
+  # nothing shared).
   def nav_structure_project
     user = Current.user
-    return nil unless user&.staff? && user.organization_id.present?
+    return nil unless user&.organization_id.present?
 
     project = @project if defined?(@project)
-    project = nil unless project&.persisted? && project.organization_id == user.organization_id
-    project ||= user.last_project if user.last_project&.organization_id == user.organization_id
+    project = nil unless project&.persisted? && user.accessible_project?(project)
+    project ||= user.last_project if user.last_project && user.accessible_project?(user.last_project)
+    project ||= user.sole_accessible_project
     project
   end
 
-  # Cents → "$1,234,567.89" in the project's own currency.
+  # Cents → "$1,234,567.89" in the project's currency (its own, else the
+  # organization's, else AUD).
   def cash(cents, project = nil)
     return "—" if cents.nil?
 
-    Money.new(cents.to_i, project&.currency.presence || "AUD").format
+    currency = project ? project.money_currency : Organization::DEFAULT_CURRENCY
+    Money.new(cents.to_i, currency).format
+  end
+
+  # The symbol of an ISO currency code, e.g. "$" for AUD — the code itself when
+  # Money does not know the currency.
+  def currency_symbol(currency)
+    Money::Currency.new(currency.to_s.presence || Organization::DEFAULT_CURRENCY).symbol
+  rescue Money::Currency::UnknownCurrency
+    currency.to_s
   end
 
   # "5 days" / "2.5 days" — trailing zeros dropped, so a half day reads as a half day.

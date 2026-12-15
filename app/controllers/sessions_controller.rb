@@ -1,9 +1,9 @@
 class SessionsController < ApplicationController
-  skip_before_action :authenticate, only: %i[ new create ]
-  skip_before_action :store_location, only: %i[ new create ]
+  skip_before_action :authenticate, only: %i[ new create dev_create ]
+  skip_before_action :store_location, only: %i[ new create dev_create ]
   # An already-signed-in user has no business on the sign-in form -> send
   # them into the app instead of rendering the login screen under the authed layout.
-  before_action :redirect_if_authenticated, only: %i[ new create ]
+  before_action :redirect_if_authenticated, only: %i[ new create dev_create ]
   before_action :set_noindex, only: %i[ new ]
   before_action :set_session, only: :destroy
 
@@ -43,25 +43,7 @@ class SessionsController < ApplicationController
 
     if user && user.authenticate(params[:password])
       Projexa::LoginThrottle.clear!(username: login)
-      # Sweep expired sessions here rather than on every request: an abandoned
-      # session never sends another request, so the reactive check in
-      # ApplicationController can never reach it.
-      purge_expired_sessions
-
-      # One row per device, not one per sign-in: signing in replaces the older row
-      # for that device.
-      client_ip = Projexa::ClientIp.from(request)
-      @session = user.sessions.create!(user_agent: request.user_agent, ip_address: client_ip)
-      user.sessions.where(user_agent: request.user_agent)
-          .where.not(id: @session.id).delete_all
-      # Authenticated from here on. Current.user reads through the session.
-      Current.session = @session
-      cookies.signed[:session_token] = {
-        value: @session.id,
-        httponly: true,
-        same_site: :lax,
-        expires: Session::INACTIVITY_TIMEOUT.from_now
-      }
+      sign_in_user!(user)
 
       redirect_to after_sign_in_path_for(root_path, user: user), notice: "Signed in successfully"
     else
@@ -71,12 +53,50 @@ class SessionsController < ApplicationController
     end
   end
 
+  # Development convenience: sign in as any existing account from the sign-in
+  # page, with no password. Refused outright outside development so the route
+  # can never become an authentication bypass.
+  def dev_create
+    return head :not_found unless Rails.env.development?
+
+    user = User.find_by(id: params[:user_id])
+    unless user
+      return redirect_to sign_in_path, alert: "Pick a user to sign in as."
+    end
+
+    sign_in_user!(user)
+    redirect_to after_sign_in_path_for(root_path, user: user),
+                notice: "Signed in as #{user.username} (development sign-in)"
+  end
+
   def destroy
     @session.destroy
     redirect_to sign_in_path, notice: "Signed out successfully"
   end
 
   private
+
+  # One row per device, not one per sign-in: signing in replaces the older row
+  # for that device.
+  def sign_in_user!(user)
+    # Sweep expired sessions here rather than on every request: an abandoned
+    # session never sends another request, so the reactive check in
+    # ApplicationController can never reach it.
+    purge_expired_sessions
+
+    client_ip = Projexa::ClientIp.from(request)
+    @session = user.sessions.create!(user_agent: request.user_agent, ip_address: client_ip)
+    user.sessions.where(user_agent: request.user_agent)
+        .where.not(id: @session.id).delete_all
+    # Authenticated from here on. Current.user reads through the session.
+    Current.session = @session
+    cookies.signed[:session_token] = {
+      value: @session.id,
+      httponly: true,
+      same_site: :lax,
+      expires: Session::INACTIVITY_TIMEOUT.from_now
+    }
+  end
 
   def redirect_if_authenticated
     redirect_to root_path if Current.user

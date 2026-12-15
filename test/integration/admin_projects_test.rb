@@ -11,14 +11,14 @@ class AdminProjectsTest < ActionDispatch::IntegrationTest
   end
 
   def create_project(name: "Kyabra")
-    post admin_projects_path, params: { project: { name: name, currency: "AUD", working_days: %w[1 2 3 4 5] } }
+    post projects_path, params: { project: { name: name, currency: "AUD", working_days: %w[1 2 3 4 5] } }
     Project.find_by!(name: name)
   end
 
   def add_trade(project, discipline:, name: "Formwork", starts_on: Date.new(2027, 1, 4),
                 finishes_on: Date.new(2027, 6, 30), amount: "600,000", spread: "monthly",
                 occurs_on: nil)
-    post admin_project_trades_path(project), params: {
+    post project_trades_path(project), params: {
       trade: { trade_discipline_id: discipline.id, name: name, starts_on: starts_on, finishes_on: finishes_on,
                amount: amount, spread: spread, occurs_on: occurs_on }
     }
@@ -30,20 +30,39 @@ class AdminProjectsTest < ActionDispatch::IntegrationTest
 
     names = project.trade_disciplines.ordered.map(&:name)
     assert_equal Project::STANDARD_DISCIPLINES.map { |(_, name, _)| name }, names
-    assert_redirected_to admin_project_path(project)
+    assert_redirected_to project_path(project)
   end
 
   test "the project list and page render" do
     project = create_project
+    create_project(name: "Second job")
 
-    get admin_projects_path
+    get projects_path
     assert_response :success
     assert_select "a", text: /Kyabra/
 
-    get admin_project_path(project)
+    get project_path(project)
     assert_response :success
     assert_select "h1", text: /Kyabra/
-    assert_select "a[href=?]", admin_project_trade_disciplines_path(project), text: /Trade structure/
+    assert_select "a[href=?]", project_trade_disciplines_path(project), text: /Trade structure/
+  end
+
+  test "the projects list opens the project straight away when there is only one" do
+    project = create_project
+
+    get projects_path
+
+    assert_redirected_to project_path(project)
+  end
+
+  test "the projects list opens the project straight away for a member with one shared project" do
+    project = create_project
+    project.project_memberships.create!(user: users(:verified_user))
+    sign_in_as users(:verified_user)
+
+    get projects_path
+
+    assert_redirected_to project_path(project)
   end
 
   test "adding a trade spreads its total across the months it spans" do
@@ -82,7 +101,7 @@ class AdminProjectsTest < ActionDispatch::IntegrationTest
     trade = add_trade(project, discipline: discipline, name: "Curved", amount: "600,000",
                       starts_on: Date.new(2027, 1, 1), finishes_on: Date.new(2027, 12, 31), spread: "s_curve")
 
-    get edit_admin_project_trade_path(project, trade)
+    get edit_project_trade_path(project, trade)
 
     assert_response :success
     assert_select "select#trade_spread option[selected][value='s_curve']"
@@ -116,13 +135,13 @@ class AdminProjectsTest < ActionDispatch::IntegrationTest
     discipline = project.trade_disciplines.find_by(code: "structure")
     trade = add_trade(project, discipline: discipline)
 
-    patch admin_project_trade_path(project, trade), params: {
+    patch project_trade_path(project, trade), params: {
       trade: { trade_discipline_id: discipline.id, name: "Formwork (revised)",
                starts_on: trade.starts_on, finishes_on: trade.finishes_on, cost_model: "time_driven",
                rate_basis: "day", amount: "300,000", spread: "monthly" }
     }
 
-    assert_redirected_to admin_project_path(project)
+    assert_redirected_to project_path(project)
     assert_equal "Formwork (revised)", trade.reload.name
     assert_equal 300_000_00, trade.total_cents
   end
@@ -132,15 +151,15 @@ class AdminProjectsTest < ActionDispatch::IntegrationTest
     discipline = project.trade_disciplines.find_by(code: "structure")
     add_trade(project, discipline: discipline)
 
-    post admin_project_delays_path(project), params: {
+    post project_delays_path(project), params: {
       project_delay: { kind: "weather", label: "March rain", starts_on: "2027-03-01",
                        finishes_on: "2027-03-31", days_lost: 5, scope: "project", method: "stretch" }
     }
 
-    assert_redirected_to admin_project_path(project)
+    assert_redirected_to project_path(project)
     assert_equal 1, project.delays.count
 
-    get admin_project_path(project)
+    get project_path(project)
     assert_response :success
     assert_select "h2", text: /Delays/
     assert_select "span", text: /Weather/
@@ -152,21 +171,27 @@ class AdminProjectsTest < ActionDispatch::IntegrationTest
   test "another organization's project is not reachable" do
     other = organizations(:globex).projects.create!(name: "Globex job")
 
-    get admin_project_path(other)
+    get project_path(other)
     assert_response :not_found
   end
 
-  test "a member cannot reach projects" do
+  test "a member with no shared projects sees an empty list and cannot open a project" do
+    project = create_project
     sign_in_as users(:verified_user)
 
-    get admin_projects_path
-    assert_redirected_to root_path
+    get projects_path
+    assert_response :success
+    assert_select "p", text: /No projects have been shared with you yet/
+    assert_select "a[href=?]", project_path(project), count: 0
+
+    get project_path(project)
+    assert_response :not_found
   end
 
   test "the super admin has no organization to hold projects" do
     sign_in_as users(:super_admin_user)
 
-    get admin_projects_path
+    get projects_path
     assert_redirected_to admin_root_path
     assert_equal "Projects belong to an organization — sign in as one of its admins.", flash[:alert]
   end
@@ -180,7 +205,7 @@ class AdminProjectStanceTest < ActionDispatch::IntegrationTest
   end
 
   test "the stance is set on the project and fills its allowance" do
-    post admin_projects_path, params: { project: { name: "Stance job", currency: "AUD", forecast_stance: "conservative",
+    post projects_path, params: { project: { name: "Stance job", currency: "AUD", forecast_stance: "conservative",
                                                    working_days: %w[1 2 3 4 5] } }
     project = Project.find_by!(name: "Stance job")
 
@@ -188,7 +213,7 @@ class AdminProjectStanceTest < ActionDispatch::IntegrationTest
     assert_equal 5.0, project.contingency_pct.to_f
     assert project.include_provisional_sums
 
-    patch admin_project_path(project), params: { project: { forecast_stance: "aggressive", working_days: %w[1 2 3 4 5] } }
+    patch project_path(project), params: { project: { forecast_stance: "aggressive", working_days: %w[1 2 3 4 5] } }
     project.reload
 
     assert_equal 0.0, project.contingency_pct.to_f
@@ -202,7 +227,7 @@ class AdminProjectStanceTest < ActionDispatch::IntegrationTest
     trade = discipline.trades.create!(name: "FRP", starts_on: Date.new(2027, 1, 4), finishes_on: Date.new(2027, 2, 26))
     trade.set_cost!(amount_cents: 100_000_00)
 
-    get admin_project_path(project)
+    get project_path(project)
 
     assert_response :success
     assert_select "p", text: /Projected total at completion/
@@ -215,7 +240,7 @@ class AdminProjectStanceTest < ActionDispatch::IntegrationTest
     discipline.trades.create!(name: "FRP", starts_on: Date.new(2027, 1, 4), finishes_on: Date.new(2027, 2, 26))
       .set_cost!(amount_cents: 50_000_00)
 
-    patch admin_project_path(project), params: { project: { forecast_stance: "custom", contingency_pct: 10,
+    patch project_path(project), params: { project: { forecast_stance: "custom", contingency_pct: 10,
                                                            include_provisional_sums: "0", working_days: %w[1 2 3 4 5] } }
     project.reload
 
@@ -223,7 +248,7 @@ class AdminProjectStanceTest < ActionDispatch::IntegrationTest
     assert_equal 10.0, project.contingency_pct.to_f
     assert_not project.include_provisional_sums
 
-    get admin_project_path(project)
+    get project_path(project)
     assert_select "p", text: /\$55,000\.00/
   end
 end
@@ -242,7 +267,7 @@ class AdminProjectReportTest < ActionDispatch::IntegrationTest
   end
 
   test "the cash flow report is a PDF" do
-    get cash_flow_admin_project_path(@project, format: :pdf)
+    get cash_flow_project_path(@project, format: :pdf)
 
     assert_response :success
     assert_equal "application/pdf", response.media_type
@@ -251,7 +276,7 @@ class AdminProjectReportTest < ActionDispatch::IntegrationTest
   end
 
   test "the cash flow is also CSV: baseline, forecast and the change" do
-    get cash_flow_admin_project_path(@project, format: :csv)
+    get cash_flow_project_path(@project, format: :csv)
 
     assert_response :success
     assert_equal "text/csv", response.media_type
@@ -265,15 +290,15 @@ class AdminProjectReportTest < ActionDispatch::IntegrationTest
   test "another organization's cash flow is not reachable" do
     other = organizations(:globex).projects.create!(name: "Globex cash")
 
-    get cash_flow_admin_project_path(other, format: :pdf)
+    get cash_flow_project_path(other, format: :pdf)
     assert_response :not_found
   end
 
-  test "a member cannot download the report" do
+  test "a member without access to a project cannot download its report" do
     sign_in_as users(:verified_user)
 
-    get cash_flow_admin_project_path(@project, format: :pdf)
-    assert_redirected_to root_path
+    get cash_flow_project_path(@project, format: :pdf)
+    assert_response :not_found
   end
 end
 
@@ -288,7 +313,7 @@ class AdminProjectProgrammeImportTest < ActionDispatch::IntegrationTest
   end
 
   def upload
-    post import_admin_project_path(@project), params: {
+    post import_project_path(@project), params: {
       programme: Rack::Test::UploadedFile.new(Rails.root.join("test/fixtures/files/programme.xml"),
                                               "text/xml", original_filename: "programme.xml")
     }
@@ -297,7 +322,7 @@ class AdminProjectProgrammeImportTest < ActionDispatch::IntegrationTest
   test "uploading a programme dates the trades from its activities" do
     upload
 
-    assert_redirected_to admin_project_path(@project)
+    assert_redirected_to project_imports_path(@project)
     assert_match(/programme: 5 activities/, flash[:notice])
     assert_equal 5, @project.reload.activities.count
     assert_equal Date.new(2026, 6, 18), @trade.reload.starts_on
@@ -305,10 +330,10 @@ class AdminProjectProgrammeImportTest < ActionDispatch::IntegrationTest
     assert @project.programme_imported_at.present?
   end
 
-  test "the project page shows the programme and which trades it dated" do
+  test "the Imports page shows the programme and which trades it dated" do
     upload
 
-    get admin_project_path(@project)
+    get project_imports_path(@project)
 
     assert_response :success
     assert_select "span", text: /5 activities imported/
@@ -316,27 +341,27 @@ class AdminProjectProgrammeImportTest < ActionDispatch::IntegrationTest
   end
 
   test "no file is refused without creating anything" do
-    post import_admin_project_path(@project), params: {}
+    post import_project_path(@project), params: {}
 
-    assert_redirected_to admin_project_path(@project)
+    assert_redirected_to project_imports_path(@project)
     assert_equal "Upload the cash flow workbook (.xlsx), the programme (.pdf or .xml), or both.", flash[:alert]
     assert_equal 0, @project.activities.count
   end
 
   test "an unreadable programme is reported, not raised" do
-    post import_admin_project_path(@project), params: {
+    post import_project_path(@project), params: {
       programme: Rack::Test::UploadedFile.new(Rails.root.join("test/fixtures/files/test.txt"),
                                               "text/plain", original_filename: "programme.xml")
     }
 
-    assert_redirected_to admin_project_path(@project)
+    assert_redirected_to project_imports_path(@project)
     assert_match(/programme had no tasks in it/, flash[:alert])
   end
 
   test "another organization's project cannot be given a programme" do
     other = organizations(:globex).projects.create!(name: "Globex programme")
 
-    post import_admin_project_path(other), params: {
+    post import_project_path(other), params: {
       programme: Rack::Test::UploadedFile.new(Rails.root.join("test/fixtures/files/programme.xml"),
                                               "text/xml", original_filename: "programme.xml")
     }
@@ -364,16 +389,16 @@ class AdminTradeDisciplinesTest < ActionDispatch::IntegrationTest
   end
 
   test "the project page links to the trade structure page" do
-    get admin_project_path(@project)
+    get project_path(@project)
 
     assert_response :success
-    assert_select "a[href=?]", admin_project_trade_disciplines_path(@project), text: /Trade structure/
+    assert_select "a[href=?]", project_trade_disciplines_path(@project), text: /Trade structure/
     # The structure itself lives on its own page now, not on the project page.
     assert_select "table", text: /Formwork/, count: 0
   end
 
   test "the structure page lists every discipline collapsed, with its totals" do
-    get admin_project_trade_disciplines_path(@project)
+    get project_trade_disciplines_path(@project)
 
     assert_response :success
     assert_select "h1", text: /Trade structure/
@@ -384,7 +409,7 @@ class AdminTradeDisciplinesTest < ActionDispatch::IntegrationTest
   end
 
   test "a discipline opens in place to its trades and their money" do
-    get admin_project_trade_disciplines_path(@project)
+    get project_trade_disciplines_path(@project)
 
     assert_response :success
     assert_select "details td a", text: /Painting/
@@ -392,11 +417,11 @@ class AdminTradeDisciplinesTest < ActionDispatch::IntegrationTest
     assert_select "details td a", text: /Formwork \/ Jump form/
     assert_select "details td", text: "\$50,000.00"
     assert_select "p", text: /No trades in this discipline yet/
-    assert_select "a[href=?]", admin_project_trade_discipline_path(@project, @fit_out), text: /Open discipline page/
+    assert_select "a[href=?]", project_trade_discipline_path(@project, @fit_out), text: /Open discipline page/
   end
 
   test "a discipline is found by its own name and opens with the matches" do
-    get admin_project_trade_disciplines_path(@project), params: { query: "fit" }
+    get project_trade_disciplines_path(@project), params: { query: "fit" }
 
     assert_response :success
     assert_select "details[open] summary", text: /Fit Out/
@@ -404,7 +429,7 @@ class AdminTradeDisciplinesTest < ActionDispatch::IntegrationTest
   end
 
   test "a discipline is found by a trade inside it, and the matching trade is named" do
-    get admin_project_trade_disciplines_path(@project), params: { query: "joinery" }
+    get project_trade_disciplines_path(@project), params: { query: "joinery" }
 
     assert_response :success
     assert_select "details[open] summary", text: /Fit Out/
@@ -413,14 +438,14 @@ class AdminTradeDisciplinesTest < ActionDispatch::IntegrationTest
   end
 
   test "a search that matches nothing says so" do
-    get admin_project_trade_disciplines_path(@project), params: { query: "no-such-trade" }
+    get project_trade_disciplines_path(@project), params: { query: "no-such-trade" }
 
     assert_response :success
     assert_select "p", text: /No trade discipline or trade matches/
   end
 
   test "a discipline opens to its trades" do
-    get admin_project_trade_discipline_path(@project, @fit_out)
+    get project_trade_discipline_path(@project, @fit_out)
 
     assert_response :success
     assert_select "h1", text: /Fit Out/
@@ -431,7 +456,7 @@ class AdminTradeDisciplinesTest < ActionDispatch::IntegrationTest
   end
 
   test "trades inside a discipline can be searched" do
-    get admin_project_trade_discipline_path(@project, @fit_out), params: { query: "join" }
+    get project_trade_discipline_path(@project, @fit_out), params: { query: "join" }
 
     assert_response :success
     assert_select "td", text: /Joinery Subcontractor/
@@ -444,7 +469,7 @@ class AdminTradeDisciplinesTest < ActionDispatch::IntegrationTest
     @paint.trade_activities.create!(activity: activity, origin: "manual")
     @paint.apply_programme_dates!
 
-    get admin_project_trade_discipline_path(@project, @fit_out)
+    get project_trade_discipline_path(@project, @fit_out)
 
     assert_select "span", text: /1 activity/
   end
@@ -453,7 +478,7 @@ class AdminTradeDisciplinesTest < ActionDispatch::IntegrationTest
     other = organizations(:globex).projects.create!(name: "Globex list")
     discipline = other.trade_disciplines.first
 
-    get admin_project_trade_discipline_path(other, discipline)
+    get project_trade_discipline_path(other, discipline)
     assert_response :not_found
   end
 end
@@ -470,7 +495,7 @@ class AdminTradeShowTest < ActionDispatch::IntegrationTest
   end
 
   test "the trade page shows its money by month" do
-    get admin_project_trade_path(@project, @trade)
+    get project_trade_path(@project, @trade)
 
     assert_response :success
     assert_select "h1", text: /Painting/
@@ -483,10 +508,10 @@ class AdminTradeShowTest < ActionDispatch::IntegrationTest
   end
 
   test "the discipline page opens the trade" do
-    get admin_project_trade_discipline_path(@project, @discipline)
+    get project_trade_discipline_path(@project, @discipline)
 
     assert_response :success
-    assert_select "a[href=?]", admin_project_trade_path(@project, @trade), text: "Painting"
+    assert_select "a[href=?]", project_trade_path(@project, @trade), text: "Painting"
   end
 
   test "linked programme activities and the recorded delays that hit it are listed" do
@@ -497,7 +522,7 @@ class AdminTradeShowTest < ActionDispatch::IntegrationTest
     @project.delays.create!(kind: "weather", label: "Wet week", starts_on: Date.new(2027, 2, 1),
                             finishes_on: Date.new(2027, 2, 28), days_lost: 5, scope: "project")
 
-    get admin_project_trade_path(@project, @trade)
+    get project_trade_path(@project, @trade)
 
     assert_response :success
     assert_select "p", text: /Painting Level 3/
@@ -509,7 +534,7 @@ class AdminTradeShowTest < ActionDispatch::IntegrationTest
   test "a trade with no money says so rather than failing" do
     empty = @discipline.trades.create!(name: "Blinds", starts_on: Date.new(2027, 1, 4), finishes_on: Date.new(2027, 1, 29))
 
-    get admin_project_trade_path(@project, empty)
+    get project_trade_path(@project, empty)
 
     assert_response :success
     assert_select "p", text: /No money on this trade yet/
@@ -521,7 +546,7 @@ class AdminTradeShowTest < ActionDispatch::IntegrationTest
     trade = other.trade_disciplines.first.trades.create!(name: "X", starts_on: Date.new(2027, 1, 4),
                                                          finishes_on: Date.new(2027, 1, 29))
 
-    get admin_project_trade_path(other, trade)
+    get project_trade_path(other, trade)
     assert_response :not_found
   end
 end
@@ -544,7 +569,7 @@ class AdminTradeActivityLinkingTest < ActionDispatch::IntegrationTest
   end
 
   test "searching the programme on the trade page finds unlinked activities" do
-    get admin_project_trade_path(@project, @trade), params: { activity_query: "frp" }
+    get project_trade_path(@project, @trade), params: { activity_query: "frp" }
 
     assert_response :success
     assert_select "p", text: /FRP Level 3/
@@ -553,9 +578,9 @@ class AdminTradeActivityLinkingTest < ActionDispatch::IntegrationTest
   end
 
   test "linking an activity by hand dates the trade and marks the link manual" do
-    post admin_project_trade_activities_path(@project, @trade, activity_id: @frp3.id)
+    post project_trade_activities_path(@project, @trade, activity_id: @frp3.id)
 
-    assert_redirected_to admin_project_trade_path(@project, @trade)
+    assert_redirected_to project_trade_path(@project, @trade)
     link = @trade.trade_activities.find_by!(activity: @frp3)
     assert_equal "manual", link.origin
     assert_equal Date.new(2027, 2, 1), @trade.reload.starts_on
@@ -564,15 +589,15 @@ class AdminTradeActivityLinkingTest < ActionDispatch::IntegrationTest
   end
 
   test "a second linked activity widens the span to cover both" do
-    post admin_project_trade_activities_path(@project, @trade, activity_id: @frp3.id)
-    post admin_project_trade_activities_path(@project, @trade, activity_id: @frp4.id)
+    post project_trade_activities_path(@project, @trade, activity_id: @frp3.id)
+    post project_trade_activities_path(@project, @trade, activity_id: @frp4.id)
 
     assert_equal Date.new(2027, 2, 1), @trade.reload.starts_on
     assert_equal Date.new(2027, 5, 20), @trade.finishes_on
   end
 
   test "a hand-curated trade is left alone by a programme re-import" do
-    post admin_project_trade_activities_path(@project, @trade, activity_id: @frp3.id)
+    post project_trade_activities_path(@project, @trade, activity_id: @frp3.id)
 
     # The programme arrives later and would have matched this trade by name.
     @project.activities.create!(name: "Formwork / Jump form", starts_on: Date.new(2026, 6, 1),
@@ -584,22 +609,22 @@ class AdminTradeActivityLinkingTest < ActionDispatch::IntegrationTest
   end
 
   test "unlinking an activity recalculates the dates from what is left" do
-    post admin_project_trade_activities_path(@project, @trade, activity_id: @frp3.id)
-    post admin_project_trade_activities_path(@project, @trade, activity_id: @frp4.id)
+    post project_trade_activities_path(@project, @trade, activity_id: @frp3.id)
+    post project_trade_activities_path(@project, @trade, activity_id: @frp4.id)
     link = @trade.trade_activities.find_by!(activity: @frp4)
 
-    delete admin_project_trade_activity_path(@project, @trade, link)
+    delete project_trade_activity_path(@project, @trade, link)
 
-    assert_redirected_to admin_project_trade_path(@project, @trade)
+    assert_redirected_to project_trade_path(@project, @trade)
     assert_equal [ @frp3.id ], @trade.reload.activities.pluck(:id)
     assert_equal Date.new(2027, 3, 31), @trade.finishes_on
   end
 
   test "unlinking the last activity leaves the dates as they were" do
-    post admin_project_trade_activities_path(@project, @trade, activity_id: @frp3.id)
+    post project_trade_activities_path(@project, @trade, activity_id: @frp3.id)
     link = @trade.trade_activities.find_by!(activity: @frp3)
 
-    delete admin_project_trade_activity_path(@project, @trade, link)
+    delete project_trade_activity_path(@project, @trade, link)
 
     assert_equal 0, @trade.reload.activities.count
     assert_equal Date.new(2027, 2, 1), @trade.starts_on, "nothing left to calculate from"
@@ -607,9 +632,9 @@ class AdminTradeActivityLinkingTest < ActionDispatch::IntegrationTest
   end
 
   test "linked activities drop out of the search results" do
-    post admin_project_trade_activities_path(@project, @trade, activity_id: @frp3.id)
+    post project_trade_activities_path(@project, @trade, activity_id: @frp3.id)
 
-    get admin_project_trade_path(@project, @trade), params: { activity_query: "frp" }
+    get project_trade_path(@project, @trade), params: { activity_query: "frp" }
 
     # FRP Level 3 appears once (in the linked list), FRP Level 4 once (as a search hit).
     assert_select "p", text: /FRP Level 4/, count: 1
@@ -621,7 +646,7 @@ class AdminTradeActivityLinkingTest < ActionDispatch::IntegrationTest
     foreign = other.activities.create!(name: "FRP Level 9", starts_on: Date.new(2027, 1, 4),
                                        finishes_on: Date.new(2027, 1, 29))
 
-    post admin_project_trade_activities_path(@project, @trade, activity_id: foreign.id)
+    post project_trade_activities_path(@project, @trade, activity_id: foreign.id)
     assert_response :not_found
   end
 end
@@ -639,7 +664,7 @@ class AdminProjectDelaysTest < ActionDispatch::IntegrationTest
   end
 
   test "the project page has one Delays section with a kind to choose" do
-    get admin_project_path(@project)
+    get project_path(@project)
 
     assert_response :success
     assert_select "h2", text: /Delays/
@@ -648,17 +673,17 @@ class AdminProjectDelaysTest < ActionDispatch::IntegrationTest
   end
 
   test "a weather delay is recorded and stretches the forecast" do
-    post admin_project_delays_path(@project), params: {
+    post project_delays_path(@project), params: {
       project_delay: { kind: "weather", label: "March rain", starts_on: "2027-03-08",
                        finishes_on: "2027-03-12", days_lost: 5, scope: "project", method: "stretch" }
     }
 
-    assert_redirected_to admin_project_path(@project)
+    assert_redirected_to project_path(@project)
     assert_match(/Weather delay recorded: 5 days/, flash[:notice])
     delay = @project.delays.sole
     assert_equal "weather", delay.kind
 
-    get admin_project_path(@project)
+    get project_path(@project)
     assert_select "li p", text: /March rain/
     assert_select "p", text: /5 days/
     result = CashFlowForecast.new(@project.reload).call
@@ -666,7 +691,7 @@ class AdminProjectDelaysTest < ActionDispatch::IntegrationTest
   end
 
   test "a half-day delay is accepted and shown as a half day" do
-    post admin_project_delays_path(@project), params: {
+    post project_delays_path(@project), params: {
       project_delay: { kind: "weather", label: "Wet morning", starts_on: "2027-03-08",
                        finishes_on: "2027-03-09", days_lost: "1.5", scope: "project", method: "stretch" }
     }
@@ -674,19 +699,19 @@ class AdminProjectDelaysTest < ActionDispatch::IntegrationTest
     assert_match(/Weather delay recorded: 1.5 days/, flash[:notice])
     assert_equal BigDecimal("1.5"), @project.delays.sole.days_lost
 
-    get admin_project_path(@project)
+    get project_path(@project)
     assert_select "p", text: /1.5 days/
   end
 
   test "a delay with an unknown kind is refused" do
     assert_no_difference -> { @project.delays.count } do
-      post admin_project_delays_path(@project), params: {
+      post project_delays_path(@project), params: {
         project_delay: { kind: "strike", starts_on: "2027-03-08", finishes_on: "2027-03-12",
                          days_lost: 2, scope: "project" }
       }
     end
 
-    assert_redirected_to admin_project_path(@project)
+    assert_redirected_to project_path(@project)
     assert_match(/Kind is not included in the list/, flash[:alert])
   end
 
@@ -694,9 +719,9 @@ class AdminProjectDelaysTest < ActionDispatch::IntegrationTest
     delay = @project.delays.create!(kind: "weather", starts_on: Date.new(2027, 3, 8),
                                     finishes_on: Date.new(2027, 3, 12), days_lost: 5, scope: "project")
 
-    delete admin_project_delay_path(@project, delay)
+    delete project_delay_path(@project, delay)
 
-    assert_redirected_to admin_project_path(@project)
+    assert_redirected_to project_path(@project)
     assert_equal 0, @project.delays.count
     assert_equal 0, CashFlowForecast.new(@project.reload).call.delta_total_cents
   end
@@ -742,26 +767,31 @@ class AdminCashFlowImportTest < ActionDispatch::IntegrationTest
       importer.import(small_rows)
       importer
     }) do
-      post import_admin_project_path(@project), params: {
+      post import_project_path(@project), params: {
         workbook: Rack::Test::UploadedFile.new(Rails.root.join("test/fixtures/files/test.txt"), "text/plain",
                                                original_filename: "cashflow.xlsx")
       }
     end
   end
 
-  test "the project page offers one import form with both files" do
-    get admin_project_path(@project)
+  test "the Imports page offers one import form with both files; the project page does not" do
+    get project_imports_path(@project)
 
     assert_response :success
     assert_select "input[type=file][name='workbook']"
     assert_select "input[type=file][name='programme']"
     assert_select "input[type=submit][value='Import']"
+
+    get project_path(@project)
+    assert_response :success
+    assert_select "form[action=?]", import_project_path(@project), count: 0
+    assert_select "input[type=file][name='workbook']", count: 0
   end
 
   test "the import form carries a hidden working bar that shows while the import runs" do
-    get admin_project_path(@project)
+    get project_imports_path(@project)
 
-    form = css_select("form[data-controller='import-progress']").first
+    form = css_select("form[data-controller~='import-progress']").first
     assert form, "the import form must be wired to the import-progress controller"
     assert form.at_css("input[type=submit][data-import-progress-target='submit']")
 
@@ -775,7 +805,7 @@ class AdminCashFlowImportTest < ActionDispatch::IntegrationTest
   test "uploading a workbook brings in the structure and the money" do
     upload_workbook
 
-    assert_redirected_to admin_project_path(@project)
+    assert_redirected_to project_imports_path(@project)
     assert_match(/cash flow: 2 trades/, flash[:notice])
     excavation = @project.trade_disciplines.find_by(code: "excavation-and-shoring")
     assert_equal %w[Excavation Piling\ and\ Shotcrete], excavation.trades.ordered.map(&:name)
@@ -783,20 +813,20 @@ class AdminCashFlowImportTest < ActionDispatch::IntegrationTest
   end
 
   test "no file is refused without creating anything" do
-    post import_admin_project_path(@project), params: {}
+    post import_project_path(@project), params: {}
 
-    assert_redirected_to admin_project_path(@project)
+    assert_redirected_to project_imports_path(@project)
     assert_equal "Upload the cash flow workbook (.xlsx), the programme (.pdf or .xml), or both.", flash[:alert]
     assert_equal 0, @project.trades.count
   end
 
   test "a programme dropped in the workbook field is placed in the programme field" do
-    post import_admin_project_path(@project), params: {
+    post import_project_path(@project), params: {
       workbook: Rack::Test::UploadedFile.new(Rails.root.join("test/fixtures/files/programme.xml"),
                                              "text/xml", original_filename: "programme.xml")
     }
 
-    assert_redirected_to admin_project_path(@project)
+    assert_redirected_to project_imports_path(@project)
     assert_match(/placed by their type/, flash[:notice])
     assert_equal 5, @project.activities.count
   end
@@ -807,13 +837,13 @@ class AdminCashFlowImportTest < ActionDispatch::IntegrationTest
       importer.import(small_rows)
       importer
     }) do
-      post import_admin_project_path(@project), params: {
+      post import_project_path(@project), params: {
         programme: Rack::Test::UploadedFile.new(Rails.root.join("test/fixtures/files/test.txt"), "text/plain",
                                                 original_filename: "cashflow.xlsx")
       }
     end
 
-    assert_redirected_to admin_project_path(@project)
+    assert_redirected_to project_imports_path(@project)
     assert_match(/placed by their type/, flash[:notice])
     assert_equal 2, @project.trades.count
   end
@@ -824,7 +854,7 @@ class AdminCashFlowImportTest < ActionDispatch::IntegrationTest
       importer.import(small_rows)
       importer
     }) do
-      post import_admin_project_path(@project), params: {
+      post import_project_path(@project), params: {
         workbook: Rack::Test::UploadedFile.new(Rails.root.join("test/fixtures/files/programme.xml"),
                                                "text/xml", original_filename: "programme.xml"),
         programme: Rack::Test::UploadedFile.new(Rails.root.join("test/fixtures/files/test.txt"), "text/plain",
@@ -832,27 +862,30 @@ class AdminCashFlowImportTest < ActionDispatch::IntegrationTest
       }
     end
 
-    assert_redirected_to admin_project_path(@project)
+    assert_redirected_to project_imports_path(@project)
     assert_equal 2, @project.trades.count
     assert_equal 5, @project.activities.count
     assert_match(/placed by their type/, flash[:notice])
   end
 
   test "a programme uploaded before the workbook is kept, and the workbook dates the trades" do
-    post import_admin_project_path(@project), params: {
+    post import_project_path(@project), params: {
       programme: Rack::Test::UploadedFile.new(Rails.root.join("test/fixtures/files/programme.xml"),
                                               "text/xml", original_filename: "programme.xml")
     }
 
-    assert_redirected_to admin_project_path(@project)
+    assert_redirected_to project_imports_path(@project)
     assert_match(/5 activities saved — import the cash flow workbook/, flash[:notice])
     assert_equal 5, @project.activities.count
     report = @project.imports.latest_first.first
     assert report.awaiting_workbook?
     assert_equal "awaiting the workbook", report.correlation_label
 
-    get admin_project_path(@project)
-    assert_select "p", text: /Programme saved\. Import the cash flow workbook/
+    get project_path(@project)
+    assert_select "a[href=?]", project_imports_path(@project), text: "Imports"
+
+    get project_imports_path(@project)
+    assert_select "h2", text: /Awaiting the workbook/
 
     TradeStructureImporter.stub(:from_xlsx, ->(_path, project:) {
       importer = TradeStructureImporter.new(project: project)
@@ -863,7 +896,7 @@ class AdminCashFlowImportTest < ActionDispatch::IntegrationTest
       ])
       importer
     }) do
-      post import_admin_project_path(@project), params: {
+      post import_project_path(@project), params: {
         workbook: Rack::Test::UploadedFile.new(Rails.root.join("test/fixtures/files/test.txt"), "text/plain",
                                                original_filename: "cashflow.xlsx")
       }
@@ -876,12 +909,12 @@ class AdminCashFlowImportTest < ActionDispatch::IntegrationTest
   end
 
   test "a file of the wrong kind is refused by name" do
-    post import_admin_project_path(@project), params: {
+    post import_project_path(@project), params: {
       programme: Rack::Test::UploadedFile.new(Rails.root.join("test/fixtures/files/test.txt"), "text/plain",
                                               original_filename: "notes.txt")
     }
 
-    assert_redirected_to admin_project_path(@project)
+    assert_redirected_to project_imports_path(@project)
     assert_match(/notes\.txt/, flash[:alert])
     assert_match(/\.pdf printout or Microsoft Project \.xml/, flash[:alert])
   end
@@ -889,7 +922,7 @@ class AdminCashFlowImportTest < ActionDispatch::IntegrationTest
   test "another organization's project cannot be given a workbook" do
     other = organizations(:globex).projects.create!(name: "Globex workbook")
 
-    post import_admin_project_path(other), params: {
+    post import_project_path(other), params: {
       workbook: Rack::Test::UploadedFile.new(Rails.root.join("test/fixtures/files/test.txt"), "text/plain",
                                              original_filename: "cashflow.xlsx")
     }
@@ -919,7 +952,7 @@ class AdminImportReportTest < ActionDispatch::IntegrationTest
     end
     params[:workbook] = Rack::Test::UploadedFile.new(Rails.root.join("test/fixtures/files/test.txt"), "text/plain",
                                                      original_filename: "cashflow.xlsx") if workbook
-    post import_admin_project_path(@project), params: params
+    post import_project_path(@project), params: params
   end
 
   test "the import records what it did and who could not be matched" do
@@ -934,17 +967,123 @@ class AdminImportReportTest < ActionDispatch::IntegrationTest
     assert report.partially_correlated?
   end
 
-  test "the project page names the trades the programme could not date" do
+  test "the project page links to the import report from its menu and Import section, with no strip" do
     upload
 
-    get admin_project_path(@project)
+    get project_path(@project)
 
     assert_response :success
-    assert_select "h2", text: /Last import/
-    assert_select "span", text: /partially correlated/i
-    assert_select "p", text: /1 trade\(s\) were not matched/
-    assert_select "span", text: "Painting"
-    assert_select "p", text: /1 of 2 trades dated from the schedule/
+    assert_select "a[href=?]", project_imports_path(@project), text: "Imports"
+    assert_select "section#import a[href=?]", project_imports_path(@project), text: /Open Imports/
+    refute_match(/Last import/, response.body)
+    refute_match(/View import report/, response.body)
+    # The detail lives on the report page.
+    refute_match(/were not matched to an activity/, response.body)
+  end
+
+  test "the report page shows the files, the numbers and the unmatched trades" do
+    upload
+
+    get project_imports_path(@project)
+
+    assert_response :success
+    assert_select "h1", text: "Import report"
+    assert_select "h2", text: /Partially correlated/
+    assert_select "p", text: /1 of 2 trades were dated from the programme/
+    assert_select "p", text: /programme\.xml/
+    assert_select "div", text: /1 of 2/
+    assert_select "td", text: /Painting/
+    assert_select "td", text: /Structure/
+    assert_select "a[href=?]", edit_project_trade_path(@project, @unmatched), text: /Edit trade/
+    # The pattern can be edited right here, and the activity list is there to link by hand.
+    assert_select "form[action=?] input[name='activity_pattern']", match_trade_project_imports_path(@project)
+    assert_select "form[action=?] input[name='trade_id'][value=?]", match_trade_project_imports_path(@project), @unmatched.id.to_s
+    assert_select "h2", text: /Activities not linked to a trade/
+    assert_select "form[action=?] select[name='trade_id']", link_activity_project_imports_path(@project)
+    assert_select "h2", text: /Import history/
+    assert_select "td", text: /Viewing/
+  end
+
+  test "the report's sections fold away and start collapsed" do
+    upload
+
+    get project_imports_path(@project)
+
+    assert_response :success
+    # The unmatched trades, unlinked activities and history are native details/summary
+    # panels, collapsed to start with.
+    assert_select "details", count: 3
+    assert_select "details[open]", count: 0
+    assert_select "summary h2", text: /the programme could not find/
+    assert_select "summary h2", text: /Activities not linked to a trade/
+    assert_select "summary h2", text: /Import history/
+
+    # A search on the unlinked activities opens its panel so the results are visible.
+    get project_imports_path(@project), params: { activity_query: "excav" }
+    assert_select "details[open]", count: 1
+    assert_select "details[open] summary h2", text: /Activities not linked to a trade/
+  end
+
+  test "a match pattern edited on the report page re-matches the trade straight away" do
+    upload
+    report = @project.imports.latest_first.first
+
+    post match_trade_project_imports_path(@project), params: {
+      trade_id: @unmatched.id, activity_pattern: "excavation", import_id: report.id
+    }
+
+    assert_redirected_to project_import_path(@project, report)
+    assert_match(/Matched 1 activity to 'Painting'/, flash[:notice])
+    @unmatched.reload
+    assert_equal "excavation", @unmatched.activity_pattern
+    assert_equal 1, @unmatched.activities.count
+    assert @unmatched.programme_dated?
+    assert_equal @unmatched.activities.minimum(:starts_on), @unmatched.starts_on
+
+    follow_redirect!
+    assert_select "p", text: /now dated from the programme/
+    assert_select "span", text: /Currently 2 of 2 trades dated from the programme/
+  end
+
+  test "a match pattern that matches nothing is saved with a warning" do
+    upload
+
+    post match_trade_project_imports_path(@project), params: {
+      trade_id: @unmatched.id, activity_pattern: "no such activity anywhere"
+    }
+
+    assert_redirected_to project_imports_path(@project)
+    assert_match(/no programme activity matched it/, flash[:alert])
+    assert_equal "no such activity anywhere", @unmatched.reload.activity_pattern
+    assert_equal 0, @unmatched.activities.count
+  end
+
+  test "an unlinked activity can be linked to a trade from the report page" do
+    upload
+    activity = @project.activities.dated.where(summary: false).where.missing(:trade_activities).first
+    assert activity, "the programme should leave at least one activity unlinked"
+
+    post link_activity_project_imports_path(@project), params: {
+      activity_id: activity.id, trade_id: @unmatched.id
+    }
+
+    assert_redirected_to project_imports_path(@project, anchor: "unlinked")
+    assert_match(/Linked '#{Regexp.escape(activity.name)}' to 'Painting'/, flash[:notice])
+    @unmatched.reload
+    assert @unmatched.manually_linked?
+    assert_includes @unmatched.activity_ids, activity.id
+    assert @unmatched.programme_dated?
+  end
+
+  test "linking an activity needs a trade" do
+    upload
+    activity = @project.activities.dated.where(summary: false).where.missing(:trade_activities).first
+
+    post link_activity_project_imports_path(@project), params: { activity_id: activity.id, trade_id: "" }
+
+    assert_redirected_to project_imports_path(@project, anchor: "unlinked")
+    assert_match(/Choose a trade to link/, flash[:alert])
+    assert_equal 0, @unmatched.activities.count
   end
 
   test "a programme that matches nothing is reported as not correlated" do
@@ -954,30 +1093,87 @@ class AdminImportReportTest < ActionDispatch::IntegrationTest
     )
     trade.set_cost!(amount_cents: 10_000_00)
 
-    post import_admin_project_path(project), params: {
+    post import_project_path(project), params: {
       programme: Rack::Test::UploadedFile.new(Rails.root.join("test/fixtures/files/programme.xml"),
                                               "text/xml", original_filename: "programme.xml")
     }
 
-    assert_redirected_to admin_project_path(project)
+    assert_redirected_to project_imports_path(project)
     assert_match(/could not be correlated/, flash[:alert])
     assert_match(/none of the 1 trades matched/, flash[:alert])
     report = project.imports.latest_first.first
     assert report.uncorrelated?
     assert_equal [ "Granite Benches" ], report.unmatched_trades
 
-    get admin_project_path(project)
-    assert_select "span", text: /not correlated/i
-    assert_select "p", text: /no trade matched an activity/
+    get project_path(project)
+    assert_select "a[href=?]", project_imports_path(project), text: "Imports"
+    refute_match(/not correlated/i, response.body)
+
+    get project_imports_path(project)
+    assert_select "h2", text: /Not correlated/
+    assert_select "p", text: /none of the 1 trade matched a programme activity/
+    assert_select "td", text: /Granite Benches/
   end
 
   test "an import where everything matched is reported as correlated" do
     @unmatched.destroy
     upload
 
-    get admin_project_path(@project)
-    assert_select "span", text: /correlated/i
+    get project_imports_path(@project)
+    assert_select "h2", text: /Correlated/
+    assert_match(/Every trade was dated from the programme/, response.body)
     assert_equal 1, @project.imports.latest_first.first.dated_trades
+  end
+
+  test "a programme imported before any trades says it is awaiting the workbook" do
+    project = Project.create!(organization: organizations(:acme), name: "Awaiting #{SecureRandom.hex(3)}")
+
+    post import_project_path(project), params: {
+      programme: Rack::Test::UploadedFile.new(Rails.root.join("test/fixtures/files/programme.xml"),
+                                              "text/xml", original_filename: "programme.xml")
+    }
+
+    get project_imports_path(project)
+    assert_response :success
+    assert_select "h2", text: /Awaiting the workbook/
+    assert_select "h2", text: /Activities not linked to a trade/
+  end
+
+  test "an earlier import opens from the history and links back to the latest" do
+    upload
+    older = @project.imports.create!(programme_filename: "old.xml", activities: 3, total_trades: 2,
+                                     dated_trades: 2, unlinked_activities: 1, unmatched_trades: [],
+                                     total_cents: 150_000_00, created_at: 2.days.ago)
+    latest = @project.imports.latest_first.first
+
+    get project_import_path(@project, older)
+    assert_response :success
+    assert_select "p", text: /Import of \d{2} \w{3} \d{2} \d{2}:\d{2}/
+    assert_select "a[href=?]", project_imports_path(@project), text: /Latest report/
+    assert_select "p", text: /programme\.xml/, count: 0
+
+    get project_imports_path(@project)
+    assert_select "a[href=?]", project_import_path(@project, older), text: /View/
+    assert_select "a[href=?]", project_import_path(@project, latest), text: /View/, count: 0
+  end
+
+  test "a project with no imports says so on the report page" do
+    get project_imports_path(@project)
+
+    assert_response :success
+    assert_select "p", text: /Nothing has been imported yet/
+  end
+
+  test "every unmatched trade name is kept, not just the first sixty" do
+    names = (1..65).map { |n| format("Unmatched trade %02d", n) }
+    names.each do |name|
+      @discipline.trades.create!(name: name, starts_on: Date.new(2026, 1, 5), finishes_on: Date.new(2026, 1, 30))
+    end
+
+    upload
+
+    report = @project.imports.latest_first.first
+    assert_equal (names + [ "Painting" ]).sort, report.unmatched_trades.sort
   end
 end
 
@@ -994,28 +1190,28 @@ class AdminDateDefaultsTest < ActionDispatch::IntegrationTest
   end
 
   test "a new project's data date defaults to today" do
-    get new_admin_project_path
+    get new_project_path
 
     assert_response :success
     assert_select "input[name='project[data_date]'][value=?]", today
   end
 
   test "creating a project without touching the date records today" do
-    post admin_projects_path, params: { project: { name: "Today job", currency: "AUD",
+    post projects_path, params: { project: { name: "Today job", currency: "AUD",
                                                    data_date: today, working_days: %w[1 2 3 4 5] } }
 
     assert_equal today, Project.find_by!(name: "Today job").data_date.iso8601
   end
 
   test "a new trade starts today" do
-    get new_admin_project_trade_path(@project)
+    get new_project_trade_path(@project)
 
     assert_response :success
     assert_select "input[name='trade[starts_on]'][value=?]", today
   end
 
   test "the delay form opens on today's window" do
-    get admin_project_path(@project)
+    get project_path(@project)
 
     assert_response :success
     assert_select "input[name='project_delay[starts_on]'][value=?]", today

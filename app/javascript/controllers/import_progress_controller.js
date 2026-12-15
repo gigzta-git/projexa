@@ -13,7 +13,7 @@ export default class extends Controller {
   connect() {
     this.idleLabel = this.hasSubmitTarget ? this.submitTarget.value : null
     this.busy = false
-    this.reset()
+    if (this.hasPanelTarget) this.panelTarget.classList.add("hidden")
 
     // Any of these means the request is over — cleared, or failed before it left.
     this.boundReset = this.reset.bind(this)
@@ -44,6 +44,9 @@ export default class extends Controller {
     this.busy = true
     if (this.hasPanelTarget) this.panelTarget.classList.remove("hidden")
     if (this.hasSubmitTarget) {
+      // Remember whether another controller (e.g. file-submit) had it disabled, so
+      // clearing the busy state puts the button back exactly as it was.
+      this.submitWasDisabled = this.submitTarget.disabled
       this.submitTarget.disabled = true
       this.submitTarget.value = this.busyLabelValue
     }
@@ -53,7 +56,8 @@ export default class extends Controller {
     this.busy = false
     if (this.hasPanelTarget) this.panelTarget.classList.add("hidden")
     if (this.hasSubmitTarget) {
-      this.submitTarget.disabled = false
+      if (this.submitWasDisabled !== undefined) this.submitTarget.disabled = this.submitWasDisabled
+      this.submitWasDisabled = undefined
       if (this.idleLabel !== null) this.submitTarget.value = this.idleLabel
     }
   }

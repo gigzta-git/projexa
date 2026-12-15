@@ -67,6 +67,41 @@ class CashFlowForecastTest < ActiveSupport::TestCase
     assert_equal 5, result.rows.find { |r| r.trade == @trade }.delay_days
   end
 
+  test "a trade-scoped delay touches only that trade" do
+    peer = @structure.trades.create!(name: "Concrete", starts_on: Date.new(2027, 1, 4),
+                                     finishes_on: Date.new(2027, 6, 30))
+    @periods.each_value do |period|
+      peer.trade_costs.create!(basis: "monthly", project_period: period, amount_cents: 50_000_00)
+    end
+    @project.delays.create!(starts_on: Date.new(2027, 2, 1), finishes_on: Date.new(2027, 2, 28),
+                            days_lost: 6, scope: "trade", trade: @trade)
+
+    result = forecast
+    rows = result.rows.index_by { |row| row.trade }
+
+    assert_equal 6, rows[@trade].delay_days
+    assert_equal 0, rows[peer].delay_days
+    assert_not rows[peer].delayed?
+    assert_equal 900_000_00, result.forecast_total_cents, "no cost is added"
+  end
+
+  test "a trade's own stretch delay overrides a shift asked for by another delay" do
+    peer = @structure.trades.create!(name: "Concrete", starts_on: Date.new(2027, 1, 4),
+                                     finishes_on: Date.new(2027, 6, 30))
+    @periods.each_value do |period|
+      peer.trade_costs.create!(basis: "monthly", project_period: period, amount_cents: 50_000_00)
+    end
+    @project.delays.create!(starts_on: Date.new(2027, 2, 1), finishes_on: Date.new(2027, 2, 28),
+                            days_lost: 5, scope: "project", method: "shift")
+    @project.delays.create!(starts_on: Date.new(2027, 2, 1), finishes_on: Date.new(2027, 2, 28),
+                            days_lost: 5, scope: "trade", trade: @trade, method: "stretch")
+
+    rows = forecast.rows.index_by { |row| row.trade }
+
+    assert_equal "shift", rows[peer].method, "the project-wide shift still moves the other trade"
+    assert_equal "stretch", rows[@trade].method, "this trade's own stretch keeps its money in its months"
+  end
+
   test "two delays covering a trade add up" do
     @project.delays.create!(starts_on: Date.new(2027, 1, 15), finishes_on: Date.new(2027, 2, 14), days_lost: 4, scope: "project")
     @project.delays.create!(starts_on: Date.new(2027, 3, 1), finishes_on: Date.new(2027, 3, 15), days_lost: 2, scope: "project")

@@ -5,7 +5,9 @@ module Admin
   class TradeDisciplinesController < BaseController
     include Paginatable
 
+    skip_before_action :require_staff
     before_action :require_organization
+    before_action :require_project_member_or_staff
     before_action :set_project
     before_action :set_discipline, only: :show
 
@@ -57,7 +59,7 @@ module Admin
     end
 
     def set_project
-      @project = current_organization.projects.find(params[:project_id])
+      @project = accessible_projects.find(params[:project_id])
     end
 
     def set_discipline

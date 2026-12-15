@@ -7,15 +7,15 @@ require "application_system_test_case"
 #
 # The email *sending* is covered by the controller tests; this proves the pages.
 class AccountFlowBrowserTest < ApplicationSystemTestCase
-  test "a user edits their account and changes their own password" do
-    user = users(:verified_user)
+  test "an admin edits their account and changes their own password" do
+    user = users(:admin_user)
     sign_in_as user
 
     visit edit_user_path
-    fill_in "Username", with: "member_renamed"
+    fill_in "Username", with: "admin_renamed"
     click_on "Save changes"
-    assert_text "member_renamed"
-    assert_equal "member_renamed", user.reload.username
+    assert_text "admin_renamed"
+    assert_equal "admin_renamed", user.reload.username
 
     visit edit_password_path
     fill_in "Current password", with: "Secret1*3*5*"
@@ -24,6 +24,21 @@ class AccountFlowBrowserTest < ApplicationSystemTestCase
     click_on "Update password"
 
     assert wait_for { user.reload.authenticate("Secret6*4*2*") }, "the new password works"
+  end
+
+  test "a member is offered an emailed password link instead of a change form" do
+    user = users(:verified_user)
+    sign_in_as user
+
+    visit edit_user_path
+    assert_text "We'll email you a link to set a new password"
+    assert_no_selector "a[href='#{edit_password_path}']"
+
+    click_button "Email me a link"
+    assert_text "We've emailed a password link to #{user.email}"
+
+    visit edit_password_path
+    assert_current_path edit_user_path
   end
 
   test "a reset link sets a new password" do

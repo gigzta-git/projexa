@@ -75,16 +75,29 @@ class ApplicationController < ActionController::Base
   #
   # Staff go back to the project they were last working in, when there is one they
   # may open (their own organization's — the platform super admin has none), and to
-  # the dashboard otherwise. Members have no projects, so they go to their account.
+  # the dashboard otherwise. A member or client with projects shared with them goes
+  # back to the last of those they worked in, else to the projects list; one with
+  # none goes to their account.
   def home_path_for(user)
     return nil unless user
-    return edit_user_path unless user.staff?
 
-    project = user.last_project
-    if project && user.organization_id.present? && project.organization_id == user.organization_id
-      admin_project_path(project)
+    if user.staff?
+      project = user.last_project
+      if project && user.organization_id.present? && project.organization_id == user.organization_id
+        project_path(project)
+      else
+        admin_dashboard_path
+      end
+    elsif user.organization_id.blank? || !user.project_memberships.exists?
+      edit_user_path
     else
-      admin_dashboard_path
+      project = user.last_project
+      if project && user.project_memberships.exists?(project_id: project.id)
+        project_path(project)
+      else
+        sole = user.sole_accessible_project
+        sole ? project_path(sole) : projects_path
+      end
     end
   end
 

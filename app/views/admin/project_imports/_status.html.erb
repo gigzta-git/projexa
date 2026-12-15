@@ -1,0 +1,22 @@
+      <ol class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+        <li class="flex items-start gap-2 p-3 rounded-xl bg-background border border-border">
+          <span class="flex-shrink-0 w-5 h-5 rounded-full bg-accent text-on-dark font-bold text-[10px] flex items-center justify-center">1</span>
+          <span>
+            <span class="font-semibold text-foreground">Cash flow workbook (.xlsx)</span>
+            <span class="block text-muted">the trade disciplines, the trades and their monthly money</span>
+            <span class="block mt-1 font-semibold <%= @project.trades.exists? ? 'text-accent-strong' : 'text-muted' %>">
+              <%= @project.trades.exists? ? "✓ #{pluralize(@project.trades.count, 'trade')} on this project" : "not imported yet" %>
+            </span>
+          </span>
+        </li>
+        <li class="flex items-start gap-2 p-3 rounded-xl bg-background border border-border">
+          <span class="flex-shrink-0 w-5 h-5 rounded-full bg-primary text-on-dark font-bold text-[10px] flex items-center justify-center">2</span>
+          <span>
+            <span class="font-semibold text-foreground">Programme (.pdf or .xml)</span>
+            <span class="block text-muted">the activities and dates — each trade takes the span of its activities</span>
+            <span class="block mt-1 font-semibold <%= @project.activities.exists? ? 'text-accent-strong' : 'text-muted' %>">
+              <%= @project.activities.exists? ? "✓ #{pluralize(@project.activities.count, 'activity', plural: 'activities')} imported" : "not imported yet" %>
+            </span>
+          </span>
+        </li>
+      </ol>

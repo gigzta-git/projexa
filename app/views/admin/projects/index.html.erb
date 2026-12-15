@@ -4,8 +4,10 @@
       <h1 class="text-2xl font-bold text-foreground tracking-tight">Projects</h1>
       <p class="text-sm text-muted mt-1">Cash flow forecasts, driven by each project's trade schedule.</p>
     </div>
-    <%= link_to "New project", new_admin_project_path,
-          class: "px-4 py-2 rounded-xl text-sm font-bold bg-accent text-on-dark hover:bg-accent-dark transition" %>
+    <% if Current.user.staff? %>
+      <%= link_to "New project", new_project_path,
+            class: "px-4 py-2 rounded-xl text-sm font-bold bg-accent text-on-dark hover:bg-accent-dark transition" %>
+    <% end %>
   </div>
 
   <div class="rounded-2xl bg-surface border border-border shadow-sm overflow-hidden">
@@ -23,26 +25,29 @@
         </thead>
         <tbody class="divide-y divide-border">
           <% @projects.each do |project| %>
+            <% summary = @summaries[project] %>
+            <% starts_on = summary["starts_on"].present? ? Date.iso8601(summary["starts_on"]) : nil %>
+            <% finishes_on = summary["finishes_on"].present? ? Date.iso8601(summary["finishes_on"]) : nil %>
             <tr class="hover:bg-surface-2/60">
               <td class="px-4 py-3">
-                <%= link_to project.name, admin_project_path(project), class: "font-semibold text-foreground hover:text-accent-strong" %>
+                <%= link_to project.name, project_path(project), class: "font-semibold text-foreground hover:text-accent-strong" %>
                 <p class="text-xs text-muted"><%= project.client_name.presence || project.currency %></p>
               </td>
-              <td class="px-4 py-3 text-muted"><%= pluralize(project.trades.count, "trade") %></td>
+              <td class="px-4 py-3 text-muted"><%= pluralize(summary["trades_count"].to_i, "trade") %></td>
               <td class="px-4 py-3 text-xs text-muted">
-                <% if project.starts_on && project.finishes_on %>
-                  <%= project.starts_on.strftime("%b %y") %> → <%= project.finishes_on.strftime("%b %y") %>
+                <% if starts_on && finishes_on %>
+                  <%= starts_on.strftime("%b %y") %> → <%= finishes_on.strftime("%b %y") %>
                 <% else %>
                   dates not set
                 <% end %>
               </td>
-              <td class="px-4 py-3 text-right text-foreground"><%= cash(project.total_cents, project) %></td>
+              <td class="px-4 py-3 text-right text-foreground"><%= cash(summary["baseline_total_cents"], project) %></td>
               <td class="px-4 py-3 text-right whitespace-nowrap">
-                <span class="font-semibold text-foreground"><%= cash(@forecasts[project].projected_cents, project) %></span>
-                <span class="block text-[10px] uppercase tracking-wider text-muted"><%= project.stance_label %></span>
+                <span class="font-semibold text-foreground"><%= cash(summary["projected_cents"], project) %></span>
+                <span class="block text-[10px] uppercase tracking-wider text-muted"><%= summary["stance_label"] %></span>
               </td>
               <td class="px-4 py-3 text-right">
-                <%= link_to "Open", admin_project_path(project), class: "text-xs font-semibold text-accent-strong hover:underline" %>
+                <%= link_to "Open", project_path(project), class: "text-xs font-semibold text-accent-strong hover:underline" %>
               </td>
             </tr>
           <% end %>
@@ -50,8 +55,16 @@
       </table>
     <% else %>
       <div class="p-8 text-center">
-        <p class="text-sm text-muted">No projects yet. Create one to get the standard trade disciplines, then add trades or import a cash flow.</p>
+        <p class="text-sm text-muted">
+          <% if Current.user.staff? %>
+            No projects yet. Create one to get the standard trade disciplines, then add trades or import a cash flow.
+          <% else %>
+            No projects have been shared with you yet. Ask an organization admin for access.
+          <% end %>
+        </p>
       </div>
     <% end %>
   </div>
+
+  <%= pagination_nav @pagy, label: "projects" %>
 </div>

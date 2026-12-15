@@ -111,6 +111,27 @@ class ProjectDelayTest < ActiveSupport::TestCase
     assert_equal "Weather", delay.kind_label
   end
 
+  test "every listed delay kind is accepted and labelled" do
+    expected = {
+      "weather" => "Weather",
+      "sequencing_changes" => "Sequencing changes",
+      "onsite_delays" => "Onsite delays",
+      "loss_of_productivity" => "Loss of productivity",
+      "construction_methodology_change" => "Construction methodology change",
+      "latent_conditions" => "Latent conditions (rock, asbestos)",
+      "approved_variations" => "Approved variations"
+    }
+    assert_equal expected.keys, ProjectDelay::KINDS
+    assert_equal expected, ProjectDelay::KIND_LABELS
+
+    expected.each do |kind, label|
+      delay = @project.delays.new(kind: kind, starts_on: Date.new(2027, 1, 4),
+                                  finishes_on: Date.new(2027, 1, 29), days_lost: 2)
+      assert delay.valid?, "#{kind}: #{delay.errors.full_messages.to_sentence}"
+      assert_equal label, delay.kind_label
+    end
+  end
+
   test "a kind that is not on the list is refused" do
     delay = @project.delays.new(kind: "alien-invasion", starts_on: Date.new(2027, 1, 4),
                                  finishes_on: Date.new(2027, 1, 29), days_lost: 3)
@@ -142,5 +163,58 @@ class ProjectDelayTest < ActiveSupport::TestCase
     @project.delays.create!(starts_on: Date.new(2027, 2, 1), finishes_on: Date.new(2027, 2, 26), days_lost: 2)
 
     assert_equal 5, @project.reload.delay_days
+  end
+
+  def make_trade(discipline, name)
+    discipline.trades.create!(name: name, starts_on: Date.new(2027, 1, 4), finishes_on: Date.new(2027, 6, 30))
+  end
+
+  test "a delay can be recorded against one trade only" do
+    structure = @project.trade_disciplines.find_by!(code: "structure")
+    fit_out = @project.trade_disciplines.find_by!(code: "fit-out")
+    one = make_trade(structure, "Formwork")
+    sibling = make_trade(structure, "Concrete")
+    elsewhere = make_trade(fit_out, "Joinery")
+
+    delay = @project.delays.create!(starts_on: Date.new(2027, 2, 1), finishes_on: Date.new(2027, 2, 28),
+                                    days_lost: 4, scope: "trade", trade: one)
+
+    assert_equal 4, delay.days_for(one)
+    assert_equal 0, delay.days_for(sibling), "a sibling trade in the same discipline is untouched"
+    assert_equal 0, delay.days_for(elsewhere)
+    assert_equal one.name, delay.applies_to_label
+  end
+
+  test "a trade-scoped delay needs a trade from the same project" do
+    structure = @project.trade_disciplines.find_by!(code: "structure")
+    mine = make_trade(structure, "Formwork")
+    other_project = Project.create!(organization: organizations(:acme), name: "Other #{SecureRandom.hex(3)}")
+    theirs = other_project.trade_disciplines.find_by!(code: "structure").trades.create!(name: "Theirs")
+
+    missing = @project.delays.new(starts_on: Date.new(2027, 2, 1), finishes_on: Date.new(2027, 2, 28),
+                                  days_lost: 2, scope: "trade")
+    assert_not missing.valid?
+    assert_includes missing.errors[:trade].join, "is required when the delay is for one trade"
+
+    foreign = @project.delays.new(starts_on: Date.new(2027, 2, 1), finishes_on: Date.new(2027, 2, 28),
+                                  days_lost: 2, scope: "trade", trade: theirs)
+    assert_not foreign.valid?
+    assert_includes foreign.errors[:trade], "belongs to another project"
+
+    wrong_scope = @project.delays.new(starts_on: Date.new(2027, 2, 1), finishes_on: Date.new(2027, 2, 28),
+                                      days_lost: 2, scope: "project", trade: mine)
+    assert_not wrong_scope.valid?
+    assert_includes wrong_scope.errors[:trade].join, "must be blank unless the delay is for one trade"
+  end
+
+  test "removing a trade removes the delays recorded against it" do
+    structure = @project.trade_disciplines.find_by!(code: "structure")
+    trade = make_trade(structure, "Formwork")
+    @project.delays.create!(starts_on: Date.new(2027, 2, 1), finishes_on: Date.new(2027, 2, 28),
+                            days_lost: 2, scope: "trade", trade: trade)
+
+    assert_difference -> { ProjectDelay.count }, -1 do
+      trade.destroy!
+    end
   end
 end

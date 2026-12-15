@@ -26,7 +26,9 @@ class ProjectForecast
 
   def call
     cents = ->(row) { @side == :baseline ? row.baseline_cents : row.forecast_cents }
-    total = @result.rows.sum(&cents)
+    # The forecast total comes from the result itself: payment certificates re-shape
+    # and re-total the forecast beyond the per-trade rows.
+    total = @side == :baseline ? @result.baseline_total_cents : @result.forecast_total_cents
     provisional = @result.rows.select { |row| provisional_sum?(row.trade) }.sum(&cents)
     excluded = @project.include_provisional_sums ? 0 : provisional
     committed = total - excluded

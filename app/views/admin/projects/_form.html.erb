@@ -1,5 +1,5 @@
 <div class="p-5 sm:p-6 rounded-2xl bg-surface border border-border space-y-5">
-  <%= form_with model: [:admin, project], class: "space-y-5" do |form| %>
+  <%= form_with model: project, class: "space-y-5" do |form| %>
     <% if project.errors.any? %>
       <div class="p-4 bg-danger/10 border border-danger/40 text-danger-ink rounded-xl text-sm">
         <ul class="list-disc list-inside space-y-1">
@@ -10,55 +10,57 @@
 
     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
       <div>
-        <%= form.label :name, class: "block text-xs font-semibold uppercase tracking-wider text-foreground mb-1.5" %>
-        <%= form.text_field :name, required: true, class: "w-full px-3.5 py-2.5 rounded-xl text-sm" %>
+        <%= form.label :name, class: "form-label" %>
+        <%= form.text_field :name, required: true, class: "form-control w-full px-3.5 py-2.5 text-sm" %>
       </div>
       <div>
-        <%= form.label :client_name, "Client", class: "block text-xs font-semibold uppercase tracking-wider text-foreground mb-1.5" %>
-        <%= form.text_field :client_name, class: "w-full px-3.5 py-2.5 rounded-xl text-sm" %>
+        <%= form.label :client_name, "Client", class: "form-label" %>
+        <%= form.text_field :client_name, class: "form-control w-full px-3.5 py-2.5 text-sm" %>
       </div>
       <div>
-        <%= form.label :currency, class: "block text-xs font-semibold uppercase tracking-wider text-foreground mb-1.5" %>
-        <%= form.select :currency, options_for_select(%w[AUD NZD USD GBP EUR], project.currency), {}, class: "w-full px-3.5 py-2.5 rounded-xl text-sm" %>
+        <%= form.label :currency, class: "form-label" %>
+        <%= form.select :currency, options_for_select(Organization.currency_options, project.currency.presence || project.organization&.resolved_currency || Organization::DEFAULT_CURRENCY),
+              {}, class: "form-control w-full px-3.5 py-2.5 text-sm" %>
+        <p class="form-help mt-1">Defaults to the organization's currency.</p>
       </div>
       <div>
-        <%= form.label :data_date, "Data date", class: "block text-xs font-semibold uppercase tracking-wider text-foreground mb-1.5" %>
-        <%= form.date_field :data_date, value: project.data_date || Date.current, class: "w-full px-3.5 py-2.5 rounded-xl text-sm" %>
+        <%= form.label :data_date, "Data date", class: "form-label" %>
+        <%= form.date_field :data_date, value: project.data_date || Date.current, class: "form-control w-full px-3.5 py-2.5 text-sm" %>
       </div>
     </div>
 
     <div>
-      <%= form.label :forecast_stance, "Cash flow stance", class: "block text-xs font-semibold uppercase tracking-wider text-foreground mb-1.5" %>
+      <%= form.label :forecast_stance, "Cash flow stance", class: "form-label" %>
       <%= form.select :forecast_stance,
             options_for_select([
               [ "Aggressive — 0% allowance, provisional sums excluded", "aggressive" ],
               [ "Balanced — 2.5% allowance, provisional sums included", "balanced" ],
               [ "Conservative — 5% allowance, provisional sums included", "conservative" ],
               [ "Custom — set the allowance yourself", "custom" ]
-            ], project.forecast_stance), {}, class: "w-full px-3.5 py-2.5 rounded-xl text-sm" %>
-      <p class="text-xs text-muted mt-1">Sets the projected total at completion: committed trades + allowance.</p>
+            ], project.forecast_stance), {}, class: "form-control w-full px-3.5 py-2.5 text-sm" %>
+      <p class="form-help mt-1">Sets the projected total at completion: committed trades + allowance.</p>
     </div>
 
     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
       <div>
-        <%= form.label :contingency_pct, "Contingency % (custom stance)", class: "block text-xs font-semibold uppercase tracking-wider text-foreground mb-1.5" %>
-        <%= form.number_field :contingency_pct, step: "0.01", min: 0, max: 100, value: project.contingency_pct, class: "w-full px-3.5 py-2.5 rounded-xl text-sm" %>
+        <%= form.label :contingency_pct, "Contingency % (custom stance)", class: "form-label" %>
+        <%= form.number_field :contingency_pct, step: "0.01", min: 0, max: 100, value: project.contingency_pct, class: "form-control w-full px-3.5 py-2.5 text-sm" %>
       </div>
       <div class="flex items-end">
-        <label class="inline-flex items-center gap-2 px-3 py-2.5 rounded-xl bg-background border border-border text-sm">
-          <%= form.check_box :include_provisional_sums %>
+        <label class="form-chip inline-flex items-center gap-2 px-3 py-2.5 text-sm">
+          <%= form.check_box :include_provisional_sums, class: "form-checkbox" %>
           <span>Count provisional sums</span>
         </label>
       </div>
     </div>
 
     <div>
-      <p class="block text-xs font-semibold uppercase tracking-wider text-foreground mb-2">Working days</p>
-      <p class="text-xs text-muted mb-2">"Add 5 days" means five of these. Weekends and project holidays are skipped.</p>
+      <p class="form-label">Working days</p>
+      <p class="form-help mb-2">"Add 5 days" means five of these. Weekends and project holidays are skipped.</p>
       <div class="flex flex-wrap gap-3 text-sm">
         <% Date::DAYNAMES.each_with_index do |day, index| %>
-          <label class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-background border border-border">
-            <%= check_box_tag "project[working_days][]", index, Array(project.working_days).map(&:to_i).include?(index), id: "working_day_#{index}" %>
+          <label class="form-chip inline-flex items-center gap-2 px-3 py-1.5">
+            <%= check_box_tag "project[working_days][]", index, Array(project.working_days).map(&:to_i).include?(index), id: "working_day_#{index}", class: "form-checkbox" %>
             <span><%= day.first(3) %></span>
           </label>
         <% end %>
@@ -67,8 +69,8 @@
 
     <div class="flex flex-wrap items-center gap-3">
       <%= form.submit(project.new_record? ? "Create project" : "Save project",
-            class: "px-4 py-2.5 rounded-xl text-sm font-bold bg-accent text-on-dark hover:bg-accent-dark transition cursor-pointer") %>
-      <%= link_to "Cancel", admin_projects_path, class: "px-3 py-2 text-sm font-semibold text-muted hover:text-foreground" %>
+            class: "px-4 py-2.5 rounded-xl text-sm font-bold form-submit transition cursor-pointer") %>
+      <%= link_to "Cancel", projects_path, class: "form-cancel px-3 py-2 text-sm font-semibold" %>
     </div>
   <% end %>
 </div>

@@ -18,6 +18,6 @@ namespace :projects do
 
     puts "Imported into #{org.name} / #{project.name}:"
     puts "  #{result.trades} trades across #{project.trade_disciplines.count} trade disciplines"
-    puts "  #{result.costs} monthly amounts, total #{Money.new(project.total_cents, project.currency).format}"
+    puts "  #{result.costs} monthly amounts, total #{Money.new(project.total_cents, project.money_currency).format}"
   end
 end

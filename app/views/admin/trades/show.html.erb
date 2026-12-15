@@ -1,14 +1,14 @@
 <div class="space-y-6">
   <div class="flex flex-wrap items-end justify-between gap-4">
     <div class="flex items-center gap-3">
-      <%= link_to admin_project_trade_discipline_path(@project, @discipline), class: "p-2 rounded-xl bg-surface border border-border-strong text-foreground hover:text-accent-strong transition", "aria-label": "Back" do %>
+      <%= link_to project_trade_discipline_path(@project, @discipline), class: "p-2 rounded-xl bg-surface border border-border-strong text-foreground hover:text-accent-strong transition", "aria-label": "Back" do %>
         <%= icon "arrow-left", class: "w-5 h-5" %>
       <% end %>
       <div>
         <p class="text-xs font-semibold uppercase tracking-wider text-muted">
-          <%= link_to @project.name, admin_project_path(@project), class: "hover:text-accent-strong" %> ·
-          <%= link_to "Trade disciplines", admin_project_trade_disciplines_path(@project), class: "hover:text-accent-strong" %> ·
-          <%= link_to @discipline.name, admin_project_trade_discipline_path(@project, @discipline), class: "hover:text-accent-strong" %>
+          <%= link_to @project.name, project_path(@project), class: "hover:text-accent-strong" %> ·
+          <%= link_to "Trade disciplines", project_trade_disciplines_path(@project), class: "hover:text-accent-strong" %> ·
+          <%= link_to @discipline.name, project_trade_discipline_path(@project, @discipline), class: "hover:text-accent-strong" %>
         </p>
         <h1 class="text-2xl font-bold text-foreground tracking-tight mt-1"><%= @trade.name %></h1>
         <p class="text-sm text-muted mt-1">
@@ -17,12 +17,12 @@
       </div>
     </div>
     <div class="flex items-center gap-2">
-      <%= link_to "Edit trade", edit_admin_project_trade_path(@project, @trade),
-            class: "px-3.5 py-2 rounded-xl text-sm font-semibold bg-surface border border-border-strong hover:border-accent/40 transition" %>
-      <% if @trade.origin == "client" %>
-        <%= button_to "Remove", admin_project_trade_path(@project, @trade), method: :delete,
-              form: { data: { turbo_confirm: "Remove #{@trade.name} and its money?" } },
-              class: "px-3 py-2 rounded-xl text-xs font-semibold text-danger-ink bg-danger/10 border border-danger/30 hover:bg-danger/20 cursor-pointer" %>
+      <% unless Current.user.client? %>
+        <%= link_to "Edit trade", edit_project_trade_path(@project, @trade),
+              class: "px-3.5 py-2 rounded-xl text-sm font-semibold bg-surface border border-border-strong hover:border-accent/40 transition" %>
+        <% if @trade.origin == "client" %>
+          <%= button_to "Remove", project_trade_path(@project, @trade), method: :delete, form: { data: { turbo_confirm: "Remove #{@trade.name} and its money?" } }, class: "px-3 py-2 rounded-xl text-xs font-semibold text-danger-ink bg-danger/10 border border-danger/30 hover:bg-danger/20 cursor-pointer" %>
+        <% end %>
       <% end %>
     </div>
   </div>
@@ -75,9 +75,9 @@
                   <span class="ml-1 text-[10px] uppercase tracking-wider text-faint"><%= link&.origin %></span>
                 </p>
               </div>
-              <%= button_to "Unlink", admin_project_trade_activity_path(@project, @trade, link), method: :delete,
-                    form: { data: { turbo_confirm: "Unlink #{activity.name}?" } },
-                    class: "text-[11px] font-semibold text-muted hover:text-danger-ink cursor-pointer whitespace-nowrap" %>
+              <% unless Current.user.client? %>
+                <%= button_to "Unlink", project_trade_activity_path(@project, @trade, link), method: :delete, form: { data: { turbo_confirm: "Unlink #{activity.name}?" } }, class: "text-[11px] font-semibold text-muted hover:text-danger-ink cursor-pointer whitespace-nowrap" %>
+              <% end %>
             </li>
           <% end %>
         </ul>
@@ -87,20 +87,21 @@
       <% else %>
         <p class="px-4 py-3 text-xs text-muted">
           No programme activities linked — the dates come from the months the money falls in.
-          Find the activities below, or import the programme.
+          <% unless Current.user.client? %>Find the activities below, or import the programme.<% end %>
         </p>
       <% end %>
 
+      <% unless Current.user.client? %>
       <div class="p-4 border-t border-border space-y-3">
-        <%= form_with url: admin_project_trade_path(@project, @trade), method: :get, class: "flex items-end gap-2" do |form| %>
+        <%= form_with url: project_trade_path(@project, @trade), method: :get, class: "flex items-end gap-2" do |form| %>
           <div class="flex-1">
-            <%= form.label :activity_query, "Link an activity", class: "block text-[10px] font-bold uppercase tracking-wider text-muted mb-1" %>
+            <%= form.label :activity_query, "Link an activity", class: "form-label" %>
             <%= form.search_field :activity_query, value: @activity_query, placeholder: "Search the programme, e.g. FRP level",
-                  class: "w-full px-3 py-2 rounded-lg text-sm" %>
+                  class: "form-control w-full px-3 py-2 text-sm" %>
           </div>
-          <%= form.submit "Find", class: "px-3 py-2 rounded-lg text-xs font-bold bg-app-text text-on-dark hover:opacity-90 transition cursor-pointer" %>
+          <%= form.submit "Find", class: "px-3 py-2 rounded-lg text-xs font-bold form-submit transition cursor-pointer" %>
           <% if @activity_query.present? %>
-            <%= link_to "Clear", admin_project_trade_path(@project, @trade), class: "px-2 py-2 text-xs font-semibold text-muted hover:text-foreground" %>
+            <%= link_to "Clear", project_trade_path(@project, @trade), class: "form-cancel px-2 py-2 text-xs font-semibold" %>
           <% end %>
         <% end %>
 
@@ -113,18 +114,17 @@
                     <p class="text-foreground truncate"><%= activity.name %></p>
                     <p class="text-xs text-muted"><%= activity.span %></p>
                   </div>
-                  <%= button_to "Link", admin_project_trade_activities_path(@project, @trade, activity_id: activity.id),
-                        method: :post,
-                        class: "px-3 py-1.5 rounded-lg text-xs font-bold bg-accent text-on-dark hover:bg-accent-dark transition cursor-pointer whitespace-nowrap" %>
+                  <%= button_to "Link", project_trade_activities_path(@project, @trade, activity_id: activity.id), method: :post, class: "px-3 py-1.5 rounded-lg text-xs font-bold form-submit transition cursor-pointer whitespace-nowrap" %>
                 </li>
               <% end %>
             </ul>
-            <p class="text-[11px] text-muted">Showing up to 20 matches for “<%= @activity_query %>”. Add a word to narrow it.</p>
+            <p class="form-help">Showing up to 20 matches for “<%= @activity_query %>”. Add a word to narrow it.</p>
           <% else %>
             <p class="text-xs text-muted">No unlinked activity matches “<%= @activity_query %>”.</p>
           <% end %>
         <% end %>
       </div>
+      <% end %>
     </section>
 
     <section class="rounded-2xl bg-surface border border-border shadow-sm overflow-hidden">
@@ -154,15 +154,19 @@
           </tbody>
         </table>
       <% else %>
-        <p class="px-4 py-3 text-xs text-muted">No money on this trade yet — add it from Edit trade.</p>
+        <p class="px-4 py-3 text-xs text-muted">
+          <%= Current.user.client? ? "No money on this trade yet." : "No money on this trade yet — add it from Edit trade." %>
+        </p>
       <% end %>
     </section>
   </div>
 
   <section class="rounded-2xl bg-surface border border-border shadow-sm overflow-hidden">
-    <div class="px-4 py-3 border-b border-border">
-      <h2 class="text-xs font-bold uppercase tracking-wider text-foreground">Recorded delays that hit this trade</h2>
+    <div class="px-4 py-3 border-b border-border flex flex-wrap items-center justify-between gap-2">
+      <h2 class="text-xs font-bold uppercase tracking-wider text-foreground">Delays — days actually lost</h2>
+      <span class="text-xs text-muted">a delay moves this trade's forecast timing; it adds no cost</span>
     </div>
+
     <% if @delays.any? %>
       <ul class="divide-y divide-border text-sm">
         <% @delays.each do |delay| %>
@@ -176,16 +180,67 @@
               <p class="text-xs text-muted">
                 <%= delay.starts_on.strftime("%d %b %y") %> → <%= delay.finishes_on.strftime("%d %b %y") %>
                 · <%= days_text(days) %>
-                · <%= delay.method %>
+                · <%= delay.method_label %>
+                · <%= delay.scope == "trade" ? "this trade" : delay.applies_to_label %>
                 <% if @row&.delayed? && @row.new_finish %>· finishes <%= @row.new_finish.strftime("%d %b %y") %><% end %>
               </p>
             </div>
-            <%= link_to "Open project", admin_project_path(@project, anchor: "delays"), class: "text-xs font-semibold text-accent-strong hover:underline" %>
+            <% if delay.scope == "trade" %>
+              <% unless Current.user.client? %>
+                <%= button_to "Remove", project_trade_delay_path(@project, @trade, delay), method: :delete, form: { data: { turbo_confirm: "Remove this delay?" } }, class: "text-[11px] font-semibold text-muted hover:text-danger-ink cursor-pointer" %>
+              <% end %>
+            <% else %>
+              <%= link_to "Open project", project_path(@project, open: "delays", anchor: "delays"), class: "text-xs font-semibold text-accent-strong hover:underline" %>
+            <% end %>
           </li>
         <% end %>
       </ul>
     <% else %>
       <p class="px-4 py-3 text-xs text-muted">No recorded delay covers this trade's dates.</p>
+    <% end %>
+
+    <% unless Current.user.client? %>
+    <div class="p-4 border-t border-border bg-surface-2/60">
+      <%= form_with url: project_trade_delays_path(@project, @trade), scope: :project_delay, class: "space-y-3" do |form| %>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div>
+            <%= form.label :kind, "Delay", class: "form-label" %>
+            <%= form.select :kind, options_for_select(ProjectDelay::KIND_LABELS.map { |key, label| [ label, key ] }, @delay.kind), {},
+                  class: "form-control w-full px-3 py-2 text-sm" %>
+          </div>
+          <div>
+            <%= form.label :starts_on, "From", class: "form-label" %>
+            <%= form.date_field :starts_on, value: @delay.starts_on || Date.current, required: true, class: "form-control w-full px-3 py-2 text-sm" %>
+          </div>
+          <div>
+            <%= form.label :finishes_on, "To", class: "form-label" %>
+            <%= form.date_field :finishes_on, value: @delay.finishes_on || Date.current, required: true, class: "form-control w-full px-3 py-2 text-sm" %>
+          </div>
+          <div>
+            <%= form.label :days_lost, "Days lost (halves ok)", class: "form-label" %>
+            <%= form.number_field :days_lost, min: 0.5, step: 0.5, value: @delay.days_lost || 1, required: true,
+                  class: "form-control w-full px-3 py-2 text-sm" %>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-end gap-3">
+          <div>
+            <%= form.label :method, "Effect", class: "form-label" %>
+            <%= form.select :method, ProjectDelay::METHOD_LABELS.map { |key, label| [ label, key ] }, {},
+                  class: "form-control w-full sm:w-36 px-3 py-2 text-sm" %>
+          </div>
+          <div class="flex-1 min-w-[14rem]">
+            <%= form.label :label, "Note (optional)", class: "form-label" %>
+            <%= form.text_field :label, placeholder: "e.g. March rain", class: "form-control w-full px-3 py-2 text-sm" %>
+          </div>
+          <%= form.submit "Record delay",
+                class: "px-4 py-2 rounded-xl text-xs font-bold form-submit transition cursor-pointer" %>
+        </div>
+      <% end %>
+      <p class="form-help mt-2">
+        A delay recorded here applies to <span class="font-semibold text-foreground">this trade only</span>.
+        Whole-project and discipline delays are recorded on the project page.
+      </p>
+    </div>
     <% end %>
   </section>
 </div>

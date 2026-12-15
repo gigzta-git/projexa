@@ -4,9 +4,14 @@ module Admin
   # Adding and editing the trades a Trade Discipline carries, with the money each
   # one spreads across the project's months.
   class TradesController < BaseController
+    include ProjectSummaryGrid
+
+    skip_before_action :require_staff
     before_action :require_organization
+    before_action :require_project_member_or_staff
     before_action :set_project
-    before_action :set_trade, only: %i[ show edit update destroy ]
+    before_action :set_trade, only: %i[ show edit update destroy adjust_month ]
+    before_action :require_project_editor, only: %i[ new create edit update destroy adjust_month ]
 
     def show
       @discipline = @trade.trade_discipline
@@ -25,8 +30,12 @@ module Admin
         else
           []
         end
-      # The recorded delays that hit this trade.
-      @delays = @project.delays.ordered_by_start.select { |delay| delay.days_for(@trade).positive? }
+      # The recorded delays that hit this trade: project and discipline delays whose
+      # window covers it, plus any delay recorded against this trade itself.
+      @delays = @project.delays.ordered_by_start
+                        .select { |delay| delay.trade_id == @trade.id || delay.days_for(@trade).positive? }
+      @delay = @project.delays.new(kind: "weather", scope: "trade", method: "stretch", days_lost: 1,
+                                   starts_on: Date.current, finishes_on: Date.current, trade: @trade)
     end
 
     def new
@@ -38,9 +47,15 @@ module Admin
       @trade = @project.trades.new(trade_params)
       @trade.origin = "client"
 
-      if @trade.save && lay_down_cost(@trade)
+      saved = false
+      @trade.transaction do
+        saved = @trade.save && lay_down_cost(@trade)
+        raise ActiveRecord::Rollback unless saved
+      end
+
+      if saved
         audit!(@trade, :created)
-        redirect_to admin_project_path(@project), notice: "Trade '#{@trade.name}' added."
+        redirect_to project_path(@project), notice: "Trade '#{@trade.name}' added."
       else
         @trade.valid? if @trade.persisted?
         @disciplines = @project.trade_disciplines.ordered
@@ -51,17 +66,22 @@ module Admin
     def edit
       @disciplines = @project.trade_disciplines.ordered
       @amount = @trade.total_cents
-      @spread = @trade.spread.presence ||
-                (@trade.trade_costs.map(&:basis).uniq == [ "project_total" ] ? "on_date" : "even")
+      @spread = trade_spread(@trade)
       @occurs_on = @trade.trade_costs.maximum(:occurs_on)
     end
 
     def update
       @trade.assign_attributes(trade_params)
 
-      if @trade.save && lay_down_cost(@trade)
+      saved = false
+      @trade.transaction do
+        saved = @trade.save && lay_down_cost(@trade)
+        raise ActiveRecord::Rollback unless saved
+      end
+
+      if saved
         audit!(@trade, :updated)
-        redirect_to admin_project_path(@project), notice: "Trade '#{@trade.name}' updated."
+        redirect_to project_path(@project), notice: "Trade '#{@trade.name}' updated."
       else
         @disciplines = @project.trade_disciplines.ordered
         render :edit, status: :unprocessable_entity
@@ -72,7 +92,50 @@ module Admin
       name = @trade.name
       audit!(@trade, :deleted)
       @trade.destroy
-      redirect_to admin_project_path(@project), notice: "Trade '#{name}' removed."
+      redirect_to project_path(@project), notice: "Trade '#{name}' removed."
+    end
+
+    # One cell of the Summary grid: set a trade's cash for a single month without
+    # touching the other months. A single on-date lump converts to monthly rows the
+    # first time a cell is edited.
+    def adjust_month
+      raw = params[:amount].to_s.strip
+      cents = raw.blank? ? 0 : MoneySplitter.to_cents(raw)
+      if cents.nil?
+        return redirect_to summary_project_path(@project, side: "baseline"),
+                           alert: "That amount could not be read — enter a number such as 140,000."
+      end
+
+      month = parse_month(params[:month])
+      if month.nil?
+        return redirect_to summary_project_path(@project, side: "baseline"), alert: "Choose a month to adjust."
+      end
+
+      @trade.adjust_month!(month: month, amount_cents: cents)
+      audit!(@trade, :updated, metadata: { "month" => month.iso8601, "amount_cents" => cents })
+
+      respond_to do |format|
+        format.turbo_stream do
+          load_summary(:baseline)
+          @edited_cell = { trade_id: @trade.id, month: month }
+          discipline = @trade.trade_discipline
+          trades = @trades_by_discipline[discipline.id] || []
+          # Only the pieces a Baseline cell edit can move: the tiles, the edited trade
+          # row, its discipline subtotal row and the totals footer. The grid, its scroll
+          # container and the rest of the page are left untouched, so nothing jumps.
+          render turbo_stream: [
+            turbo_stream.replace("summary-tiles", partial: "admin/projects/summary_tiles"),
+            turbo_stream.replace("summary-trade-#{@trade.id}",
+                                 partial: "admin/projects/summary_trade_row",
+                                 locals: { trade: @trade, refocus: params[:refocus] == "1" }),
+            turbo_stream.replace("summary-discipline-#{discipline.id}",
+                                 partial: "admin/projects/summary_discipline_row",
+                                 locals: { discipline: discipline, trades: trades }),
+            turbo_stream.replace("summary-totals", partial: "admin/projects/summary_totals_row")
+          ]
+        end
+        format.html { redirect_to summary_project_path(@project, side: "baseline") }
+      end
     end
 
     private
@@ -84,7 +147,7 @@ module Admin
     end
 
     def set_project
-      @project = current_organization.projects.find(params[:project_id])
+      @project = accessible_projects.find(params[:project_id])
     end
 
     def set_trade
@@ -92,10 +155,21 @@ module Admin
     end
 
     # A trade's money is entered as one total plus how it should sit in time:
-    # evenly across the months it spans, or a single amount on a date.
+    # evenly across the months it spans, or a single amount on a date. Changing
+    # the trade's start or finish re-spreads the existing total over the new span
+    # (the same Extend PC Date behaviour as a recorded delay), so the end date and
+    # the cash move out together even when no new amount is typed.
     def lay_down_cost(trade)
       raw = params.dig(:trade, :amount)
-      return true if raw.blank?
+      if raw.blank?
+        return true unless dates_changed?(trade)
+
+        total = trade.total_cents
+        return true if total.zero?
+
+        spread = params.dig(:trade, :spread).present? ? requested_spread : trade_spread(trade)
+        return lay_down(trade, total, spread)
+      end
 
       amount = MoneySplitter.to_cents(raw)
       if amount.nil?
@@ -103,9 +177,14 @@ module Admin
         return false
       end
 
-      spread = requested_spread
+      lay_down(trade, amount, requested_spread)
+    end
+
+    def lay_down(trade, amount, spread)
       if spread == "on_date"
-        date = parse_date(params.dig(:trade, :occurs_on))
+        raw_date = params.dig(:trade, :occurs_on).presence
+        date = parse_date(raw_date)
+        date ||= trade.trade_costs.maximum(:occurs_on) if raw_date.blank?
         if date.nil?
           trade.errors.add(:base, "A date is needed for a whole-of-project amount.")
           return false
@@ -117,6 +196,17 @@ module Admin
       true
     end
 
+    def dates_changed?(trade)
+      trade.persisted? && trade.starts_on.present? && trade.finishes_on.present? &&
+        (trade.saved_change_to_attribute?(:starts_on) || trade.saved_change_to_attribute?(:finishes_on))
+    end
+
+    # The spread a trade currently uses, for re-spreading it without a new amount.
+    def trade_spread(trade)
+      trade.spread.presence ||
+        (trade.trade_costs.map(&:basis).uniq == [ "project_total" ] ? "on_date" : "even")
+    end
+
     # Whatever the form posted, mapped onto a spread the trade knows. An unknown
     # value (an old "monthly") falls back to the even spread.
     def requested_spread
@@ -126,6 +216,12 @@ module Admin
 
     def parse_date(value)
       Date.parse(value.to_s)
+    rescue ArgumentError, TypeError
+      nil
+    end
+
+    def parse_month(value)
+      Date.iso8601(value.to_s).beginning_of_month
     rescue ArgumentError, TypeError
       nil
     end

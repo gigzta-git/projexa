@@ -1,0 +1,138 @@
+# frozen_string_literal: true
+
+module Admin
+  # Payment schedules / certificates on a project. Importing one stores the certified
+  # amounts as actuals the forecast is calculated from; every certificate is kept and
+  # listed so the whole history stays visible, and import/removal is audited.
+  class PaymentCertificatesController < BaseController
+    skip_before_action :require_staff
+    before_action :require_organization
+    before_action :require_project_member_or_staff
+    before_action :set_project
+
+    def index
+      @certificates = @project.payment_certificates.latest_first.includes(:imported_by)
+      @latest_confirmed = @project.payment_certificates.confirmed.latest_first.first
+      @result = CashFlowForecast.new(@project).call
+    end
+
+    def show
+      @certificate = @project.payment_certificates.find(params[:id])
+      @lines = @certificate.lines.ordered.includes(:trade)
+      @latest = @project.payment_certificates.confirmed.latest_first.first
+      @earlier = @certificate.confirmed? && @latest && @latest.id != @certificate.id
+    end
+
+    def create
+      upload = params[:document]
+      unless upload.respond_to?(:original_filename) && File.extname(upload.original_filename.to_s).casecmp(".pdf").zero?
+        return redirect_to project_payment_certificates_path(@project),
+                           alert: "Upload the payment schedule as a PDF."
+      end
+
+      certificate = nil
+      @project.with_lock do
+        certificate = PaymentCertificateImporter.from_pdf(upload.path, project: @project, imported_by: Current.user,
+                                                          source_filename: upload.original_filename.to_s)
+        certificate.document.attach(io: File.open(upload.path, "rb"), filename: upload.original_filename.to_s,
+                                    content_type: "application/pdf")
+        audit!(certificate, :created, metadata: {
+          number: certificate.number,
+          assessed_cents: certificate.assessed_cents,
+          assessed_to_date_cents: certificate.assessed_to_date_cents
+        })
+      end
+
+      redirect_to project_payment_certificate_path(@project, certificate),
+                  notice: "Payment Schedule No. #{certificate.number} saved as a draft — review the report, " \
+                          "then confirm the import to apply it to the forecast."
+    rescue PaymentCertificateImporter::Error => e
+      redirect_to project_payment_certificates_path(@project), alert: e.message
+    rescue ActiveRecord::RecordInvalid => e
+      redirect_to project_payment_certificates_path(@project), alert: e.record.errors.full_messages.to_sentence
+    end
+
+    # Applies a reviewed draft: from here on the certified actuals are in the forecast.
+    def confirm
+      certificate = @project.payment_certificates.find(params[:id])
+      notice = nil
+
+      @project.with_lock do
+        certificate.reload
+        if certificate.confirmed?
+          notice = "Payment Schedule No. #{certificate.number} is already imported."
+        else
+          certificate.update!(confirmed_at: Time.current)
+          audit!(certificate, :confirmed, metadata: {
+            number: certificate.number,
+            assessed_cents: certificate.assessed_cents,
+            assessed_to_date_cents: certificate.assessed_to_date_cents
+          })
+          notice = "Payment Schedule No. #{certificate.number} imported — " \
+                   "#{money(certificate.assessed_cents)} assessed this claim, " \
+                   "#{money(certificate.assessed_to_date_cents)} certified to date. The forecast now reflects it."
+        end
+      end
+
+      redirect_to project_payment_certificate_path(@project, certificate), notice: notice
+    end
+
+    def destroy
+      certificate = @project.payment_certificates.find(params[:id])
+      notice = nil
+      refusal = nil
+
+      @project.with_lock do
+        certificate.reload
+        # A client may discard the draft they uploaded — never a confirmed certificate.
+        if Current.user.client? && !client_owns_draft?(certificate)
+          refusal = "Only an organization admin can remove a confirmed certificate — " \
+                    "clients can discard the drafts they uploaded."
+          next
+        end
+
+        label = certificate.label
+        draft = certificate.draft?
+        audit!(certificate, :deleted, metadata: {
+          number: certificate.number,
+          assessed_to_date_cents: certificate.assessed_to_date_cents
+        })
+        certificate.destroy
+        left = @project.payment_certificates.confirmed.reload.any?
+        notice = if draft
+                   "#{label} draft discarded — nothing was applied to the forecast."
+        elsif left
+                   "#{label} removed — the forecast now uses the previous certificate."
+        else
+                   "#{label} removed — the forecast is back to the plan and recorded delays."
+        end
+      end
+
+      if refusal
+        redirect_to project_payment_certificate_path(@project, certificate), alert: refusal
+      else
+        redirect_to project_payment_certificates_path(@project), notice: notice
+      end
+    end
+
+    private
+
+    def require_organization
+      return if current_organization
+
+      redirect_to admin_root_path, alert: "Projects belong to an organization."
+    end
+
+    def set_project
+      @project = accessible_projects.find(params[:project_id])
+    end
+
+    def money(cents)
+      Money.new(cents.to_i, @project.money_currency).format
+    end
+
+    def client_owns_draft?(certificate)
+      certificate.draft? && certificate.imported_by_id == Current.user.id
+    end
+  end
+end

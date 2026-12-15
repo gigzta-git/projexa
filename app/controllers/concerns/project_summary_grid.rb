@@ -1,0 +1,43 @@
+# frozen_string_literal: true
+
+# Shared loading for the Summary trade × month grid — used by the Summary page and
+# by the inline monthly cell edit's turbo-stream re-render.
+module ProjectSummaryGrid
+  extend ActiveSupport::Concern
+
+  private
+
+  # Builds everything the Summary grid (and its turbo-stream cell refresh) needs.
+  def load_summary(side)
+    @side = side
+    @result = CashFlowForecast.new(@project).call
+    @disciplines = @project.trade_disciplines.ordered.to_a
+    @trades = Trade.where(trade_discipline_id: @disciplines.map(&:id)).includes(:trade_costs)
+                   .order(:position, :name).to_a
+    @trades_by_discipline = @trades.group_by(&:trade_discipline_id)
+    @rows_by_trade = @result.rows.index_by { |row| row.trade.id }
+    @months = if @side == :baseline
+                @result.rows.flat_map { |row| row.baseline.keys }.uniq.sort
+    else
+                @result.months
+    end
+    @variations = @side == :forecast ? @project.project_variations.ordered.to_a : []
+    @variation_rows = @variations.map do |variation|
+      months = @project.calendar.months_between(variation.starts_on, variation.finishes_on)
+      parts = MoneySplitter.allocate(variation.amount_cents.to_i, Array.new(months.size, 1.0))
+      { variation: variation, series: months.zip(parts).to_h, total_cents: variation.amount_cents.to_i }
+    end
+    @certificate_adjustment = @side == :forecast ? certificate_adjustment_series : {}
+  end
+
+  # Confirmed certificates replace the trade shapes for the forecast with actuals
+  # plus the re-spread remainder. This is the per-month difference so the summary
+  # grid's rows still walk down to the forecast Total.
+  def certificate_adjustment_series
+    @result.months.each_with_object({}) do |month, series|
+      trades_total = @result.rows.sum { |row| row.forecast.fetch(month, 0).to_i }
+      variations_total = @result.variation_by_month.to_h.fetch(month, 0).to_i
+      series[month] = @result.forecast_by_month[month].to_i - trades_total - variations_total
+    end.reject { |_month, cents| cents.zero? }
+  end
+end

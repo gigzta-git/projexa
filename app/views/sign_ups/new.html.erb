@@ -24,24 +24,24 @@
       <% end %>
 
       <div>
-        <%= form.label :organization_name, "Organization name", class: "block text-sm font-medium text-foreground mb-1.5" %>
+        <%= form.label :organization_name, "Organization name", class: "form-label" %>
         <%= form.text_field :organization_name, value: @organization_name, required: true,
               placeholder: "e.g. Acme Produce Co",
-              class: "w-full px-3.5 py-2.5 rounded-xl text-sm" %>
-        <p class="text-xs text-muted mt-1">Your people and their accounts live inside it.</p>
+              class: "form-control w-full px-3.5 py-2.5 text-sm" %>
+        <p class="form-help mt-1">Your people and their accounts live inside it.</p>
       </div>
 
       <div>
-        <%= form.label :username, "Your username", class: "block text-sm font-medium text-foreground mb-1.5" %>
+        <%= form.label :username, "Your username", class: "form-label" %>
         <%= form.text_field :username, value: @user.username, required: true, autocomplete: "username",
-              class: "w-full px-3.5 py-2.5 rounded-xl text-sm" %>
+              class: "form-control w-full px-3.5 py-2.5 text-sm" %>
       </div>
 
       <div>
-        <%= form.label :email, "Email", class: "block text-sm font-medium text-foreground mb-1.5" %>
+        <%= form.label :email, "Email", class: "form-label" %>
         <%= form.email_field :email, value: @user.email, autocomplete: "email", required: true,
-              class: "w-full px-3.5 py-2.5 rounded-xl text-sm" %>
-        <p class="text-xs text-muted mt-1">We send a confirmation link here, and password resets.</p>
+              class: "form-control w-full px-3.5 py-2.5 text-sm" %>
+        <p class="form-help mt-1">We send a confirmation link here, and password resets.</p>
       </div>
 
       <%= render "shared/password_field", form: form, attribute: :password, label: "Password",
@@ -51,7 +51,7 @@
             label: "Confirm password", autocomplete: "new-password" %>
 
       <%= form.submit "Create account",
-            class: "w-full min-h-[44px] py-3 px-4 rounded-xl text-base font-bold bg-accent text-on-dark hover:bg-accent-dark transition shadow-lg shadow-primary/10 cursor-pointer" %>
+            class: "w-full min-h-[44px] py-3 px-4 rounded-xl text-base font-bold form-submit transition shadow-lg shadow-primary/10 cursor-pointer" %>
     <% end %>
   </div>
 

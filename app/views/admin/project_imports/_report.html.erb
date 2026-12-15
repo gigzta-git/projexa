@@ -1,0 +1,369 @@
+<% programme_imported = report.programme_filename.present? %>
+<% dated_pct = report.total_trades.positive? ? (report.dated_trades * 100.0 / report.total_trades).round : 0 %>
+<% left_on_money = report.total_trades - report.dated_trades %>
+<% linked_activities = report.activities - report.unlinked_activities %>
+
+<%# --- What the last import did, in one sentence ------------------------- %>
+<% if report.uncorrelated? %>
+  <section class="rounded-2xl border border-danger/40 bg-danger/10 shadow-panel p-4 flex items-start gap-3">
+    <span class="mt-0.5 flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-xl bg-danger/20 text-danger-ink"><%= icon "warning", class: "w-4 h-4" %></span>
+    <div>
+      <h2 class="text-sm font-bold uppercase tracking-wider text-danger-ink">Not correlated</h2>
+      <p class="text-sm text-danger-ink mt-1">
+        The programme and the cash flow were not correlated: none of the <%= pluralize(report.total_trades, "trade") %> matched a programme activity, so every trade keeps its money-derived dates.
+        Give a trade a match pattern below, or link activities to it by hand.
+      </p>
+    </div>
+  </section>
+<% elsif report.awaiting_workbook? %>
+  <section class="rounded-2xl border border-card-border bg-surface shadow-panel p-4 flex items-start gap-3">
+    <span class="mt-0.5 flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-xl bg-surface-2 text-navy"><%= icon "info", class: "w-4 h-4" %></span>
+    <div>
+      <h2 class="text-sm font-bold uppercase tracking-wider text-navy">Awaiting the workbook</h2>
+      <p class="text-sm text-navy-soft mt-1">
+        The programme was imported before any trades existed. Upload the cash flow workbook on the project page
+        and the trades will be dated from these activities automatically.
+      </p>
+    </div>
+  </section>
+<% elsif report.partially_correlated? %>
+  <section class="rounded-2xl border border-amber-border bg-amber-bg shadow-panel p-4 flex items-start gap-3">
+    <span class="mt-0.5 flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-xl bg-amber-text text-on-dark"><%= icon "warning", class: "w-4 h-4" %></span>
+    <div>
+      <h2 class="text-sm font-bold uppercase tracking-wider text-amber-text">Partially correlated</h2>
+      <p class="text-sm text-amber-ink mt-1">
+        <%= report.dated_trades %> of <%= report.total_trades %> trades were dated from the programme.
+        <strong><%= pluralize(left_on_money, "trade") %></strong> kept their money-derived dates — fix them below,
+        then re-import the programme to refresh the dates.
+      </p>
+    </div>
+  </section>
+<% elsif programme_imported %>
+  <section class="rounded-2xl border border-success/40 bg-success/10 shadow-panel p-4 flex items-start gap-3">
+    <span class="mt-0.5 flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-xl bg-success text-on-dark"><%= icon "check", class: "w-4 h-4" %></span>
+    <div>
+      <h2 class="text-sm font-bold uppercase tracking-wider text-success-ink">Correlated</h2>
+      <p class="text-sm text-success-ink mt-1">
+        Every trade was dated from the programme — all <%= pluralize(report.total_trades, "trade") %>.
+      </p>
+    </div>
+  </section>
+<% else %>
+  <section class="rounded-2xl border border-card-border bg-surface shadow-panel p-4 flex items-start gap-3">
+    <span class="mt-0.5 flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-xl bg-surface-2 text-navy"><%= icon "info", class: "w-4 h-4" %></span>
+    <div>
+      <h2 class="text-sm font-bold uppercase tracking-wider text-navy">Workbook imported</h2>
+      <p class="text-sm text-navy-soft mt-1">
+        <%= pluralize(report.trades, "trade") %> and their monthly money came in. Import the programme
+        (PDF or XML) on the project page to date the trades from the schedule.
+      </p>
+    </div>
+  </section>
+<% end %>
+
+<%# --- The two files ------------------------------------------------------- %>
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+  <% if report.workbook_filename.present? %>
+    <section class="rounded-2xl bg-surface border border-card-border shadow-panel overflow-hidden">
+      <div class="px-4 py-2.5 bg-card-head border-b border-card-border flex items-center justify-between gap-2">
+        <h2 class="text-xs font-bold uppercase tracking-wider text-navy">Cash flow workbook</h2>
+        <span class="text-[10px] font-bold uppercase tracking-wider text-navy-soft">xlsx</span>
+      </div>
+      <div class="p-4 space-y-3">
+        <div>
+          <p class="text-sm font-bold text-navy break-words"><%= report.workbook_filename %></p>
+          <p class="text-xs text-navy-soft mt-0.5">
+            Imported <%= report.created_at.strftime("%d %b %y %H:%M") %><% if report.imported_by %> by <%= report.imported_by.username %><% end %>
+          </p>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div class="p-2.5 rounded-xl bg-background border border-border">
+            <p class="text-[10px] font-bold uppercase tracking-wider text-navy-soft">Trades</p>
+            <p class="text-lg font-bold text-navy mt-0.5"><%= report.trades %></p>
+          </div>
+          <div class="p-2.5 rounded-xl bg-background border border-border">
+            <p class="text-[10px] font-bold uppercase tracking-wider text-navy-soft">Total</p>
+            <p class="text-lg font-bold text-navy mt-0.5"><%= cash(report.total_cents, @project) %></p>
+          </div>
+        </div>
+      </div>
+    </section>
+  <% end %>
+
+  <% if programme_imported %>
+    <section class="rounded-2xl bg-surface border border-card-border shadow-panel overflow-hidden">
+      <div class="px-4 py-2.5 bg-card-head border-b border-card-border flex items-center justify-between gap-2">
+        <h2 class="text-xs font-bold uppercase tracking-wider text-navy">Programme</h2>
+        <span class="text-[10px] font-bold uppercase tracking-wider text-navy-soft"><%= report.programme_filename.to_s.downcase.end_with?(".xml") ? "xml" : "pdf" %></span>
+      </div>
+      <div class="p-4 space-y-3">
+        <div>
+          <p class="text-sm font-bold text-navy break-words"><%= report.programme_filename %></p>
+          <p class="text-xs text-navy-soft mt-0.5">
+            Imported <%= report.created_at.strftime("%d %b %y %H:%M") %><% if report.imported_by %> by <%= report.imported_by.username %><% end %>
+          </p>
+        </div>
+        <div class="grid grid-cols-3 gap-2">
+          <div class="p-2.5 rounded-xl bg-background border border-border">
+            <p class="text-[10px] font-bold uppercase tracking-wider text-navy-soft">Activities</p>
+            <p class="text-lg font-bold text-navy mt-0.5"><%= report.activities %></p>
+          </div>
+          <div class="p-2.5 rounded-xl bg-background border border-border">
+            <p class="text-[10px] font-bold uppercase tracking-wider text-navy-soft">Linked</p>
+            <p class="text-lg font-bold text-navy mt-0.5"><%= linked_activities %></p>
+          </div>
+          <div class="p-2.5 rounded-xl bg-background border border-border">
+            <p class="text-[10px] font-bold uppercase tracking-wider text-navy-soft">Not linked</p>
+            <p class="text-lg font-bold text-navy mt-0.5"><%= report.unlinked_activities %></p>
+          </div>
+        </div>
+      </div>
+    </section>
+  <% end %>
+</div>
+
+<%# --- The numbers that matter ------------------------------------------- %>
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+  <div class="p-4 rounded-2xl bg-surface border border-card-border border-t-[3px] border-t-teal shadow-panel">
+    <p class="text-[10px] font-medium uppercase tracking-wider text-navy-soft">Trades dated from the programme</p>
+    <p class="text-xl font-bold text-navy mt-1"><%= programme_imported ? "#{report.dated_trades} / #{report.total_trades}" : "—" %></p>
+    <p class="text-xs text-navy-soft mt-1"><%= programme_imported ? "#{dated_pct}% of the trades" : "no programme imported" %></p>
+  </div>
+  <div class="p-4 rounded-2xl bg-surface border border-card-border border-t-[3px] border-t-teal shadow-panel">
+    <p class="text-[10px] font-medium uppercase tracking-wider text-navy-soft">Trades left on money dates</p>
+    <p class="text-xl font-bold text-navy mt-1"><%= programme_imported ? left_on_money : "—" %></p>
+    <p class="text-xs text-navy-soft mt-1"><%= programme_imported ? "need a match pattern or a hand link" : "import the programme to date them" %></p>
+  </div>
+  <div class="p-4 rounded-2xl bg-surface border border-card-border border-t-[3px] border-t-teal shadow-panel">
+    <p class="text-[10px] font-medium uppercase tracking-wider text-navy-soft">Activities not linked</p>
+    <p class="text-xl font-bold text-navy mt-1"><%= programme_imported ? report.unlinked_activities : "—" %></p>
+    <p class="text-xs text-navy-soft mt-1"><%= programme_imported ? "of #{report.activities} in the programme" : "no programme imported" %></p>
+  </div>
+  <div class="p-4 rounded-2xl bg-surface border border-card-border border-t-[3px] border-t-teal shadow-panel">
+    <p class="text-[10px] font-medium uppercase tracking-wider text-navy-soft"><%= report.workbook_filename.present? ? "Workbook total" : "Project total" %></p>
+    <p class="text-xl font-bold text-navy mt-1"><%= cash(report.total_cents, @project) %></p>
+    <p class="text-xs text-navy-soft mt-1">all trades on the project</p>
+  </div>
+</div>
+
+<%# --- Trades the programme could not find, fixable in place --------------- %>
+<% if @unmatched_rows.any? %>
+  <section class="rounded-2xl bg-surface border border-card-border shadow-panel overflow-hidden">
+    <details class="group">
+      <summary class="px-4 py-3 bg-card-head flex flex-wrap items-center justify-between gap-2 cursor-pointer list-none [&::-webkit-details-marker]:hidden">
+        <span class="flex items-center gap-2">
+          <%= icon "caret-right", class: "w-3.5 h-3.5 flex-shrink-0 text-navy-soft transition-transform group-open:rotate-90" %>
+          <h2 class="text-xs font-bold uppercase tracking-wider text-navy"><%= pluralize(report.unmatched_trades.size, "trade") %> the programme could not find</h2>
+        </span>
+        <span class="text-xs text-navy-soft">
+          <%= Current.user.client? ? "trades the programme could not find" : "edit a trade's match pattern and press Match — no re-import needed" %>
+        </span>
+      </summary>
+      <div class="border-t border-card-border">
+        <div class="overflow-x-auto">
+      <table class="w-full text-sm">
+        <thead class="bg-surface-2/60 text-left">
+          <tr>
+            <th class="px-4 py-2 text-[10px] font-bold uppercase tracking-wider text-foreground">Trade</th>
+            <th class="px-4 py-2 text-[10px] font-bold uppercase tracking-wider text-foreground">Discipline</th>
+            <th class="px-4 py-2 text-[10px] font-bold uppercase tracking-wider text-foreground">Dates in use</th>
+            <th class="px-4 py-2 text-[10px] font-bold uppercase tracking-wider text-foreground text-right">Money</th>
+            <th class="px-4 py-2 text-[10px] font-bold uppercase tracking-wider text-foreground">Match pattern</th>
+            <th class="px-4 py-2"></th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-border">
+          <% @unmatched_rows.each do |row| %>
+            <% trade = row[:trade] %>
+            <% if trade %>
+              <tr class="align-top hover:bg-surface-2/40">
+                <td class="px-4 py-2.5">
+                  <%= link_to trade.name, project_trade_path(@project, trade), class: "font-semibold text-navy hover:text-accent-strong" %>
+                  <p class="text-[10px] font-bold uppercase tracking-wider mt-0.5 <%= trade.programme_dated? ? 'text-accent-strong' : 'text-amber-text' %>">
+                    <%= trade.programme_dated? ? "now dated from the programme" : "not matched — using money dates" %>
+                  </p>
+                </td>
+                <td class="px-4 py-2.5 text-xs text-navy-soft whitespace-nowrap"><%= trade.trade_discipline.name %></td>
+                <td class="px-4 py-2.5 text-xs text-navy-soft whitespace-nowrap">
+                  <% if trade.starts_on && trade.finishes_on %>
+                    <%= trade.starts_on.strftime("%d %b %y") %> → <%= trade.finishes_on.strftime("%d %b %y") %>
+                  <% else %>
+                    <span class="text-amber-text">dates not set</span>
+                  <% end %>
+                </td>
+                <td class="px-4 py-2.5 text-right font-semibold text-navy whitespace-nowrap"><%= cash(trade.total_cents, @project) %></td>
+                <td class="px-4 py-2.5">
+                  <% if Current.user.client? %>
+                    <span class="text-xs text-navy-soft"><%= trade.activity_pattern.presence || "—" %></span>
+                  <% else %>
+                    <%= form_with url: match_trade_project_imports_path(@project), method: :post, class: "flex items-center gap-1.5" do |form| %>
+                      <%= hidden_field_tag :trade_id, trade.id %>
+                      <%= hidden_field_tag :import_id, report.id %>
+                      <%= text_field_tag :activity_pattern, trade.activity_pattern, placeholder: "e.g. substation, sewer",
+                            class: "form-control w-44 px-2.5 py-1.5 text-xs", "aria-label": "Match pattern for #{trade.name}" %>
+                      <%= submit_tag "Match", class: "px-2.5 py-1.5 rounded-lg text-xs font-bold form-submit transition cursor-pointer" %>
+                    <% end %>
+                  <% end %>
+                </td>
+                <td class="px-4 py-2.5 text-right">
+                  <% unless Current.user.client? %>
+                    <%= link_to "Edit trade", edit_project_trade_path(@project, trade),
+                          class: "text-xs font-semibold text-teal-dark hover:underline whitespace-nowrap" %>
+                  <% end %>
+                </td>
+              </tr>
+            <% else %>
+              <tr>
+                <td class="px-4 py-2.5 text-sm text-navy-soft"><%= row[:name] %></td>
+                <td class="px-4 py-2.5 text-xs text-navy-soft" colspan="5">no longer on the project — renamed or removed since the import</td>
+              </tr>
+            <% end %>
+          <% end %>
+        </tbody>
+      </table>
+        </div>
+      <div class="px-4 py-2.5 border-t border-border bg-surface-2/60 flex flex-wrap items-center justify-between gap-2 text-xs">
+        <span class="text-navy-soft">Currently <%= @live_dated %> of <%= @live_trades %> trades dated from the programme</span>
+        <%= link_to "Search the trade structure →", project_trade_disciplines_path(@project),
+              class: "font-semibold text-teal-dark hover:underline" %>
+      </div>
+    </details>
+  </section>
+<% end %>
+
+<%# --- Activities not linked, fixable by hand ------------------------------ %>
+<section id="unlinked" class="rounded-2xl bg-surface border border-card-border shadow-panel overflow-hidden">
+  <details class="group" <%= "open" if @activity_query.present? %>>
+    <summary class="px-4 py-3 bg-card-head flex flex-wrap items-center justify-between gap-2 cursor-pointer list-none [&::-webkit-details-marker]:hidden">
+      <span class="flex items-center gap-2">
+        <%= icon "caret-right", class: "w-3.5 h-3.5 flex-shrink-0 text-navy-soft transition-transform group-open:rotate-90" %>
+        <h2 class="text-xs font-bold uppercase tracking-wider text-navy">Activities not linked to a trade</h2>
+      </span>
+      <span class="text-xs text-navy-soft">
+        <%= pluralize(@unlinked_count, "activity", plural: "activities") %><%= " · pick a trade to link one by hand" unless Current.user.client? %>
+      </span>
+    </summary>
+    <div class="border-t border-card-border">
+  <% if programme_imported || @unlinked_count.positive? %>
+    <div class="p-4 border-b border-border">
+      <%= form_with url: project_imports_path(@project, anchor: "unlinked"), method: :get, class: "flex flex-wrap items-end gap-2" do |form| %>
+        <div class="flex-1 min-w-[14rem]">
+          <%= form.label :activity_query, "Search unlinked activities", class: "form-label" %>
+          <%= form.search_field :activity_query, value: @activity_query, placeholder: "e.g. substation, stormwater",
+                class: "form-control w-full px-3 py-2 text-sm" %>
+        </div>
+        <%= form.submit "Search", class: "px-3.5 py-2 rounded-xl text-sm font-semibold form-submit transition cursor-pointer" %>
+        <% if @activity_query.present? %>
+          <%= link_to "Clear", project_imports_path(@project, anchor: "unlinked"), class: "px-2 py-2 text-xs font-semibold text-navy-soft hover:text-navy" %>
+        <% end %>
+      <% end %>
+    </div>
+  <% end %>
+
+  <% if @unlinked_activities.any? %>
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm">
+        <thead class="bg-surface-2/60 text-left">
+          <tr>
+            <th class="px-4 py-2 text-[10px] font-bold uppercase tracking-wider text-foreground">Activity</th>
+            <th class="px-4 py-2 text-[10px] font-bold uppercase tracking-wider text-foreground">Dates</th>
+            <% unless Current.user.client? %>
+              <th class="px-4 py-2 text-[10px] font-bold uppercase tracking-wider text-foreground">Link to a trade</th>
+            <% end %>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-border">
+          <% @unlinked_activities.each do |activity| %>
+            <tr class="align-top hover:bg-surface-2/40">
+              <td class="px-4 py-2 text-navy"><%= activity.name %></td>
+              <td class="px-4 py-2 text-xs text-navy-soft whitespace-nowrap"><%= activity.span %></td>
+              <% unless Current.user.client? %>
+                <td class="px-4 py-2">
+                  <%= form_with url: link_activity_project_imports_path(@project), method: :post, class: "flex items-center gap-1.5" do |form| %>
+                    <%= hidden_field_tag :activity_id, activity.id %>
+                    <%= select_tag :trade_id,
+                          grouped_options_for_select(@linkable_trades.group_by { |t| t.trade_discipline.name }.map { |d, ts| [ d, ts.map { |t| [ t.name, t.id ] } ] }, params[:trade_id]),
+                          prompt: "Choose a trade", class: "form-control w-56 px-2.5 py-1.5 text-xs",
+                          "aria-label": "Link #{activity.name} to a trade" %>
+                    <%= submit_tag "Link", class: "px-2.5 py-1.5 rounded-lg text-xs font-bold form-submit transition cursor-pointer" %>
+                  <% end %>
+                </td>
+              <% end %>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+      <p class="px-4 py-2 text-[11px] text-navy-soft border-t border-border bg-surface-2/60">
+        <% if @unlinked_count > @unlinked_activities.size %>
+          Showing <%= @unlinked_activities.size %> of <%= @unlinked_count %> — search to narrow the list.
+        <% elsif Current.user.client? %>
+          <%= @unlinked_count.zero? ? "Every programme activity is linked to a trade." : "These programme activities are not linked to a trade yet." %>
+        <% else %>
+          Linking an activity hands the trade's links to you: a later programme import leaves that trade's dates alone.
+        <% end %>
+      </p>
+    <% else %>
+      <p class="px-4 py-3 text-xs text-navy-soft">
+        <% if @activity_query.present? %>
+          No unlinked activity matches “<%= @activity_query %>”.
+        <% elsif programme_imported %>
+          Every programme activity is linked to a trade.
+        <% else %>
+          No programme has been imported yet.
+        <% end %>
+      </p>
+    <% end %>
+    </div>
+  </details>
+</section>
+
+<%# --- Every earlier import ----------------------------------------------- %>
+<section class="rounded-2xl bg-surface border border-card-border shadow-panel overflow-hidden">
+  <details class="group">
+    <summary class="px-4 py-3 bg-card-head flex flex-wrap items-center justify-between gap-2 cursor-pointer list-none [&::-webkit-details-marker]:hidden">
+      <span class="flex items-center gap-2">
+        <%= icon "caret-right", class: "w-3.5 h-3.5 flex-shrink-0 text-navy-soft transition-transform group-open:rotate-90" %>
+        <h2 class="text-xs font-bold uppercase tracking-wider text-navy">Import history</h2>
+      </span>
+      <span class="text-xs text-navy-soft">every import is kept · newest first</span>
+    </summary>
+    <div class="border-t border-card-border overflow-x-auto">
+    <table class="w-full text-sm">
+      <thead class="bg-surface-2/60 text-left">
+        <tr>
+          <th class="px-4 py-2 text-[10px] font-bold uppercase tracking-wider text-foreground">When</th>
+          <th class="px-4 py-2 text-[10px] font-bold uppercase tracking-wider text-foreground">By</th>
+          <th class="px-4 py-2 text-[10px] font-bold uppercase tracking-wider text-foreground">Files</th>
+          <th class="px-4 py-2 text-[10px] font-bold uppercase tracking-wider text-foreground">Result</th>
+          <th class="px-4 py-2"></th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-border">
+        <% @imports.each do |import| %>
+          <% files = [] %>
+          <% files << ((import.workbook_filename.present? && import.workbook.attached?) ? link_to(import.workbook_filename, rails_storage_proxy_path(import.workbook), target: "_blank", class: "font-semibold text-teal-dark hover:underline") : import.workbook_filename) if import.workbook_filename.present? %>
+          <% files << ((import.programme_filename.present? && import.programme.attached?) ? link_to(import.programme_filename, rails_storage_proxy_path(import.programme), target: "_blank", class: "font-semibold text-teal-dark hover:underline") : import.programme_filename) if import.programme_filename.present? %>
+          <tr class="<%= import.id == report.id ? 'bg-surface-2/40' : 'hover:bg-surface-2/40' %>">
+            <td class="px-4 py-2 text-xs text-navy whitespace-nowrap"><%= import.created_at.strftime("%d %b %y %H:%M") %></td>
+            <td class="px-4 py-2 text-xs text-navy-soft"><%= import.imported_by&.username || "—" %></td>
+            <td class="px-4 py-2 text-xs text-navy-soft break-all"><%= files.any? ? safe_join(files, " + ") : "—" %></td>
+            <td class="px-4 py-2">
+              <span class="text-[10px] font-bold uppercase tracking-wider <%= import.uncorrelated? ? 'text-danger-ink' : (import.partially_correlated? || import.awaiting_workbook? ? 'text-amber-text' : 'text-accent-strong') %>">
+                <%= import.correlation_label %><% if import.programme_filename.present? && import.total_trades.positive? %> · <%= import.dated_trades %>/<%= import.total_trades %><% end %>
+              </span>
+            </td>
+            <td class="px-4 py-2 text-right">
+              <% if import.id == report.id %>
+                <span class="text-xs font-semibold text-navy-soft">Viewing</span>
+              <% else %>
+                <%= link_to "View →", project_import_path(@project, import), class: "text-xs font-semibold text-teal-dark hover:underline whitespace-nowrap" %>
+              <% end %>
+            </td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+    </div>
+  </details>
+</section>

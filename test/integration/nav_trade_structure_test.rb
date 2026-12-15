@@ -8,13 +8,13 @@ class NavTradeStructureTest < ActionDispatch::IntegrationTest
   setup do
     @admin = users(:admin_user)
     @project = organizations(:acme).projects.create!(name: "Nav project #{SecureRandom.hex(3)}")
-    @structure_path = admin_project_trade_disciplines_path(@project)
+    @structure_path = project_trade_disciplines_path(@project)
   end
 
   test "the nav item opens the project you are in" do
     sign_in_as @admin
 
-    get admin_project_path(@project)
+    get project_path(@project)
 
     assert_response :success
     # Desktop and small-screen nav rows both carry the item.
@@ -28,12 +28,12 @@ class NavTradeStructureTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_select "a.top-nav-item-active[href=?]", @structure_path, text: "Trade Structure", count: 2
-    assert_select "a.top-nav-item-active[href=?]", admin_projects_path, count: 0
+    assert_select "a.top-nav-item-active[href=?]", projects_path, count: 0
   end
 
   test "it remembers the project you were last working in" do
     sign_in_as @admin
-    get admin_project_path(@project)
+    get project_path(@project)
     assert_equal @project.id, @admin.reload.last_project_id
 
     get admin_dashboard_path
@@ -42,7 +42,8 @@ class NavTradeStructureTest < ActionDispatch::IntegrationTest
     assert_select "a[href=?]", @structure_path, text: "Trade Structure", count: 2
   end
 
-  test "it is hidden when no project is remembered" do
+  test "it is hidden when no project is remembered and there is more than one project" do
+    organizations(:acme).projects.create!(name: "Second nav job")
     sign_in_as @admin
     @admin.update_columns(last_project_id: nil)
 
@@ -52,9 +53,19 @@ class NavTradeStructureTest < ActionDispatch::IntegrationTest
     assert_select "a", text: "Trade Structure", count: 0
   end
 
+  test "it is shown when the person has a single project even before visiting it" do
+    sign_in_as @admin
+    @admin.update_columns(last_project_id: nil)
+
+    get admin_dashboard_path
+
+    assert_response :success
+    assert_select "a[href=?]", @structure_path, text: "Trade Structure", count: 2
+  end
+
   test "a deleted project takes the nav item with it" do
     sign_in_as @admin
-    get admin_project_path(@project)
+    get project_path(@project)
     @project.destroy
 
     get admin_dashboard_path

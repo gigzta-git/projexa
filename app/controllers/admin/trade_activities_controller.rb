@@ -5,9 +5,12 @@ module Admin
   # has been curated by hand, its links are marked manual so a programme re-import
   # leaves that trade alone.
   class TradeActivitiesController < BaseController
+    skip_before_action :require_staff
     before_action :require_organization
+    before_action :require_project_member_or_staff
     before_action :set_project
     before_action :set_trade
+    before_action :require_project_editor
 
     def create
       activity = @project.activities.find(params[:activity_id])
@@ -18,7 +21,7 @@ module Admin
       link.save!
       @trade.apply_programme_dates!
 
-      redirect_to admin_project_trade_path(@project, @trade),
+      redirect_to project_trade_path(@project, @trade),
                   notice: "Linked '#{activity.name}' — the trade's dates now come from its activities."
     end
 
@@ -30,7 +33,7 @@ module Admin
       link.destroy!
       dated = @trade.apply_programme_dates!
 
-      redirect_to admin_project_trade_path(@project, @trade),
+      redirect_to project_trade_path(@project, @trade),
                   notice: dated ? "Unlinked '#{name}' — dates recalculated from the remaining activities." :
                                   "Unlinked '#{name}'. No activities left, so the dates stay as they were."
     end
@@ -44,7 +47,7 @@ module Admin
     end
 
     def set_project
-      @project = current_organization.projects.find(params[:project_id])
+      @project = accessible_projects.find(params[:project_id])
     end
 
     def set_trade

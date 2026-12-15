@@ -1,0 +1,18 @@
+<% signed_plus = ->(cents) { cents.negative? ? "−#{cash(cents.abs, @project)}" : "+#{cash(cents, @project)}" } %>
+<% delta = @result.forecast_total_cents - @result.baseline_total_cents %>
+<div id="summary-tiles" class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+  <div class="p-4 rounded-2xl bg-surface border border-card-border border-t-[3px] border-t-teal shadow-panel">
+    <p class="text-[10px] font-medium uppercase tracking-wider text-navy-soft">Baseline cash</p>
+    <p class="text-xl font-bold text-navy mt-1 tabular-nums"><%= cash(@result.baseline_total_cents, @project) %></p>
+  </div>
+  <div class="p-4 rounded-2xl bg-surface border border-card-border border-t-[3px] border-t-teal shadow-panel">
+    <p class="text-[10px] font-medium uppercase tracking-wider text-navy-soft">Forecast cash</p>
+    <p class="text-xl font-bold text-navy mt-1 tabular-nums"><%= cash(@result.forecast_total_cents, @project) %></p>
+  </div>
+  <div class="p-4 rounded-2xl bg-surface border border-card-border border-t-[3px] border-t-teal shadow-panel">
+    <p class="text-[10px] font-medium uppercase tracking-wider text-navy-soft">Change vs baseline</p>
+    <p class="text-xl font-bold mt-1 tabular-nums <%= delta.negative? ? 'text-danger-ink' : (delta.positive? ? 'text-accent-strong' : 'text-navy') %>">
+      <%= delta.zero? ? "—" : signed_plus.call(delta) %>
+    </p>
+  </div>
+</div>

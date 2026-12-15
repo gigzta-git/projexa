@@ -15,14 +15,14 @@
         <%= user_avatar_tag(user, classes: "w-20 h-20 text-3xl") %>
       </div>
       <div class="space-y-2 text-center sm:text-left w-full">
-        <%= form.label :avatar, "Profile photo", class: "block text-xs font-semibold uppercase tracking-wider text-foreground" %>
-        <p class="text-xs text-muted">Shown next to their name. PNG, JPEG or WEBP.</p>
+        <%= form.label :avatar, "Profile photo", class: "form-label" %>
+        <p class="form-help">Shown next to their name. PNG, JPEG or WEBP.</p>
         <%= form.file_field :avatar, accept: "image/png,image/jpeg,image/webp",
               data: { avatar_preview_target: "input", action: "avatar-preview#change" },
-              class: "block w-full text-xs text-muted file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-accent file:text-on-dark hover:file:bg-accent-dark cursor-pointer" %>
+              class: "form-file form-help block w-full text-xs file:mr-4 file:py-2 file:px-4 file:rounded-xl file:text-xs cursor-pointer" %>
         <% if user.avatar.attached? %>
-          <label class="inline-flex items-center gap-2 mt-1 text-xs text-foreground hover:text-danger cursor-pointer">
-            <%= form.check_box :remove_avatar, {}, "1", "0" %>
+          <label class="inline-flex items-center gap-2 mt-1 text-xs text-form-label hover:text-danger cursor-pointer">
+            <%= form.check_box :remove_avatar, { class: "form-checkbox" }, "1", "0" %>
             <span>Remove current photo</span>
           </label>
         <% end %>
@@ -31,38 +31,71 @@
 
     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
       <div>
-        <%= form.label :username, "Username", class: "block text-xs font-semibold uppercase tracking-wider text-foreground mb-1.5" %>
+        <%= form.label :username, "Username", class: "form-label" %>
         <%= form.text_field :username, required: true, autocomplete: "off",
               data: { "1p-ignore": "true", lpignore: "true", bwignore: "true", "dashlane-ignore": "true", "protonpass-ignore": "true" },
-              class: "w-full px-3.5 py-2.5 rounded-xl text-sm" %>
+              class: "form-control w-full px-3.5 py-2.5 text-sm" %>
       </div>
       <div>
-        <%= form.label :email, "Email", class: "block text-xs font-semibold uppercase tracking-wider text-foreground mb-1.5" %>
-        <%= form.email_field :email, class: "w-full px-3.5 py-2.5 rounded-xl text-sm" %>
-        <p class="text-xs text-muted mt-1">Used for password resets. Optional.</p>
+        <%= form.label :email, "Email", class: "form-label" %>
+        <%= form.email_field :email, class: "form-control w-full px-3.5 py-2.5 text-sm" %>
+        <p class="form-help mt-1">Used for password resets. Optional.</p>
       </div>
     </div>
 
     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
       <div>
-        <%= form.label :role, "Role", class: "block text-xs font-semibold uppercase tracking-wider text-foreground mb-1.5" %>
+        <%= form.label :role, "Role", class: "form-label" %>
         <% if user.super_admin? %>
           <p class="px-3.5 py-2.5 rounded-xl bg-background border border-border text-sm text-muted">Super admin (cannot be changed)</p>
         <% else %>
           <%= form.select :role,
-                options_for_select([ [ "Member", "member" ], [ "Admin", "admin" ] ], user.role),
-                {}, class: "w-full px-3.5 py-2.5 rounded-xl text-sm" %>
+                options_for_select([ [ "Member", "member" ], [ "Admin", "admin" ], [ "Client", "client" ] ], user.role),
+                {}, class: "form-control w-full px-3.5 py-2.5 text-sm" %>
+          <p class="form-help mt-1">A client sees shared projects read-only and can upload and confirm payment certificates.</p>
         <% end %>
       </div>
 
       <% if Current.user.super_admin? && !user.super_admin? %>
         <div>
-          <%= form.label :organization_id, "Organization", class: "block text-xs font-semibold uppercase tracking-wider text-foreground mb-1.5" %>
+          <%= form.label :organization_id, "Organization", class: "form-label" %>
           <%= form.collection_select :organization_id, Organization.order(:name), :id, :name,
-                { selected: user.organization_id }, { class: "w-full px-3.5 py-2.5 rounded-xl text-sm" } %>
+                { selected: user.organization_id }, { class: "form-control w-full px-3.5 py-2.5 text-sm" } %>
         </div>
       <% end %>
     </div>
+
+    <% if Current.user.admin? && current_organization && !user.super_admin? %>
+      <div class="pt-4 border-t border-border">
+        <div class="flex flex-wrap items-baseline justify-between gap-2 mb-2">
+          <span class="text-xs font-semibold uppercase tracking-wider text-foreground">Project access</span>
+          <span class="text-xs text-muted">the projects this member or client can open</span>
+        </div>
+        <% if user.admin? %>
+          <p class="form-help">
+            An admin can open every project in the organization. Change the role to Member or Client to share individual projects.
+          </p>
+        <% elsif @projects.present? %>
+          <%= hidden_field_tag "user[project_ids][]", "" %>
+          <div class="space-y-2">
+            <% @projects.each do |project| %>
+              <label for="user_project_<%= project.id %>" class="form-chip flex items-center gap-3 p-2.5 cursor-pointer">
+                <%= check_box_tag "user[project_ids][]", project.id, @shared_project_ids.include?(project.id),
+                      id: "user_project_#{project.id}", class: "form-checkbox" %>
+                <span class="min-w-0">
+                  <span class="block text-sm font-semibold text-foreground"><%= project.name %></span>
+                  <span class="form-help block">
+                    <%= project.client_name.presence || project.currency %> · <%= pluralize(project.trades.count, "trade") %>
+                  </span>
+                </span>
+              </label>
+            <% end %>
+          </div>
+        <% else %>
+          <p class="form-help">No projects yet — create one and it can be shared with this member or client.</p>
+        <% end %>
+      </div>
+    <% end %>
 
     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
       <%= render "shared/password_field", form: form, attribute: :password,
@@ -75,8 +108,8 @@
 
     <div class="flex flex-wrap items-center gap-3 pt-2">
       <%= form.submit(new_record ? "Create user" : "Save changes",
-            class: "px-4 py-2.5 rounded-xl text-sm font-bold bg-accent text-on-dark hover:bg-accent-dark transition cursor-pointer") %>
-      <%= link_to "Cancel", admin_users_path, class: "px-3 py-2 text-sm font-semibold text-muted hover:text-foreground" %>
+            class: "px-4 py-2.5 rounded-xl text-sm font-bold form-submit transition cursor-pointer") %>
+      <%= link_to "Cancel", admin_users_path, class: "form-cancel px-3 py-2 text-sm font-semibold" %>
     </div>
   <% end %>
 </div>

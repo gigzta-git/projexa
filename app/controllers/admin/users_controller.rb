@@ -8,10 +8,11 @@ module Admin
     include Paginatable
 
     before_action :set_user, only: %i[show edit update destroy toggle_role resend_invitation]
+    before_action :load_project_options, only: %i[show new create edit update]
 
     # Roles an administrator may hand out. `super_admin` is seed-only and capped at
     # one by the model, so it can never be assigned from this screen.
-    ASSIGNABLE_ROLES = %w[admin member].freeze
+    ASSIGNABLE_ROLES = %w[admin member client].freeze
 
     def index
       # avatar_attachment/blob are read by user_avatar_tag for every row.
@@ -37,6 +38,7 @@ module Admin
       @pending_count = base.where.not(invited_at: nil).where(password_digest: nil).count
 
       @pagy, @users = pagy(@users)
+      @project_counts = ProjectMembership.where(user_id: @users.map(&:id)).group(:user_id).count
     end
 
     def show
@@ -54,6 +56,7 @@ module Admin
       @user.role = requested_role
 
       if @user.save
+        sync_project_access(@user)
         audit!(@user, :created)
         redirect_to admin_users_path, notice: "User '#{@user.username}' was successfully created."
       else
@@ -74,6 +77,7 @@ module Admin
       @user.role = requested_role unless @user.super_admin?
 
       if @user.save
+        sync_project_access(@user)
         audit!(@user, :updated)
         redirect_to admin_user_path(@user), notice: "User '#{@user.username}' was successfully updated."
       else
@@ -132,6 +136,26 @@ module Admin
     end
 
     private
+
+    # The project checkboxes on the user form (and the panel on the user page):
+    # only an organization admin assigns projects, and only its own projects exist
+    # to give.
+    def load_project_options
+      return unless Current.user.admin? && current_organization
+
+      @projects = current_organization.projects.order(:name).to_a
+      @shared_project_ids = (@user&.project_memberships&.pluck(:project_id) || []).to_set
+    end
+
+    # Applies the ticked projects from the user form. A form that didn't carry the
+    # field at all (a partial update, a test) leaves existing access alone.
+    def sync_project_access(user)
+      posted = params.dig(:user, :project_ids)
+      return if posted.nil? || Current.user.super_admin? || current_organization.nil?
+
+      ids = current_organization.projects.where(id: Array(posted).reject(&:blank?)).pluck(:id)
+      ProjectMembership.sync_access!(user: user, project_ids: ids)
+    end
 
     def set_user
       @user = scope_to_organization(User.all).find(params[:id])

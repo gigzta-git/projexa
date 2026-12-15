@@ -30,6 +30,8 @@ class Project < ApplicationRecord
   PROVISIONAL_SUM_CODE = "provisional-sum"
 
   belongs_to :organization
+  has_many :project_memberships, dependent: :destroy
+  has_many :members, through: :project_memberships, source: :user
 
   has_many :trade_disciplines, -> { order(:position, :name) }, dependent: :destroy
   has_many :trades, through: :trade_disciplines
@@ -41,10 +43,20 @@ class Project < ApplicationRecord
   # One row per import, so the page can report what the last upload did.
   has_many :imports, -> { latest_first }, class_name: "ProjectImport", dependent: :destroy
   has_many :delays, class_name: "ProjectDelay", dependent: :destroy
+  # Payment schedules / certificates received: the certified actuals for the forecast.
+  has_many :payment_certificates, dependent: :destroy
+  # Approved additions and variations: extra (or deducted) cost added to the forecast.
+  has_many :project_variations, dependent: :destroy
   has_many :activities, -> { order(:position, :id) }, dependent: :destroy
 
   validates :name, presence: true, uniqueness: { scope: :organization_id, case_sensitive: false }
   validates :currency, presence: true
+
+  # The currency this project's money is shown in: its own when it sets one,
+  # otherwise the organization's, otherwise AUD.
+  def money_currency
+    currency.presence || organization&.resolved_currency || Organization::DEFAULT_CURRENCY
+  end
   validates :forecast_stance, inclusion: { in: STANCES.keys }
   validates :contingency_pct, numericality: { greater_than_or_equal_to: 0, less_than_or_equal_to: 100 }
 
@@ -77,8 +89,11 @@ class Project < ApplicationRecord
     trades.minimum(:starts_on)
   end
 
+  # The project's end date (PC date): the latest trade finish, extended further by
+  # any Extend PC Date variation whose finish is later. Hold PC Date variations never
+  # move it.
   def finishes_on
-    trades.maximum(:finishes_on)
+    [ trades.maximum(:finishes_on), project_variations.extending_pc.maximum(:finishes_on) ].compact.max
   end
 
   # Choosing a stance fills its two settings; "custom" keeps whatever is there.
@@ -91,6 +106,52 @@ class Project < ApplicationRecord
   end
 
   def stance_label = forecast_stance.humanize
+
+  # --- Stored summary for the projects list --------------------------------
+  # Building a full forecast for every project on every list view is too much work
+  # at scale. The list reads this small snapshot; it is cleared whenever anything
+  # behind it changes (trade, cost, delay, certificate, holiday, stance, dates) and
+  # recomputed lazily the next time the list asks for it.
+  after_commit :clear_summary!, on: :update
+
+  def summary_data
+    return summary if summary.present? && summary_computed_at.present?
+
+    refresh_summary!
+  end
+
+  # Computes and stores the snapshot: the same CashFlowForecast / ProjectForecast
+  # numbers the project page shows, plus the few facts the list displays.
+  def refresh_summary!
+    result = CashFlowForecast.new(self).call
+    forecast = ProjectForecast.for(self, result: result, side: :forecast)
+    data = {
+      "trades_count" => trades.count,
+      "baseline_total_cents" => result.baseline_total_cents,
+      "forecast_total_cents" => result.forecast_total_cents,
+      "committed_cents" => forecast.committed_cents,
+      "projected_cents" => forecast.projected_cents,
+      "starts_on" => starts_on&.iso8601,
+      "finishes_on" => finishes_on&.iso8601,
+      "stance_label" => stance_label
+    }
+    update_columns(summary: data, summary_computed_at: Time.current)
+    data
+  end
+
+  def clear_summary!
+    return unless persisted? && summary.present?
+
+    update_columns(summary: {}, summary_computed_at: nil)
+  end
+
+  # Used by the child records' callbacks: one UPDATE, and none at all once the
+  # summary is already clear.
+  def self.clear_summary_for!(project_id)
+    return if project_id.blank?
+
+    where(id: project_id).where.not(summary: {}).update_all(summary: {}, summary_computed_at: nil)
+  end
 
   private
 

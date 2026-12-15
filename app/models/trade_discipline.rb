@@ -15,7 +15,15 @@ class TradeDiscipline < ApplicationRecord
   scope :construction, -> { where(section: "construction") }
   scope :ordered, -> { order(:position, :name) }
 
+  after_commit :clear_project_summary
+
   def total_cents
     trades.joins(:trade_costs).sum("trade_costs.amount_cents")
+  end
+
+  private
+
+  def clear_project_summary
+    Project.clear_summary_for!(project_id)
   end
 end

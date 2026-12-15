@@ -31,14 +31,14 @@
           <%= user_avatar_tag(@user, classes: "w-20 h-20 text-3xl rounded-lg") %>
         </div>
         <div class="space-y-2 text-center sm:text-left w-full">
-          <%= form.label :avatar, "Profile photo", class: "block text-xs font-semibold uppercase tracking-wider text-foreground" %>
-          <p class="text-xs text-muted">Shown next to your name. PNG, JPEG, or WEBP.</p>
+          <%= form.label :avatar, "Profile photo", class: "form-label" %>
+          <p class="form-help">Shown next to your name. PNG, JPEG, or WEBP.</p>
           <%= form.file_field :avatar, accept: "image/png,image/jpeg,image/webp",
                 data: { avatar_preview_target: "input", action: "avatar-preview#change" },
-                class: "block w-full text-xs text-muted file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-accent file:text-on-dark hover:file:bg-accent-dark cursor-pointer" %>
+                class: "form-file form-help block w-full text-xs file:mr-4 file:py-2 file:px-4 file:rounded-xl file:text-xs cursor-pointer" %>
           <% if @user.avatar.attached? %>
-            <label class="inline-flex items-center gap-2 mt-1 text-xs text-foreground hover:text-danger cursor-pointer">
-              <%= form.check_box :remove_avatar, {}, "1", "0" %>
+            <label class="inline-flex items-center gap-2 mt-1 text-xs text-form-label hover:text-danger cursor-pointer">
+              <%= form.check_box :remove_avatar, { class: "form-checkbox" }, "1", "0" %>
               <span>Remove current photo</span>
             </label>
           <% end %>
@@ -46,12 +46,12 @@
       </div>
 
       <div>
-        <%= form.label :username, class: "block text-xs font-semibold uppercase tracking-wider text-foreground mb-1.5" %>
-        <%= form.text_field :username, class: "w-full px-4 py-3 rounded-xl text-base transition" %>
+        <%= form.label :username, class: "form-label" %>
+        <%= form.text_field :username, class: "form-control w-full px-4 py-3 text-base transition" %>
       </div>
 
       <div>
-        <%= form.submit "Save changes", class: "w-full min-h-[44px] py-3 px-4 rounded-xl text-base font-bold bg-accent text-on-dark hover:bg-accent-dark transition shadow-lg shadow-primary/10 cursor-pointer text-center" %>
+        <%= form.submit "Save changes", class: "w-full min-h-[44px] py-3 px-4 rounded-xl text-base font-bold form-submit transition shadow-lg shadow-primary/10 cursor-pointer text-center" %>
       </div>
     <% end %>
   </div>
@@ -59,13 +59,43 @@
   <div class="p-5 sm:p-6 rounded-2xl bg-surface border border-border space-y-3">
     <h2 class="text-xs font-bold uppercase tracking-wider text-foreground">Sign-in details</h2>
     <div class="divide-y divide-border text-sm">
-      <div class="py-3 flex items-center justify-between">
-        <div>
-          <p class="font-medium text-foreground">Password</p>
-          <p class="text-xs text-muted">Change your sign-in password</p>
+      <% if @user.member_or_client? && @user.email.present? %>
+        <div class="py-3 flex items-center justify-between gap-4">
+          <div>
+            <p class="font-medium text-foreground">Password</p>
+            <p class="form-help">We'll email you a link to set a new password</p>
+          </div>
+          <%= button_to "Email me a link", link_password_path, method: :post, class: "px-3 py-1.5 rounded-lg text-xs font-semibold bg-surface text-accent-strong border border-border-strong cursor-pointer" %>
         </div>
-        <%= link_to "Change", edit_password_path, class: "px-3 py-1.5 rounded-lg text-xs font-semibold bg-surface text-accent-strong border border-border-strong" %>
-      </div>
+      <% elsif @user.member_or_client? %>
+        <div class="py-3 space-y-3">
+          <div>
+            <p class="font-medium text-foreground">Password</p>
+            <p class="form-help">Add an email address and we'll send you a link to set a new password</p>
+          </div>
+          <%= form_with url: link_password_path, method: :post, class: "rounded-xl bg-background border border-border p-3 space-y-2" do |form| %>
+            <div>
+              <%= form.label :email, "Your email address", class: "form-label" %>
+              <div class="flex flex-wrap items-center gap-2">
+                <%= form.email_field :email, value: params[:email], placeholder: "you@example.com", required: true,
+                      class: "form-control flex-1 min-w-[12rem] px-3 py-2 text-sm" %>
+                <%= form.submit "Send link", class: "px-3 py-2 rounded-lg text-xs font-semibold form-submit transition cursor-pointer" %>
+              </div>
+            </div>
+            <p class="form-help">
+              We save it to your account and email the password link there. No password changes until you open the link.
+            </p>
+          <% end %>
+        </div>
+      <% else %>
+        <div class="py-3 flex items-center justify-between">
+          <div>
+            <p class="font-medium text-foreground">Password</p>
+            <p class="text-xs text-muted">Change your sign-in password</p>
+          </div>
+          <%= link_to "Change", edit_password_path, class: "px-3 py-1.5 rounded-lg text-xs font-semibold bg-surface text-accent-strong border border-border-strong" %>
+        </div>
+      <% end %>
 
       <div class="py-3 flex items-center justify-between">
         <div>

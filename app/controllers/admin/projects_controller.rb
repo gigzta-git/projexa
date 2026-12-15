@@ -4,12 +4,27 @@ module Admin
   # A project's trade structure: the disciplines, the trades beneath them and the
   # money those trades carry. Org-scoped: an admin only ever sees their own.
   class ProjectsController < BaseController
+    include Paginatable
+    include ProjectSummaryGrid
+
+    skip_before_action :require_staff
     before_action :require_organization
-    before_action :set_project, only: %i[ show edit update destroy cash_flow import ]
+    before_action :require_project_member_or_staff
+    before_action :require_admin_for_new_project, only: %i[ new create ]
+    before_action :set_project, only: %i[ show edit update destroy cash_flow import summary ]
+    before_action :require_project_editor, only: %i[ edit update destroy import ]
+    before_action :require_admin_for_project_settings, only: %i[ edit update ]
 
     def index
-      @projects = current_organization.projects.order(:name).to_a
-      @forecasts = @projects.index_with { |project| ProjectForecast.for(project, side: :forecast) }
+      scope = accessible_projects.order(:name)
+      # Someone with just one project does not need a list of one — open it.
+      first_two = scope.limit(2).to_a
+      return redirect_to project_path(first_two.first) if first_two.one?
+
+      @pagy, @projects = pagy(scope, page_key: "projects_page")
+      # The list reads each project's stored summary; only a project whose facts
+      # changed since its summary was built recalculates (once).
+      @summaries = @projects.index_with(&:summary_data)
     end
 
     def show
@@ -21,12 +36,14 @@ module Admin
       @programme_trades = @project.trades.joins(:trade_activities).distinct.count
       @delay = @project.delays.new(kind: "weather", scope: "project", method: "stretch", days_lost: 1,
                                    starts_on: Date.current, finishes_on: Date.current)
-      @last_import = @project.imports.first
+      @variations = @project.project_variations.ordered
+      @variation = @project.project_variations.new(starts_on: Date.current, finishes_on: Date.current,
+                                                   effect: "extend_pc")
     end
 
     def new
-      @project = current_organization.projects.new(currency: "AUD", working_days: [ 1, 2, 3, 4, 5 ],
-                                                  data_date: Date.current)
+      @project = current_organization.projects.new(currency: current_organization.resolved_currency,
+                                                  working_days: [ 1, 2, 3, 4, 5 ], data_date: Date.current)
     end
 
     def create
@@ -34,7 +51,7 @@ module Admin
 
       if @project.save
         audit!(@project, :created)
-        redirect_to admin_project_path(@project), notice: "Project '#{@project.name}' created with its standard trade disciplines."
+        redirect_to project_path(@project), notice: "Project '#{@project.name}' created with its standard trade disciplines."
       else
         render :new, status: :unprocessable_entity
       end
@@ -46,7 +63,7 @@ module Admin
     def update
       if @project.update(project_params)
         audit!(@project, :updated)
-        redirect_to admin_project_path(@project), notice: "Project updated."
+        redirect_to project_path(@project), notice: "Project updated."
       else
         render :edit, status: :unprocessable_entity
       end
@@ -61,34 +78,43 @@ module Admin
       workbook, programme, moved = place_uploads(params[:workbook], params[:programme])
 
       if workbook.blank? && programme.blank?
-        return redirect_to admin_project_path(@project),
+        return redirect_to project_imports_path(@project),
                            alert: "Upload the cash flow workbook (.xlsx), the programme (.pdf or .xml), or both."
       end
       if workbook.present? && !workbook_file?(workbook)
-        return redirect_to admin_project_path(@project), alert: workbook_prompt(workbook)
+        return redirect_to project_imports_path(@project), alert: workbook_prompt(workbook)
       end
       if programme.present? && !programme_file?(programme)
-        return redirect_to admin_project_path(@project), alert: programme_prompt(programme)
+        return redirect_to project_imports_path(@project), alert: programme_prompt(programme)
       end
 
+      # Everything the import writes happens in one transaction with the project row
+      # locked: a bad file rolls the whole import back, and two imports cannot interleave.
+      @project.with_lock { process_import(workbook, programme, moved) }
+    rescue StandardError => e
+      Rails.logger.warn "Import failed for project #{@project.id}: #{e.class}: #{e.message}"
+      redirect_to project_imports_path(@project), alert: "That file could not be read: #{e.message}"
+    end
+
+    def process_import(workbook, programme, moved)
       messages = []
       if workbook.present?
         result = TradeStructureImporter.from_xlsx(workbook.path, project: @project).result
         if result.trades.zero?
-          return redirect_to admin_project_path(@project),
+          return redirect_to project_imports_path(@project),
                              alert: "That workbook had no trades in it — is it the cash flow workbook, with a " \
                                     "'Cash Flow' sheet?"
         end
         messages << "cash flow: #{result.trades} trades across " \
                     "#{@project.trade_disciplines.count} trade disciplines, " \
-                    "total #{Money.new(@project.total_cents, @project.currency).format}"
+                    "total #{Money.new(@project.total_cents, @project.money_currency).format}"
       end
 
       if programme.present?
         result = ProgrammeImport.from_file(programme.path, project: @project.reload)
         if result.activities.zero?
           done = messages.any? ? "The cash flow was imported, but " : ""
-          return redirect_to admin_project_path(@project),
+          return redirect_to project_imports_path(@project),
                              alert: "#{done}the programme had no tasks in it — is it the Microsoft Project " \
                                     "PDF printout or .xml export?"
         end
@@ -112,16 +138,22 @@ module Admin
       messages << "(files placed by their type)" if moved
 
       if report.uncorrelated?
-        return redirect_to admin_project_path(@project),
+        return redirect_to project_imports_path(@project),
                            alert: "Imported, but the programme could not be correlated with the cash flow: " \
                                   "none of the #{report.total_trades} trades matched an activity. " \
                                   "Give a trade a match pattern (Edit trade) or link activities by hand."
       end
 
-      redirect_to admin_project_path(@project), notice: "Imported — #{messages.join(' · ')}."
-    rescue StandardError => e
-      Rails.logger.warn "Import failed for project #{@project.id}: #{e.class}: #{e.message}"
-      redirect_to admin_project_path(@project), alert: "That file could not be read: #{e.message}"
+      redirect_to project_imports_path(@project), notice: "Imported — #{messages.join(' · ')}."
+    end
+    private :process_import
+
+    # The trade × month cash flow grid: trades down the side, months across the
+    # top, each cell the trade's money that month. Opens on the Forecast (delayed
+    # trades, variations, confirmed certificates) with a Baseline switch where the
+    # monthly values can be edited inline.
+    def summary
+      load_summary(params[:side] == "baseline" ? :baseline : :forecast)
     end
 
     # The cash flow as a document: PDF for the client, CSV for a spreadsheet.
@@ -148,10 +180,27 @@ module Admin
       name = @project.name
       audit!(@project, :deleted)
       @project.destroy
-      redirect_to admin_projects_path, notice: "Project '#{name}' deleted."
+      redirect_to projects_path, notice: "Project '#{name}' deleted."
     end
 
     private
+
+    # A member works inside the projects shared with them; creating a brand-new
+    # project stays with an organization admin.
+    def require_admin_for_new_project
+      return if Current.user&.staff?
+
+      redirect_to projects_path, alert: "Only an organization admin can create projects."
+    end
+
+    # Project settings (name, client, currency, working days, forecast stance) are
+    # the organization admin's; members keep working the project's trades, delays,
+    # imports and certificates.
+    def require_admin_for_project_settings
+      return if Current.user&.staff?
+
+      redirect_to project_path(@project), alert: "Only an organization admin can change project settings."
+    end
 
     # Projects belong to an organization; the platform super admin has none.
     def require_organization
@@ -161,16 +210,16 @@ module Admin
     end
 
     def set_project
-      @project = current_organization.projects.find(params[:id])
+      @project = accessible_projects.find(params[:id])
     end
 
     # What the last upload did, kept so the project page can report it.
     def record_import(workbook, programme)
       trades = @project.trades.reload
       dated_ids = TradeActivity.distinct.pluck(:trade_id)
-      unmatched = trades.where.not(id: dated_ids).order(:name).limit(60).pluck(:name)
+      unmatched = trades.where.not(id: dated_ids).order(:name).pluck(:name)
 
-      @project.imports.create!(
+      import = @project.imports.create!(
         imported_by: Current.user,
         workbook_filename: workbook&.original_filename.to_s.presence,
         programme_filename: programme&.original_filename.to_s.presence,
@@ -181,6 +230,23 @@ module Admin
         unlinked_activities: programme.present? ? @project.activities.dated.where.missing(:trade_activities).count : 0,
         unmatched_trades: unmatched,
         total_cents: @project.total_cents
+      )
+      attach_import_files(import, workbook, programme)
+      import
+    end
+
+    # Keep the uploaded files on the import record, so the report can always be
+    # traced back to the workbook and the programme it was read from.
+    def attach_import_files(import, workbook, programme)
+      attach_upload(import, :workbook, workbook) if workbook.present?
+      attach_upload(import, :programme, programme) if programme.present?
+    end
+
+    def attach_upload(import, association, upload)
+      import.public_send(association).attach(
+        io: File.open(upload.path, "rb"),
+        filename: upload.original_filename.to_s,
+        content_type: upload.content_type.presence || "application/octet-stream"
       )
     end
 

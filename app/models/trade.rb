@@ -11,6 +11,9 @@ class Trade < ApplicationRecord
   belongs_to :trade_discipline
   has_one :project, through: :trade_discipline
   has_many :trade_costs, dependent: :destroy
+  # Delays recorded against this trade only (the project's whole-project and
+  # discipline delays live on the project).
+  has_many :project_delays, dependent: :destroy
   # The programme activities this trade's work comes from; their span becomes its dates.
   has_many :trade_activities, dependent: :destroy
   has_many :activities, through: :trade_activities
@@ -22,6 +25,9 @@ class Trade < ApplicationRecord
 
   scope :ordered, -> { order(:position, :name) }
   scope :with_costs, -> { joins(:trade_costs).distinct }
+
+  after_commit :clear_project_summary
+  before_destroy :remember_summary_project
 
   def total_cents
     trade_costs.sum(:amount_cents)
@@ -83,7 +89,55 @@ class Trade < ApplicationRecord
     self
   end
 
+  # Sets the trade's cash for one month (a month-start date) to amount_cents without
+  # touching the other months. A single on-date lump is converted to monthly rows
+  # first (its date's month keeps the lump, unless that is the edited month, which
+  # takes the new amount). Clearing a month to zero removes that month's cost.
+  def adjust_month!(month:, amount_cents:)
+    month = month.beginning_of_month
+    amount_cents = amount_cents.to_i
+
+    transaction do
+      lumps = trade_costs.lump.to_a
+      lumps.each do |lump|
+        if lump.occurs_on.beginning_of_month == month
+          lump.destroy!
+        else
+          lump_month = lump.occurs_on.beginning_of_month
+          period = project.periods_for!([ lump_month ]).first
+          trade_costs.create!(basis: "monthly", project_period: period,
+                              amount_cents: lump.amount_cents, origin: lump.origin)
+          lump.destroy!
+        end
+      end
+      update_columns(spread: "even") if lumps.any? && !spread.in?(%w[even s_curve])
+
+      period = project.periods_for!([ month ]).first
+      existing = trade_costs.monthly.joins(:project_period)
+                             .where(project_periods: { starts_on: month }).first
+      if amount_cents.zero?
+        existing&.destroy!
+      elsif existing
+        existing.update!(amount_cents: amount_cents)
+      else
+        trade_costs.create!(basis: "monthly", project_period: period,
+                            amount_cents: amount_cents, origin: origin)
+      end
+      reload
+    end
+    self
+  end
+
   private
+
+  def clear_project_summary
+    project_id = @summary_project_id || trade_discipline&.project_id
+    Project.clear_summary_for!(project_id)
+  end
+
+  def remember_summary_project
+    @summary_project_id = trade_discipline&.project_id
+  end
 
   # Share of the total each month carries on an S-curve: the cumulative smoothstep
   # S(t) = 3t² − 2t³ sampled at the month boundaries, so the trade starts slowly,

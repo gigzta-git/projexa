@@ -19,7 +19,7 @@ class LastProjectLandingTest < ActionDispatch::IntegrationTest
 
     sign_in_as @admin
 
-    assert_redirected_to admin_project_path(project)
+    assert_redirected_to project_path(project)
   end
 
   test "root takes a signed-in person back to the project they were last working in" do
@@ -29,14 +29,14 @@ class LastProjectLandingTest < ActionDispatch::IntegrationTest
 
     get root_path
 
-    assert_redirected_to admin_project_path(project)
+    assert_redirected_to project_path(project)
   end
 
   test "opening a project page remembers it" do
     project = create_project
     sign_in_as @admin
 
-    get admin_project_path(project)
+    get project_path(project)
 
     assert_response :success
     assert_equal project.id, @admin.reload.last_project_id
@@ -47,21 +47,22 @@ class LastProjectLandingTest < ActionDispatch::IntegrationTest
     discipline = project.trade_disciplines.first
     sign_in_as @admin
 
-    get admin_project_trade_discipline_path(project, discipline)
+    get project_trade_discipline_path(project, discipline)
     assert_response :success
     assert_equal project.id, @admin.reload.last_project_id
 
     @admin.update_columns(last_project_id: nil)
-    get new_admin_project_trade_path(project)
+    get new_project_trade_path(project)
     assert_response :success
     assert_equal project.id, @admin.reload.last_project_id
   end
 
   test "the projects list does not choose a project" do
     project = create_project
+    create_project(name: "Second job")
     sign_in_as @admin
 
-    get admin_projects_path
+    get projects_path
 
     assert_response :success
     assert_nil @admin.reload.last_project_id
@@ -116,7 +117,7 @@ class LastProjectLandingTest < ActionDispatch::IntegrationTest
     project = create_project
     @admin.update_columns(last_project_id: project.id)
     discipline = project.trade_disciplines.first
-    wanted = admin_project_trade_discipline_path(project, discipline)
+    wanted = project_trade_discipline_path(project, discipline)
 
     get wanted
     assert_redirected_to sign_in_path

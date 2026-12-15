@@ -1,0 +1,315 @@
+<div class="space-y-6">
+  <div class="flex flex-wrap items-center justify-between gap-4">
+    <div class="flex items-center gap-3">
+      <%= link_to project_payment_certificates_path(@project), class: "p-2 rounded-xl bg-surface border border-border-strong text-foreground hover:text-accent-strong transition", "aria-label": "Back" do %>
+        <%= icon "arrow-left", class: "w-5 h-5" %>
+      <% end %>
+      <div>
+        <p class="text-xs font-semibold uppercase tracking-wider text-muted">
+          <%= link_to @project.name, project_path(@project), class: "hover:text-accent-strong" %> ·
+          <%= link_to "Payment certificates", project_payment_certificates_path(@project), class: "hover:text-accent-strong" %>
+        </p>
+        <h1 class="text-2xl font-bold text-foreground tracking-tight mt-1">Payment Schedule No. <%= @certificate.number %></h1>
+        <p class="text-sm text-muted mt-1">
+          Issued <%= @certificate.date_issued.strftime("%d %b %Y") %> · reference date <%= @certificate.reference_date.strftime("%d %b %Y") %>
+          · payment due <%= @certificate.payment_due_on.strftime("%d %b %Y") %>
+        </p>
+      </div>
+    </div>
+    <div class="flex flex-wrap items-center gap-2">
+      <% if @earlier %>
+        <%= link_to "Latest certificate →", project_payment_certificate_path(@project, @latest),
+              class: "px-3.5 py-2 rounded-xl text-sm font-semibold bg-surface border border-border-strong hover:border-accent/40 transition" %>
+      <% end %>
+      <% if @certificate.draft? %>
+        <%= button_to "Confirm import", confirm_project_payment_certificate_path(@project, @certificate), method: :post,
+              class: "px-4 py-2 rounded-xl text-sm font-bold bg-accent text-on-dark hover:bg-accent-dark transition cursor-pointer" %>
+        <% if !Current.user.client? || @certificate.imported_by_id == Current.user.id %>
+          <%= button_to "Discard draft", project_payment_certificate_path(@project, @certificate), method: :delete,
+                form: { data: { turbo_confirm: "Discard Payment Schedule No. #{@certificate.number}? Nothing has been applied to the forecast." } },
+                class: "px-3 py-2 rounded-xl text-xs font-semibold text-danger-ink bg-danger/10 border border-danger/30 hover:bg-danger/20 cursor-pointer" %>
+        <% end %>
+      <% elsif !Current.user.client? %>
+        <%= button_to "Remove certificate", project_payment_certificate_path(@project, @certificate), method: :delete,
+              form: { data: { turbo_confirm: "Remove Payment Schedule No. #{@certificate.number}? The forecast will be recalculated." } },
+              class: "px-3 py-2 rounded-xl text-xs font-semibold text-danger-ink bg-danger/10 border border-danger/30 hover:bg-danger/20 cursor-pointer" %>
+      <% end %>
+    </div>
+  </div>
+
+  <% if @certificate.draft? %>
+    <section class="rounded-2xl border border-amber-border bg-amber-bg shadow-panel p-4 flex flex-wrap items-start justify-between gap-4">
+      <div class="min-w-0">
+        <h2 class="text-sm font-bold uppercase tracking-wider text-amber-text">Draft — review before importing</h2>
+        <p class="text-sm text-amber-ink mt-1">
+          Nothing has been applied to the forecast yet. Check the report below — the trades this certificate touches,
+          the amounts and the forecast effect — then press <span class="font-semibold">Confirm import</span> to apply it,
+          or discard it. <%= cash(@certificate.assessed_cents, @project) %> assessed this claim,
+          <%= cash(@certificate.assessed_to_date_cents, @project) %> certified to date.
+        </p>
+      </div>
+    </section>
+  <% end %>
+
+  <% if @earlier %>
+    <div class="rounded-2xl border border-card-border bg-surface shadow-panel px-4 py-3 text-xs text-navy-soft">
+      This is an earlier certificate — the forecast uses the latest,
+      <%= link_to "Payment Schedule No. #{@latest.number}", project_payment_certificate_path(@project, @latest),
+            class: "font-semibold text-teal-dark hover:underline" %>.
+    </div>
+  <% end %>
+
+  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+    <div class="p-4 rounded-2xl bg-surface border border-card-border border-t-[3px] border-t-teal shadow-panel">
+      <p class="text-[10px] font-medium uppercase tracking-wider text-navy-soft">Assessed this claim (excl GST)</p>
+      <p class="text-xl font-bold text-navy mt-1"><%= cash(@certificate.assessed_cents, @project) %></p>
+      <p class="text-xs text-navy-soft mt-1">
+        claimed <%= cash(@certificate.claimed_cents, @project) %> ·
+        difference <span class="font-semibold <%= @certificate.difference_cents.negative? ? 'text-amber-text' : 'text-foreground' %>"><%= @certificate.difference_cents.negative? ? "" : "+" %><%= cash(@certificate.difference_cents, @project) %></span>
+      </p>
+    </div>
+    <div class="p-4 rounded-2xl bg-surface border border-card-border border-t-[3px] border-t-teal shadow-panel">
+      <p class="text-[10px] font-medium uppercase tracking-wider text-navy-soft">Certified to date (actual)</p>
+      <p class="text-xl font-bold text-navy mt-1"><%= cash(@certificate.assessed_to_date_cents, @project) %></p>
+      <p class="text-xs text-navy-soft mt-1">previously certified <%= cash(@certificate.previously_certified_cents, @project) %></p>
+    </div>
+    <div class="p-4 rounded-2xl bg-surface border border-card-border border-t-[3px] border-t-teal shadow-panel">
+      <p class="text-[10px] font-medium uppercase tracking-wider text-navy-soft">Contract total (excl GST)</p>
+      <p class="text-xl font-bold text-navy mt-1"><%= cash(@certificate.contract_total_cents, @project) %></p>
+      <p class="text-xs text-navy-soft mt-1">
+        works <%= cash(@certificate.contract_works_cents, @project) %> + variations <%= cash(@certificate.variations_cents, @project) %>
+      </p>
+    </div>
+    <div class="p-4 rounded-2xl bg-surface border border-card-border border-t-[3px] border-t-teal shadow-panel">
+      <p class="text-[10px] font-medium uppercase tracking-wider text-navy-soft">Payable <%= @certificate.payment_due_on.strftime("%d %b %Y") %></p>
+      <p class="text-xl font-bold text-navy mt-1"><%= cash(@certificate.total_incl_gst_cents, @project) %></p>
+      <p class="text-xs text-navy-soft mt-1">includes GST <%= cash(@certificate.gst_cents, @project) %></p>
+    </div>
+  </div>
+
+  <section class="rounded-2xl bg-surface border border-card-border shadow-panel overflow-hidden">
+    <div class="px-4 py-3 bg-card-head border-b border-card-border flex flex-wrap items-center justify-between gap-2">
+      <h2 class="text-xs font-bold uppercase tracking-wider text-navy">What this does to the forecast</h2>
+      <%= link_to "Open the forecast →", project_path(@project, open: "cash-by-month", anchor: "cash-by-month"),
+            class: "text-xs font-semibold text-teal-dark hover:underline" %>
+    </div>
+    <div class="p-4 text-sm text-navy-soft space-y-2">
+      <p>
+        <% if @certificate.draft? %>Once confirmed, <% end %><span class="font-semibold text-navy"><%= cash(@certificate.assessed_to_date_cents, @project) %></span> certified to date
+        <%= @certificate.draft? ? "will be shown" : "is shown" %> as <span class="font-semibold text-navy">actual cash</span> —
+        <%= cash(@certificate.assessed_cents, @project) %> in <%= @certificate.payment_due_on.strftime("%b %Y") %><% if @certificate.assessed_to_date_cents > @certificate.assessed_cents %>,
+        and <%= cash(@certificate.assessed_to_date_cents - @certificate.assessed_cents, @project) %> certified before it<% end %>.
+      </p>
+      <p>
+        The remaining contract value,
+        <span class="font-semibold text-navy"><%= cash(@certificate.remaining_cents, @project) %></span>,
+        is spread over the months after <%= @certificate.payment_due_on.strftime("%b %Y") %> on the current forecast shape
+        (baseline money with the recorded delays applied).
+        <% variation_total = @project.project_variations.sum(:amount_cents) %>
+        <% if variation_total.zero? %>
+          The forecast total <%= @certificate.draft? ? "will become" : "becomes" %>
+          <span class="font-semibold text-navy"><%= cash(@certificate.contract_total_cents, @project) %></span>, tying to this certificate.
+        <% else %>
+          Approved additions and variations change that by
+          <span class="font-semibold text-navy"><%= variation_total.negative? ? "−" : "+" %><%= cash(variation_total.abs, @project) %></span>,
+          so the forecast total <%= @certificate.draft? ? "will become" : "becomes" %>
+          <span class="font-semibold text-navy"><%= cash(@certificate.contract_total_cents + variation_total, @project) %></span>
+          (this certificate plus the variations).
+        <% end %>
+      </p>
+    </div>
+  </section>
+
+  <% report = @certificate.report_data %>
+  <section class="rounded-2xl bg-surface border border-card-border shadow-panel overflow-hidden">
+    <div class="px-4 py-3 bg-card-head border-b border-card-border flex flex-wrap items-center justify-between gap-2">
+      <h2 class="text-xs font-bold uppercase tracking-wider text-navy">Certificate report — trades touched</h2>
+      <span class="text-xs text-navy-soft">
+        <%= pluralize(report["trades_touched_count"].to_i, "trade") %> moved
+        · <%= report["trades_unchanged_count"].to_i %> unchanged
+        · <%= pluralize(report["unmapped_count"].to_i, "certificate-only line") %>
+      </span>
+    </div>
+    <div class="p-4 space-y-4">
+      <% touched = report["trades"] || [] %>
+      <% if touched.any? %>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm">
+            <thead class="bg-surface-2/60 text-left">
+              <tr>
+                <th class="px-4 py-2 text-[10px] font-bold uppercase tracking-wider text-foreground">Trade</th>
+                <th class="px-4 py-2 text-[10px] font-bold uppercase tracking-wider text-foreground">Discipline</th>
+                <th class="px-4 py-2 text-[10px] font-bold uppercase tracking-wider text-foreground">Code</th>
+                <th class="px-4 py-2 text-[10px] font-bold uppercase tracking-wider text-foreground text-right">This claim assessed</th>
+                <th class="px-4 py-2 text-[10px] font-bold uppercase tracking-wider text-foreground text-right">Assessed to date</th>
+                <th class="px-4 py-2 text-[10px] font-bold uppercase tracking-wider text-foreground text-right">Difference</th>
+                <th class="px-4 py-2 text-[10px] font-bold uppercase tracking-wider text-foreground">Comment</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-border">
+              <% touched.each do |row| %>
+                <tr>
+                  <td class="px-4 py-2 font-semibold text-navy whitespace-nowrap">
+                    <%= link_to row["trade_name"], project_trade_path(@project, row["trade_id"]), class: "hover:text-accent-strong" %>
+                  </td>
+                  <td class="px-4 py-2 text-xs text-navy-soft whitespace-nowrap"><%= row["discipline"] %></td>
+                  <td class="px-4 py-2 text-xs text-navy-soft whitespace-nowrap"><%= row["code"].presence || "—" %></td>
+                  <td class="px-4 py-2 text-right whitespace-nowrap <%= row["this_month_assessed_cents"].to_i.positive? ? 'font-semibold text-accent-strong' : 'text-navy-soft' %>">
+                    <%= row["this_month_assessed_cents"].to_i.zero? ? "—" : cash(row["this_month_assessed_cents"], @project) %>
+                  </td>
+                  <td class="px-4 py-2 text-right text-navy whitespace-nowrap"><%= cash(row["assessed_to_date_cents"], @project) %></td>
+                  <td class="px-4 py-2 text-right whitespace-nowrap <%= row["difference_cents"].to_i.negative? ? 'font-semibold text-amber-text' : 'text-navy-soft' %>">
+                    <%= row["difference_cents"].to_i.zero? ? "—" : cash(row["difference_cents"], @project) %>
+                  </td>
+                  <td class="px-4 py-2 text-xs text-navy-soft"><%= row["comment"] %></td>
+                </tr>
+              <% end %>
+            </tbody>
+          </table>
+        </div>
+      <% else %>
+        <p class="text-xs text-navy-soft">This certificate did not move any trade matched on the project.</p>
+      <% end %>
+
+      <% unmapped = report["unmapped_lines"] || [] %>
+      <% if unmapped.any? %>
+        <div>
+          <h3 class="text-[10px] font-bold uppercase tracking-wider text-navy-soft mb-1.5">Certificate-only lines — no trade to map</h3>
+          <div class="overflow-x-auto rounded-xl border border-border">
+            <table class="w-full text-sm">
+              <thead class="bg-surface-2/60 text-left">
+                <tr>
+                  <th class="px-4 py-2 text-[10px] font-bold uppercase tracking-wider text-foreground">Code</th>
+                  <th class="px-4 py-2 text-[10px] font-bold uppercase tracking-wider text-foreground">Line</th>
+                  <th class="px-4 py-2 text-[10px] font-bold uppercase tracking-wider text-foreground text-right">This claim assessed</th>
+                  <th class="px-4 py-2 text-[10px] font-bold uppercase tracking-wider text-foreground text-right">Assessed to date</th>
+                  <th class="px-4 py-2 text-[10px] font-bold uppercase tracking-wider text-foreground text-right">Difference</th>
+                  <th class="px-4 py-2 text-[10px] font-bold uppercase tracking-wider text-foreground">Comment</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-border">
+                <% unmapped.each do |row| %>
+                  <tr class="<%= row["this_month_assessed_cents"].to_i.nonzero? || row["difference_cents"].to_i.nonzero? ? 'bg-surface-2/20' : '' %>">
+                    <td class="px-4 py-2 text-xs text-navy-soft whitespace-nowrap"><%= row["code"].presence || "—" %></td>
+                    <td class="px-4 py-2 text-navy"><%= row["description"] %></td>
+                    <td class="px-4 py-2 text-right whitespace-nowrap <%= row["this_month_assessed_cents"].to_i.positive? ? 'font-semibold text-accent-strong' : 'text-navy-soft' %>">
+                      <%= row["this_month_assessed_cents"].to_i.zero? ? "—" : cash(row["this_month_assessed_cents"], @project) %>
+                    </td>
+                    <td class="px-4 py-2 text-right text-navy-soft whitespace-nowrap"><%= cash(row["assessed_to_date_cents"], @project) %></td>
+                    <td class="px-4 py-2 text-right whitespace-nowrap <%= row["difference_cents"].to_i.negative? ? 'font-semibold text-amber-text' : 'text-navy-soft' %>">
+                      <%= row["difference_cents"].to_i.zero? ? "—" : cash(row["difference_cents"], @project) %>
+                    </td>
+                    <td class="px-4 py-2 text-xs text-navy-soft"><%= row["comment"] %></td>
+                  </tr>
+                <% end %>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      <% end %>
+
+      <p class="text-[11px] text-navy-soft">
+        <% generated_at = report["generated_at"] && Time.zone.parse(report["generated_at"].to_s) %>
+        <% if generated_at %>Generated <%= generated_at.strftime("%d %b %Y %H:%M") %> when the certificate was imported. <% end %>
+        Forecast effect: <%= cash(report["totals"]["assessed_to_date_cents"], @project) %> certified to date (actual) +
+        <%= cash(report["totals"]["remaining_cents"], @project) %> remaining contract value spread over the months after <%= @certificate.payment_due_on.strftime("%b %Y") %>.
+      </p>
+    </div>
+  </section>
+
+  <section class="rounded-2xl bg-surface border border-card-border shadow-panel overflow-hidden">
+    <div class="px-4 py-3 bg-card-head border-b border-card-border flex flex-wrap items-center justify-between gap-2">
+      <h2 class="text-xs font-bold uppercase tracking-wider text-navy">Schedule of values</h2>
+      <span class="text-xs text-navy-soft"><%= pluralize(@lines.size, "line") %> · mapped to trades by name</span>
+    </div>
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm">
+        <thead class="bg-surface-2/60 text-left">
+          <tr>
+            <th class="px-4 py-2 text-[10px] font-bold uppercase tracking-wider text-foreground">Code</th>
+            <th class="px-4 py-2 text-[10px] font-bold uppercase tracking-wider text-foreground">Line</th>
+            <th class="px-4 py-2 text-[10px] font-bold uppercase tracking-wider text-foreground">Trade</th>
+            <th class="px-4 py-2 text-[10px] font-bold uppercase tracking-wider text-foreground text-right">Contract value</th>
+            <th class="px-4 py-2 text-[10px] font-bold uppercase tracking-wider text-foreground text-right">Assessed to date</th>
+            <th class="px-4 py-2 text-[10px] font-bold uppercase tracking-wider text-foreground text-right">Previously certified</th>
+            <th class="px-4 py-2 text-[10px] font-bold uppercase tracking-wider text-foreground text-right">This month assessed</th>
+            <th class="px-4 py-2 text-[10px] font-bold uppercase tracking-wider text-foreground text-right">Difference</th>
+            <th class="px-4 py-2 text-[10px] font-bold uppercase tracking-wider text-foreground">Comment</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-border">
+          <% @lines.each do |line| %>
+            <tr class="<%= line.assessed_to_date_cents.positive? ? 'bg-surface-2/20' : '' %>">
+              <td class="px-4 py-2 text-xs text-navy-soft whitespace-nowrap"><%= line.code.presence || "—" %></td>
+              <td class="px-4 py-2 text-navy">
+                <%= line.description %>
+                <% if line.percent_claimed.present? %>
+                  <span class="ml-1 text-[10px] uppercase tracking-wider text-navy-soft"><%= number_to_percentage(line.percent_claimed, precision: 2) %></span>
+                <% end %>
+              </td>
+              <td class="px-4 py-2 text-xs whitespace-nowrap">
+                <% if line.trade %>
+                  <%= link_to line.trade.name, project_trade_path(@project, line.trade), class: "font-semibold text-teal-dark hover:underline" %>
+                <% else %>
+                  <span class="text-[10px] font-bold uppercase tracking-wider text-navy-soft">not matched</span>
+                <% end %>
+              </td>
+              <td class="px-4 py-2 text-right text-navy whitespace-nowrap"><%= cash(line.contract_value_cents, @project) %></td>
+              <td class="px-4 py-2 text-right text-navy whitespace-nowrap"><%= cash(line.assessed_to_date_cents, @project) %></td>
+              <td class="px-4 py-2 text-right text-navy-soft whitespace-nowrap"><%= cash(line.previously_certified_cents, @project) %></td>
+              <td class="px-4 py-2 text-right font-semibold <%= line.this_month_assessed_cents.positive? ? 'text-accent-strong' : 'text-navy-soft' %> whitespace-nowrap">
+                <%= line.this_month_assessed_cents.positive? ? cash(line.this_month_assessed_cents, @project) : "—" %>
+              </td>
+              <td class="px-4 py-2 text-right whitespace-nowrap <%= line.difference_cents.negative? ? 'text-amber-text font-semibold' : 'text-navy-soft' %>">
+                <%= line.difference_cents.zero? ? "—" : cash(line.difference_cents, @project) %>
+              </td>
+              <td class="px-4 py-2 text-xs text-navy-soft"><%= line.comment %></td>
+            </tr>
+          <% end %>
+        </tbody>
+        <tfoot class="bg-surface-2/60 border-t border-card-border">
+          <tr class="font-semibold text-navy">
+            <td class="px-4 py-2" colspan="3">Total</td>
+            <td class="px-4 py-2 text-right whitespace-nowrap"><%= cash(@lines.sum(&:contract_value_cents), @project) %></td>
+            <td class="px-4 py-2 text-right whitespace-nowrap"><%= cash(@lines.sum(&:assessed_to_date_cents), @project) %></td>
+            <td class="px-4 py-2 text-right whitespace-nowrap"><%= cash(@lines.sum(&:previously_certified_cents), @project) %></td>
+            <td class="px-4 py-2 text-right whitespace-nowrap"><%= cash(@lines.sum(&:this_month_assessed_cents), @project) %></td>
+            <td class="px-4 py-2 text-right whitespace-nowrap"><%= cash(@lines.sum(&:difference_cents), @project) %></td>
+            <td class="px-4 py-2"></td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+  </section>
+
+  <% if @certificate.reasons.present? %>
+    <section class="rounded-2xl bg-amber-bg border border-amber-border shadow-panel overflow-hidden">
+      <div class="px-4 py-3 border-b border-amber-border flex flex-wrap items-center justify-between gap-2">
+        <h2 class="text-xs font-bold uppercase tracking-wider text-amber-text">Reasons for the assessed difference</h2>
+        <span class="text-xs text-amber-ink">assessed minus claimed</span>
+      </div>
+      <ul class="divide-y divide-amber-border/60 text-sm">
+        <% @certificate.reasons.each do |reason| %>
+          <li class="px-4 py-2.5 flex flex-wrap items-start justify-between gap-3">
+            <div class="min-w-0">
+              <p class="font-semibold text-amber-ink"><%= reason["description"] %></p>
+              <p class="text-xs text-amber-ink mt-0.5"><%= reason["reason"] %></p>
+            </div>
+            <span class="font-semibold text-amber-text whitespace-nowrap"><%= cash(reason["amount_cents"].to_i, @project) %></span>
+          </li>
+        <% end %>
+      </ul>
+    </section>
+  <% end %>
+
+  <p class="form-help">
+    Imported<% if @certificate.imported_by %> by <span class="font-semibold text-foreground"><%= @certificate.imported_by.username %></span><% end %>
+    on <%= @certificate.created_at.strftime("%d %b %Y %H:%M") %><% if @certificate.source_filename.present? %>
+    from <span class="font-semibold text-foreground"><%= @certificate.source_filename %></span><% end %>.
+    <% if @certificate.document.attached? %>
+      <%= link_to "View the original PDF", rails_storage_proxy_path(@certificate.document), target: "_blank",
+            class: "font-semibold text-teal-dark hover:underline" %> ·
+    <% end %>
+    Import and removal are recorded in the audit trail.
+  </p>
+</div>

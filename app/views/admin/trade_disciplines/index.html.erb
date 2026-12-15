@@ -1,107 +1,118 @@
-<div class="space-y-6">
+<div class="space-y-6" data-controller="expand-all">
   <div class="flex flex-wrap items-end justify-between gap-4">
     <div class="flex items-center gap-3">
-      <%= link_to admin_project_path(@project), class: "p-2 rounded-xl bg-surface border border-border-strong text-foreground hover:text-accent-strong transition", "aria-label": "Back" do %>
+      <%= link_to project_path(@project), class: "p-2 rounded-xl bg-surface border-[1.5px] border-line-strong text-ink hover:text-teal-link transition", "aria-label": "Back" do %>
         <%= icon "arrow-left", class: "w-5 h-5" %>
       <% end %>
       <div>
-        <p class="text-xs font-semibold uppercase tracking-wider text-muted">
-          <%= link_to @project.name, admin_project_path(@project), class: "hover:text-accent-strong" %> · trade structure
+        <p class="text-xs font-semibold uppercase tracking-wider text-ink-secondary">
+          <%= link_to @project.name, project_path(@project), class: "hover:text-teal-link" %> · trade structure
         </p>
         <h1 class="text-2xl font-bold text-foreground tracking-tight mt-1">Trade structure</h1>
-        <p class="text-sm text-muted mt-1">
+        <p class="text-sm text-ink-secondary mt-1">
           <%= pluralize(params[:query].present? ? @pagy.count : @discipline_count, "discipline") %> ·
           <%= cash(@total_cents, @project) %> baseline
         </p>
       </div>
     </div>
-    <%= form_with url: admin_project_trade_disciplines_path(@project), method: :get, class: "flex items-end gap-2" do |form| %>
+    <%= form_with url: project_trade_disciplines_path(@project), method: :get, class: "flex items-end gap-2" do |form| %>
       <div>
-        <%= form.label :query, "Search", class: "block text-[10px] font-bold uppercase tracking-wider text-muted mb-1" %>
+        <%= form.label :query, "Search", class: "form-label" %>
         <%= form.search_field :query, value: params[:query], placeholder: "Discipline or trade name",
-              class: "w-64 px-3.5 py-2 rounded-xl text-sm" %>
+              class: "form-control w-64 px-3.5 py-2 text-sm" %>
       </div>
-      <%= form.submit "Search", class: "px-3.5 py-2 rounded-xl text-sm font-semibold bg-accent text-on-dark hover:bg-accent-dark transition cursor-pointer" %>
+      <%= form.submit "Search", class: "px-3.5 py-2 rounded-xl text-sm font-semibold form-submit transition cursor-pointer" %>
       <% if params[:query].present? %>
-        <%= link_to "Clear", admin_project_trade_disciplines_path(@project), class: "px-2 py-2 text-xs font-semibold text-muted hover:text-foreground" %>
+        <%= link_to "Clear", project_trade_disciplines_path(@project), class: "form-cancel px-2 py-2 text-xs font-semibold" %>
       <% end %>
     <% end %>
   </div>
 
-  <div class="rounded-2xl bg-surface border border-border shadow-sm overflow-hidden">
-    <div class="px-4 py-3 border-b border-border flex flex-wrap items-center justify-between gap-2">
-      <h2 class="text-xs font-bold uppercase tracking-wider text-foreground">Trade disciplines</h2>
-      <span class="text-xs text-muted">
-        <%= params[:query].present? ? "matching disciplines open — close one to hide it" : "open a discipline to see its trades" %>
-      </span>
+  <div class="rounded-2xl bg-surface border-[1.5px] border-line-strong shadow-sm overflow-hidden">
+    <div class="px-4 py-3 bg-surface-header border-b-[1.5px] border-line-mid flex flex-wrap items-center justify-between gap-2">
+      <h2 class="text-xs font-medium uppercase tracking-wider text-ink">Trade disciplines</h2>
+      <div class="flex flex-wrap items-center gap-3">
+        <span class="text-xs text-ink-secondary">
+          <%= params[:query].present? ? "matching disciplines open — close one to hide it" : "open a discipline to see its trades" %>
+        </span>
+        <button type="button" data-expand-all-target="button" data-action="click->expand-all#toggle"
+                aria-expanded="false"
+                class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-surface border-[1.5px] border-line-strong text-ink hover:border-teal-accent hover:text-teal-link transition cursor-pointer">
+          Expand all
+        </button>
+      </div>
     </div>
     <% if @disciplines.any? %>
       <% @disciplines.each do |discipline| %>
         <% trades = @trades_by_discipline[discipline.id] || [] %>
-        <details class="group border-b border-border last:border-b-0" <%= "open" if params[:query].present? %>>
-          <summary class="px-4 py-2.5 bg-surface-2/60 flex flex-wrap items-center justify-between gap-3 cursor-pointer list-none [&::-webkit-details-marker]:hidden">
+        <details class="group border-b border-line-mid last:border-b-0" <%= "open" if params[:query].present? %>>
+          <summary class="px-4 py-2.5 bg-surface-group hover:bg-[#dbe2ee] group-open:bg-surface-group-open group-open:hover:bg-[#cbe5dd] group-open:border-l-4 group-open:border-l-teal-accent group-open:pl-3 group-open:border-b group-open:border-b-line-mid focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-accent/40 flex flex-wrap items-center justify-between gap-3 cursor-pointer list-none [&::-webkit-details-marker]:hidden">
             <span class="flex items-center gap-2 min-w-0">
-              <%= icon "caret-right", class: "w-3.5 h-3.5 flex-shrink-0 text-muted transition-transform group-open:rotate-90" %>
-              <span class="text-sm font-bold text-foreground"><%= discipline.name %></span>
-              <span class="text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-surface-2 text-muted border border-border group-open:bg-surface group-open:border-border"><%= discipline.section %></span>
+              <%= icon "caret-right", class: "w-3.5 h-3.5 flex-shrink-0 text-ink-secondary group-open:text-teal-link transition-transform group-open:rotate-90" %>
+              <span class="text-sm font-medium text-ink"><%= discipline.name %></span>
+              <span class="text-[10px] font-medium uppercase tracking-wider px-1.5 py-0.5 rounded bg-white text-ink border-[1.5px] border-line-strong"><%= discipline.section %></span>
             </span>
             <span class="flex items-center gap-3 text-xs">
-              <span class="text-muted"><%= pluralize(trades.size, "trade") %></span>
-              <span class="font-semibold text-foreground"><%= cash(@discipline_totals[discipline.id] || 0, @project) %></span>
-              <%= link_to "Add trade", new_admin_project_trade_path(@project, discipline_id: discipline.id),
-                    class: "font-semibold text-accent-strong hover:underline" %>
+              <span class="text-ink-secondary"><%= pluralize(trades.size, "trade") %></span>
+              <span class="font-medium text-ink"><%= cash(@discipline_totals[discipline.id] || 0, @project) %></span>
+              <% unless Current.user.client? %>
+                <%= link_to "Add trade", new_project_trade_path(@project, discipline_id: discipline.id),
+                      class: "font-medium text-teal-link hover:underline" %>
+              <% end %>
             </span>
           </summary>
 
           <% if params[:query].present? %>
             <% matched = trades.select { |trade| trade.name.downcase.include?(params[:query].downcase.strip) } %>
             <% if matched.any? %>
-              <p class="px-4 pt-2 text-xs text-muted">matches: <%= matched.map(&:name).join(", ") %></p>
+              <p class="px-4 pt-2 text-xs text-ink-secondary">matches: <%= matched.map(&:name).join(", ") %></p>
             <% end %>
           <% end %>
 
           <% if trades.any? %>
             <table class="w-full text-sm">
-              <tbody class="divide-y divide-border">
+              <tbody class="divide-y divide-line-soft">
                 <% trades.each do |trade| %>
-                  <tr class="hover:bg-surface-2/60">
+                  <tr class="bg-white hover:bg-surface-2/60">
                     <td class="px-4 py-2">
-                      <%= link_to trade.name, admin_project_trade_path(@project, trade),
-                            class: "font-medium text-foreground hover:text-accent-strong" %><% if trade.origin == "imported" %><span class="ml-2 text-[10px] uppercase tracking-wider text-faint">imported</span><% end %>
+                      <%= link_to trade.name, project_trade_path(@project, trade),
+                            class: "font-medium text-ink hover:text-teal-link" %><% if trade.origin == "imported" %><span class="ml-2 text-[10px] uppercase tracking-wider text-ink-secondary bg-[#eef1f6] border border-line-mid rounded">imported</span><% end %>
                     </td>
-                    <td class="px-4 py-2 text-xs text-muted whitespace-nowrap">
+                    <td class="px-4 py-2 text-xs text-ink-secondary whitespace-nowrap">
                       <% if trade.starts_on && trade.finishes_on %>
                         <%= trade.starts_on.strftime("%d %b %y") %> → <%= trade.finishes_on.strftime("%d %b %y") %> · <%= trade.working_days %> wd
-                        <span class="ml-1 text-[10px] uppercase tracking-wider <%= @dated_trade_ids.include?(trade.id) ? 'text-accent-strong' : 'text-faint' %>">
+                        <span class="ml-1 text-[10px] uppercase tracking-wider <%= @dated_trade_ids.include?(trade.id) ? 'text-teal-link font-medium' : 'text-ink-secondary' %>">
                           <%= @dated_trade_ids.include?(trade.id) ? "programme" : "from money" %>
                         </span>
                       <% else %>
                         <span class="text-warning-ink">dates not set</span>
                       <% end %>
                     </td>
-                    <td class="px-4 py-2 text-right font-semibold text-foreground whitespace-nowrap"><%= cash(@trade_totals[trade.id] || 0, @project) %></td>
+                    <td class="px-4 py-2 text-right font-medium text-ink whitespace-nowrap"><%= cash(@trade_totals[trade.id] || 0, @project) %></td>
                     <td class="px-4 py-2 text-right">
-                      <%= link_to "Edit", edit_admin_project_trade_path(@project, trade), class: "text-xs font-semibold text-muted hover:text-foreground" %>
+                      <% unless Current.user.client? %>
+                        <%= link_to "Edit", edit_project_trade_path(@project, trade), class: "text-xs font-medium text-ink hover:text-teal-link" %>
+                      <% end %>
                     </td>
                   </tr>
                 <% end %>
               </tbody>
             </table>
           <% else %>
-            <p class="px-4 py-3 text-xs text-muted">No trades in this discipline yet.</p>
+            <p class="px-4 py-3 text-xs text-ink-secondary">No trades in this discipline yet.</p>
           <% end %>
 
-          <div class="px-4 py-2 border-t border-border flex flex-wrap items-center justify-between gap-2 text-xs">
-            <span class="text-muted">
+          <div class="px-4 py-2 bg-surface-footer border-t border-line-mid flex flex-wrap items-center justify-between gap-2 text-xs">
+            <span class="text-ink-secondary">
               <%= trades.count { |trade| @dated_trade_ids.include?(trade.id) } %> of <%= trades.size %> dated from the programme
             </span>
-            <%= link_to "Open discipline page", admin_project_trade_discipline_path(@project, discipline),
-                  class: "font-semibold text-accent-strong hover:underline" %>
+            <%= link_to "Open discipline page", project_trade_discipline_path(@project, discipline),
+                  class: "font-medium text-teal-link hover:underline" %>
           </div>
         </details>
       <% end %>
     <% else %>
-      <p class="p-6 text-sm text-muted">
+      <p class="p-6 text-sm text-ink-secondary">
         <% if params[:query].present? %>
           No trade discipline or trade matches “<%= params[:query] %>”.
         <% else %>

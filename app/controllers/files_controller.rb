@@ -40,9 +40,13 @@ class FilesController < ApplicationController
 
   def permitted?(record, organization)
     return true if Current.user.super_admin?
-    return false if Current.user.organization_id.nil?
+    return false if Current.user.organization_id.nil? || organization.id != Current.user.organization_id
 
-    organization.id == Current.user.organization_id
+    # A file that hangs off a project is only for the people who may open that
+    # project (an admin of the organisation, or a member it was shared with).
+    return Current.user.accessible_project?(record.project) if record.respond_to?(:project)
+
+    true
   end
 
   # The organization a blob belongs to, whichever kind of record it hangs off.
@@ -50,6 +54,7 @@ class FilesController < ApplicationController
     case record
     when Organization then record
     when User then record.organization
+    when PaymentCertificate, ProjectImport then record.project&.organization
     end
   end
 
@@ -68,6 +73,7 @@ class FilesController < ApplicationController
   def audit_subject_for(record)
     case record
     when User then record.organization || record
+    when PaymentCertificate, ProjectImport then record.project&.organization || record
     else record
     end
   end

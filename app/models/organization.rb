@@ -21,9 +21,28 @@ class Organization < ApplicationRecord
   # Time.use_zone accepts), e.g. "Brisbane" -> Australia/Brisbane.
   DEFAULT_TIME_ZONE = "Brisbane"
 
+  # The currencies an admin can choose for the organization. AUD is the default;
+  # every amount in the app formats in the chosen currency.
+  DEFAULT_CURRENCY = "AUD"
+  CURRENCIES = %w[AUD NZD USD GBP EUR CAD SGD JPY AED INR].freeze
+
   # Sign-up creates the organization, so two accounts can't share a name.
   validates :name, presence: true, uniqueness: { case_sensitive: false }
+  validates :currency, inclusion: { in: CURRENCIES }
   validate :time_zone_is_known
+
+  # Select options reading "Australian Dollar — AUD ($)".
+  def self.currency_options
+    CURRENCIES.map do |code|
+      currency = Money::Currency.new(code)
+      [ "#{currency.name} — #{code} (#{currency.symbol})", code ]
+    end
+  end
+
+  # A stored code Money no longer knows (or a blank one) falls back to AUD.
+  def resolved_currency
+    CURRENCIES.include?(currency) ? currency : DEFAULT_CURRENCY
+  end
 
   def time_zone_is_known
     return if time_zone.blank?

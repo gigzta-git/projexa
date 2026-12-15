@@ -82,17 +82,22 @@
     --color-border-strong: #C3CBD9;
     /* emphasised edge: inputs, active nav, secondary buttons */
 
-    /* --- Editable fields -------------------------------------------------
-       White fill on white cards, so the border carries the distinction: strong
-       enough to read as a field, never washed out against the page. */
-    --color-input-bg: #FFFFFF;
-    --color-input-border: #C3CBD9;
-    --color-input-text: #1F2D4A;
-    --color-input-placeholder: #6B7280;
-    --color-input-focus: #168C83;
-    --color-input-disabled-bg: #EEF1F5;
-    --color-input-disabled-border: #C3CBD9;
-    --color-input-disabled-text: #6B7280;
+    /* --- Forms ----------------------------------------------------------
+       The default look of every form control and label: darker borders and ink
+       so fields read clearly on white cards; one accent for focus and checked
+       states. Contrast on white: label/text 13.7:1, help 7.5:1, placeholder
+       4.8:1, border 3.4:1. */
+    --color-form-label: #1F2D4A;
+    --color-form-text: #1F2D4A;
+    --color-form-help: #4A5568;
+    --color-form-placeholder: #6B7280;
+    --color-form-border: #7D8AA3;
+    --color-form-border-hover: #5B6882;
+    --color-form-focus: #2F7D70;
+    --color-form-accent: #2F7D70;
+    --color-form-accent-tint: #E3F2EE;
+    --color-form-disabled-bg: #F1F3F7;
+    --color-form-disabled-border: #C3CBD9;
 
     /* --- Functional ------------------------------------------------------
        The plain colour is for fills, borders and charts; the -ink variant is
@@ -141,38 +146,58 @@
     --color-amber-chip-border: #C2A56A;
     /* trade chips inside the notice */
 
+    /* --- Trade structure page -------------------------------------------
+       The accordion of trade disciplines: its own surface steps, divider
+       lines and ink so collapsed and expanded groups read at a glance. */
+    --color-surface-header: #F7F9FC;
+    --color-surface-group: #E4E9F2;
+    --color-surface-group-open: #D7ECE6;
+    --color-surface-footer: #F1F4F8;
+    --color-line-strong: #7D8AA3;
+    --color-line-mid: #AAB5C8;
+    --color-line-soft: #C3CBD9;
+    --color-ink: #1F2D4A;
+    --color-ink-secondary: #3D4A60;
+    --color-teal-link: #1F6B5F;
+    --color-teal-accent: #2F7D70;
+
     /* A one-pixel navy shadow, light enough not to read as a edge. */
     --shadow-panel: 0 1px 2px 0 rgb(31 43 69 / 0.10);
 }
 
 /* ---------------------------------------------------------------------------
-   Form controls.
-   One rule for every editable control the app renders, so a field is
-   recognisable whether it was written as f.text_field, form.select or raw HTML.
-   Dimensions, radius and spacing still come from each element's own utilities;
-   this only decides fill, border, text, placeholder and the focus treatment.
+   Form controls — native defaults.
+   Every editable control gets the form look from here even before a class is
+   applied, so nothing can fall back to a washed-out browser default. Sizes,
+   padding and multi-column layout still come from each element's own utilities.
 --------------------------------------------------------------------------- */
 @layer base {
     input:not([type="checkbox"]):not([type="radio"]):not([type="submit"]):not([type="button"]):not([type="reset"]):not([type="file"]):not([type="hidden"]):not([type="range"]):not([type="color"]),
     textarea,
     select {
-        background-color: var(--color-input-bg);
-        border: 1px solid var(--color-input-border);
-        color: var(--color-input-text);
+        background-color: #FFFFFF;
+        border: 1.5px solid var(--color-form-border);
+        color: var(--color-form-text);
         transition: border-color 150ms ease, box-shadow 150ms ease;
+    }
+
+    input:not([type="checkbox"]):not([type="radio"]):not([type="submit"]):not([type="button"]):not([type="reset"]):not([type="file"]):not([type="hidden"]):not([type="range"]):not([type="color"]):hover,
+    textarea:hover,
+    select:hover {
+        border-color: var(--color-form-border-hover);
     }
 
     input:not([type="checkbox"]):not([type="radio"]):not([type="submit"]):not([type="button"]):not([type="reset"]):not([type="file"]):not([type="hidden"]):not([type="range"]):not([type="color"])::placeholder,
     textarea::placeholder {
-        color: var(--color-input-placeholder);
+        color: var(--color-form-placeholder);
         opacity: 1;
     }
 
     input:not([type="checkbox"]):not([type="radio"]):not([type="submit"]):not([type="button"]):not([type="reset"]):not([type="file"]):not([type="hidden"]):not([type="range"]):not([type="color"]):focus,
     textarea:focus,
     select:focus {
-        border-color: var(--color-input-focus);
-        box-shadow: 0 0 0 3px color-mix(in oklab, var(--color-accent) 22%, transparent);
+        border-color: var(--color-form-focus);
+        box-shadow: 0 0 0 3px color-mix(in oklab, var(--color-form-focus) 25%, transparent);
         outline: none;
     }
 
@@ -181,17 +206,18 @@
     select:disabled,
     input:not([type="checkbox"]):not([type="radio"]):not([type="submit"]):not([type="button"]):not([type="reset"]):not([type="file"]):not([type="hidden"]):not([type="range"]):not([type="color"])[readonly],
     textarea[readonly] {
-        background-color: var(--color-input-disabled-bg);
-        border-color: var(--color-input-disabled-border);
-        color: var(--color-input-disabled-text);
+        background-color: var(--color-form-disabled-bg);
+        border-color: var(--color-form-disabled-border);
+        color: #6B7280;
+        cursor: not-allowed;
     }
 
-    /* Native checks take the accent instead of the browser blue. */
+    /* Native checks take the form accent instead of the browser blue. */
     input[type="checkbox"],
     input[type="radio"],
     input[type="range"],
     progress {
-        accent-color: var(--color-accent);
+        accent-color: var(--color-form-accent);
     }
 
     /* The date picker itself, not just the field around it. */
@@ -205,6 +231,62 @@
 }
 
 @layer components {
+    /* --- Forms -----------------------------------------------------------
+       The one place form colours live. Pages keep their layout, size and
+       spacing utilities; every label, control, hint, checkbox, chip and submit
+       button takes its colours, borders, radius and focus ring from here. */
+
+    .form-label {
+        @apply block mb-1.5 text-[11px] font-medium uppercase tracking-[0.08em] text-form-label;
+    }
+
+    .form-control {
+        @apply w-full rounded-[10px] bg-white border-[1.5px] border-form-border text-sm text-form-text placeholder:text-form-placeholder
+               hover:border-form-border-hover
+               focus:outline-none focus:border-form-focus focus:ring-[3px] focus:ring-form-focus/25
+               disabled:bg-form-disabled-bg disabled:border-form-disabled-border disabled:text-gray-500 disabled:cursor-not-allowed;
+    }
+
+    .form-help {
+        @apply text-xs text-form-help;
+    }
+
+    .form-checkbox {
+        @apply rounded-[4px] border-[1.5px] border-form-border-hover text-form-accent
+               focus:ring-[3px] focus:ring-form-focus/25 focus:ring-offset-0;
+    }
+
+    .form-chip {
+        @apply rounded-[10px] bg-white border-[1.5px] border-form-border text-form-text
+               hover:border-form-border-hover
+               has-[:checked]:bg-form-accent-tint has-[:checked]:border-form-accent
+               has-[:focus-visible]:ring-[3px] has-[:focus-visible]:ring-form-focus/25;
+    }
+
+    .form-error {
+        @apply border-red-600 focus:border-red-600 focus:ring-red-600/25;
+    }
+
+    /* A primary submit / action button: colour only, its size stays put. */
+    .form-submit {
+        @apply bg-form-accent text-on-dark hover:bg-accent-strong;
+    }
+
+    /* A bordered secondary button beside a submit. */
+    .form-secondary {
+        @apply bg-surface border border-form-border text-form-label hover:border-form-border-hover transition cursor-pointer;
+    }
+
+    /* A Cancel / Clear text link beside a submit. */
+    .form-cancel {
+        @apply text-form-label hover:text-form-accent transition;
+    }
+
+    /* A file input's "Choose file" button, coloured like the primary button. */
+    .form-file {
+        @apply file:border-0 file:bg-form-accent file:text-on-dark hover:file:bg-accent-strong file:font-semibold cursor-pointer;
+    }
+
     /* Header navigation item. The border is always there — transparent when idle —
        so the header does not shift when the active item gains its outline, and no
        item can look different from its neighbours (links and buttons alike).

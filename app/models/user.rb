@@ -3,9 +3,10 @@ class User < ApplicationRecord
   validates_image :avatar
 
   # The platform owner (super_admin) belongs to no organization and is seeded once.
-  # An organization's admin manages that organization's people. Everyone else is a
-  # member of the organization they sign in to.
-  enum :role, { admin: 1, super_admin: 2, member: 3 }, default: :member
+  # An organization's admin manages that organization's people. A member works inside
+  # the projects shared with them; a client sees those projects read-only and may
+  # upload and confirm payment certificates.
+  enum :role, { admin: 1, super_admin: 2, member: 3, client: 4 }, default: :member
 
   # Login tenant. super_admins belong to no organization; admins and members must
   # belong to one.
@@ -15,6 +16,10 @@ class User < ApplicationRecord
 
   # Where this person was last working: sign-in and "/" take them back there.
   belongs_to :last_project, class_name: "Project", optional: true
+
+  # Members and clients only ever open the projects an admin has shared with them.
+  has_many :project_memberships, dependent: :destroy
+  has_many :shared_projects, through: :project_memberships, source: :project
 
   # Served as uploaded (the browser downscales avatars before upload, see
   # avatar_preview_controller.js) — no server-side derivatives, so the app needs
@@ -35,6 +40,11 @@ class User < ApplicationRecord
   # params, so a crafted form can't switch the requirement off.
   attr_accessor :changed_by_administrator
 
+  # Set when a signed-in member gives an email address in order to receive a
+  # password link: the session proves who they are and no password is set here,
+  # so the current-password challenge does not apply to attaching that email.
+  attr_accessor :adding_email_for_password_link
+
   attr_accessor :remove_avatar
 
   # Tenant membership rules:
@@ -50,7 +60,7 @@ class User < ApplicationRecord
   validates :password_challenge, presence: true, on: :update,
             if: -> { password_digest_changed? && !via_password_reset && !changed_by_administrator }
   validates :password_challenge, presence: true, on: :update,
-            if: -> { email_changed? && password_digest.present? && !via_password_reset && !changed_by_administrator }
+            if: -> { email_changed? && password_digest.present? && !via_password_reset && !changed_by_administrator && !adding_email_for_password_link }
   # An invited user has no password until they accept the invitation.
   validates :password, presence: true, on: :create, unless: :invited?
   validates :password, length: { minimum: 6 }, allow_blank: true
@@ -107,6 +117,40 @@ class User < ApplicationRecord
   # the platform super_admin can.
   def staff?
     admin? || super_admin?
+  end
+
+  # Every project this person may open: the organization's whole list for an admin,
+  # the shared ones for a member or client, none for the platform super admin.
+  def accessible_projects
+    return Project.none if organization_id.blank?
+
+    staff? ? organization.projects : shared_projects
+  end
+
+  def accessible_project?(project)
+    return false unless project && organization_id.present? && project.organization_id == organization_id
+
+    staff? || project_memberships.exists?(project_id: project.id)
+  end
+
+  # A member or client who has been given at least one project — the people who work
+  # inside Projects and Trade Structure instead of the admin screens.
+  def project_access?
+    member_or_client? && project_memberships.exists?
+  end
+
+  # Members and clients are both given projects by an admin, and both use the emailed
+  # password-link flow instead of a password form. Members edit those projects; clients
+  # see them read-only.
+  def member_or_client?
+    member? || client?
+  end
+
+  # The one project this person can open, when there is exactly one — the projects
+  # list skips itself in that case and opens it.
+  def sole_accessible_project
+    projects = accessible_projects.limit(2).to_a
+    projects.one? ? projects.first : nil
   end
 
   # Human-friendly role for badges/summaries.

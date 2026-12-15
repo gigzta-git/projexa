@@ -1,0 +1,35 @@
+<% baseline = @side == :baseline %>
+<% side_series = ->(row) { row ? row.public_send(baseline ? :baseline : :forecast) : {} } %>
+<% side_total = ->(row) { row ? row.public_send(baseline ? :baseline_cents : :forecast_cents) : 0 } %>
+<% signed_cash = ->(cents) { cents.negative? ? "−#{cash(cents.abs, @project)}" : cash(cents, @project) } %>
+<% signed_plus = ->(cents) { cents.negative? ? "−#{cash(cents.abs, @project)}" : "+#{cash(cents, @project)}" } %>
+
+<div class="space-y-6">
+  <div class="flex flex-wrap items-center justify-between gap-4">
+    <div class="flex items-center gap-3">
+      <%= link_to project_path(@project), class: "p-2 rounded-xl bg-surface border border-border-strong text-foreground hover:text-accent-strong transition", "aria-label": "Back" do %>
+        <%= icon "arrow-left", class: "w-5 h-5" %>
+      <% end %>
+      <div>
+        <p class="text-xs font-semibold uppercase tracking-wider text-muted">
+          <%= link_to @project.name, project_path(@project), class: "hover:text-accent-strong" %> · summary
+        </p>
+        <h1 class="text-2xl font-bold text-foreground tracking-tight mt-1">Summary</h1>
+        <p class="text-sm text-muted mt-1">
+          Trade cash flow by month — <%= baseline ? "baseline plan as imported" : "forecast with delays, additions/variations and confirmed certificates" %>
+          · <%= pluralize(@trades.size, "trade") %>
+        </p>
+      </div>
+    </div>
+    <div class="flex items-center gap-1.5 rounded-xl bg-surface border border-border p-1">
+      <%= link_to "Forecast", summary_project_path(@project),
+            class: "px-3 py-1.5 rounded-lg text-xs font-semibold transition #{baseline ? 'text-muted hover:text-foreground' : 'bg-accent text-on-dark'}" %>
+      <%= link_to "Baseline", summary_project_path(@project, side: "baseline"),
+            class: "px-3 py-1.5 rounded-lg text-xs font-semibold transition #{baseline ? 'bg-accent text-on-dark' : 'text-muted hover:text-foreground'}" %>
+    </div>
+  </div>
+
+  <div id="summary-content">
+    <%= render "summary_content" %>
+  </div>
+</div>

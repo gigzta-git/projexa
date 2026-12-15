@@ -89,6 +89,24 @@ class ProgrammeImport
     importer.result
   end
 
+  # Re-runs the name/pattern match for ONE trade against the activities already in the
+  # project — used after its match pattern is edited on the import report.
+  # Returns how many activities matched (0 when none did or the trade is linked by hand).
+  def self.rematch_trade(trade)
+    project = trade.project
+    project.with_lock do
+      new(project: project, format: :existing).rematch_trade(trade)
+    end
+  end
+
+  def rematch_trade(trade)
+    activities = project.activities.dated.where(summary: false).to_a
+    return 0 if activities.empty? || trade.manually_linked?
+
+    links, = link_one(trade, activities)
+    links
+  end
+
   def self.detect(path, data)
     return :xml if data.lstrip.start_with?("<") || path.to_s.downcase.end_with?(".xml")
 
@@ -103,24 +121,37 @@ class ProgrammeImport
 
   attr_reader :project, :result
 
+  # Parsing happens outside the lock; every write happens inside one transaction with
+  # the project row locked, so a bad row rolls the whole import back and two imports
+  # cannot interleave.
   def import(data)
     rows = @format == :xml ? parse_mspdi(data) : parse_pdf_text(pdf_text(data))
-    replace_activities(rows)
-    link_trades
-    project.update!(programme_imported_at: Time.current) if rows.any?
+    project.with_lock do
+      replace_activities(rows)
+      link_trades_now
+      project.update!(programme_imported_at: Time.current) if rows.any?
+    end
     result
   end
 
   # rows: [{ uid:, name:, level:, starts_on:, finishes_on:, duration_days:, percent_complete:, milestone:, summary: }]
   def import_rows(rows)
-    replace_activities(rows)
-    link_trades
+    project.with_lock do
+      replace_activities(rows)
+      link_trades_now
+    end
     result
   end
 
   # Links each trade to the activities whose names match it, then sets its dates.
-  # Public so a workbook arriving after the programme can run just this pass.
+  # Public so a workbook arriving after the programme can run just this pass;
+  # transactional and locked on the project.
   def link_trades
+    project.with_lock { link_trades_now }
+    result
+  end
+
+  def link_trades_now
     # Summary rows duplicate their children; matching only work lines keeps a trade's
     # span to the work that actually produces it.
     activities = project.activities.dated.where(summary: false).to_a
@@ -129,16 +160,21 @@ class ProgrammeImport
     project.trades.includes(:trade_discipline, :trade_activities).find_each do |trade|
       next if trade.manually_linked? # hand-made links are never undone by an import
 
-      trade.trade_activities.imported.destroy_all
-      matches = activities.select { |activity| match?(trade, activity.name) }
-      next if matches.empty?
-
-      matches.each do |activity|
-        trade.trade_activities.create!(activity: activity, origin: "imported")
-        @result.links += 1
-      end
-      @result.dated_trades += 1 if trade.apply_programme_dates!
+      links, dated = link_one(trade, activities)
+      @result.links += links
+      @result.dated_trades += 1 if dated
     end
+  end
+
+  # Links one trade to the activities that match it (replacing the imported links it
+  # had) and re-dates it. Returns [links made, dated?].
+  def link_one(trade, activities)
+    trade.trade_activities.imported.destroy_all
+    matches = activities.select { |activity| match?(trade, activity.name) }
+    return [ 0, false ] if matches.empty?
+
+    matches.each { |activity| trade.trade_activities.create!(activity: activity, origin: "imported") }
+    [ matches.size, trade.apply_programme_dates! ]
   end
 
   private

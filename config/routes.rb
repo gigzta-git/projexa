@@ -8,6 +8,9 @@ Rails.application.routes.draw do
   # Authentication
   get  "sign_in", to: "sessions#new"
   post "sign_in", to: "sessions#create"
+  # Development-only shortcut: pick any account instead of typing its password.
+  # The action refuses to run outside development.
+  post "sign_in/dev", to: "sessions#dev_create", as: :dev_sign_in
 
   # Every stored file goes through the app's own guard instead of Active Storage's proxy, which
   # checks the signed id but never the caller. App routes are matched before the engine's appended
@@ -38,7 +41,11 @@ Rails.application.routes.draw do
   # Accepting an invitation sets the first password.
   resources :invitations, only: %i[ edit update ], param: :token
 
-  resource  :password, only: [ :edit, :update ]
+  # Members never change a password in a form here: they ask for an emailed link
+  # (and give an email address first when the account has none).
+  resource  :password, only: [ :edit, :update ] do
+    post :link
+  end
 
   namespace :identity do
     resource :email,          only: [ :edit, :update ]
@@ -48,6 +55,51 @@ Rails.application.routes.draw do
   # Account / profile
   resource :user, only: [ :edit, :update ] do
     get :profile, on: :member
+  end
+
+  # The project area: the trade structure, the cash flow forecast, imports, delays and
+  # payment certificates. It sits outside /admin because the members a project is
+  # shared with work here too.
+  resources :projects, controller: "admin/projects" do
+    member do
+      get :cash_flow, defaults: { format: :pdf }
+      # The trade × month cash flow grid (Forecast, with a Baseline switch).
+      get :summary
+      # One upload for both files: the cash flow workbook and the programme.
+      post :import
+    end
+    # The import report: the latest import in full detail, and every earlier one.
+    # From here the client can also fix what the import could not: edit a trade's
+    # match pattern (and re-match it) or link a programme activity to a trade.
+    resources :imports, only: %i[ index show ], controller: "admin/project_imports" do
+      collection do
+        post :match_trade
+        post :link_activity
+      end
+    end
+    # Payment schedules / certificates received: certified actuals that adjust the
+    # forecast, kept with their Schedule of Values lines for visibility and audit.
+    resources :payment_certificates, only: %i[ index show create destroy ],
+              controller: "admin/payment_certificates" do
+      member do
+        # A certificate is uploaded as a draft: confirming it applies it to the forecast.
+        post :confirm
+      end
+    end
+    resources :trade_disciplines, only: %i[ index show ], controller: "admin/trade_disciplines"
+    # Recorded delay events (weather days actually lost, and later other kinds).
+    resources :delays, only: %i[ create destroy ], controller: "admin/project_delays"
+    # Approved additions and variations: cost added to the forecast, spread over a window.
+    resources :variations, only: %i[ create edit update destroy ], controller: "admin/project_variations"
+    resources :trades, only: %i[ show new create edit update destroy ], controller: "admin/trades" do
+      member do
+        # Inline edit of one month's cash from the Summary grid.
+        patch :adjust_month
+      end
+      resources :activities, only: %i[ create destroy ], controller: "admin/trade_activities"
+      # A delay recorded against just this trade ("same as for the whole project").
+      resources :delays, only: %i[ create destroy ], controller: "admin/project_delays"
+    end
   end
 
   # Admin Portal
@@ -67,6 +119,8 @@ Rails.application.routes.draw do
         # A pending invite can be sent again: the token carries invited_at, so
         # refreshing it restarts the seven days and retires the old link.
         post :resend_invitation
+        # Which projects a member may open (ticks on the member's own page).
+        patch :project_access, to: "user_project_access#update"
       end
     end
 
@@ -76,22 +130,6 @@ Rails.application.routes.draw do
 
     # Inviting a teammate: they set their own password from the email.
     resources :invitations, only: %i[ new create ]
-
-    # A project's trade structure — disciplines, the trades beneath them — and the
-    # recorded delay events that stretch its cash forecast.
-    resources :projects do
-      member do
-        get :cash_flow, defaults: { format: :pdf }
-        # One upload for both files: the cash flow workbook and the programme.
-        post :import
-      end
-      resources :trade_disciplines, only: %i[ index show ]
-      # Recorded delay events (weather days actually lost, and later other kinds).
-      resources :delays, only: %i[ create destroy ], controller: "project_delays"
-      resources :trades, only: %i[ show new create edit update destroy ] do
-        resources :activities, only: %i[ create destroy ], controller: "trade_activities"
-      end
-    end
 
     # An admin's settings for their own organization (name, timezone, logo).
     resource :organization_settings, only: %i[ edit update ], as: :organization_settings

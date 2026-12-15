@@ -15,7 +15,19 @@ class TradeActivity < ApplicationRecord
   validates :activity_id, uniqueness: { scope: :trade_id }
   validate :activity_belongs_to_trades_project
 
+  after_commit :clear_project_summary
+  before_destroy :remember_summary_project
+
   private
+
+  def clear_project_summary
+    project_id = @summary_project_id || trade&.trade_discipline&.project_id
+    Project.clear_summary_for!(project_id)
+  end
+
+  def remember_summary_project
+    @summary_project_id = trade&.trade_discipline&.project_id
+  end
 
   def activity_belongs_to_trades_project
     return if activity.blank? || trade.blank?

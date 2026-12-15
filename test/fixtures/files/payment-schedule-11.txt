@@ -1,0 +1,172 @@
+                                             PAYMENT SCHEDULE
+                                 Building Industry Fairness (Security of Payment) Act 2017 (Qld) - Section 76
+
+Project:                                             12 Kyabra Street, Newstead QLD 4006 ("Crest and Walker")
+
+Payment Schedule No.:                                11
+Date Issued:                                         10 December 2026
+PRINCIPAL (RESPONDENT)
+                                                     Kyabra Property Co. Pty Ltd ACN 658 641 475 as trustee for the Kyabra Trust
+Name:
+                                                     ABN 90 144 523 345
+Address:                                             Level 5, 30-36 Bay Street, Double Bay NSW 2028
+Attention:                                           Dan Boman (Fortis) - dan.boman@fortis.com.au
+
+CONTRACTOR (CLAIMANT)
+Name:                                                Binah Constructions (Qld) Pty Ltd
+ABN / ACN:                                           666 186 821
+Address:                                             Suite 7, Level 3, 26 Castlereagh Street, Liverpool NSW 2170
+Attention:                                           Travis Budd (Binah)
+
+PRINCIPAL'S REPRESENTATIVE
+Name:                                                Josh Clarke
+Company:                                             Element CH
+ABN:                                                 90 698 918 946
+Email:                                               josh.clarke@elementch.com.au
+
+PROJECT & CONTRACT
+                                                     Design and Construct Contract (amended AS4902-2000 General Conditions of
+Contract:
+                                                     Contract for Design and Construct)
+                                                     Formal Instrument of Agreement dated 4 November 2025 (as amended by
+Contract Date:
+                                                     executed Amendment Deed)
+
+CLAIM DETAILS
+Claim No.:                                           Progress Claim #11
+Claim / Reference Date:                              30/11/2026
+Claim Received:                                      30/11/2026
+
+PAYMENT SUMMARY
+CLAIMED AMOUNT (excl. GST)                            $                                                         1,013,351.58
+SCHEDULED AMOUNT (excl. GST)                          $                                                            957,160.46
+DIFFERENCE (SCHEDULED - CLAIMED)                     -$                                                                 56,191.12
+Reason for difference (if any): refer Attachment 2
+
+CONTRACT VALUE RECONCILIATION
+Original Contract Sum (excl. GST):                   $                                                               71,284,602.79
+Approved Variations to Date:                         $                                                                1,650,562.60
+Adjusted Contract Sum (excl. GST):                   $                                                               72,935,165.39
+GST @ 10%:                                           $                                                                7,293,516.54
+Adjusted Final Contract Sum (incl. GST):             $                                                               80,228,681.93
+ASSESSMENT OF THIS CLAIM (EXCL. GST)
+Nett Valuation of Works Assessed to Date:   $                               11,122,998.25
+
+Less: Total Previously Certified:           $                               10,165,837.79
+
+Amount Proposed for Payment (excl. GST): $                                    957,160.46
+
+Add: GST @ 10%:                             $                                  95,716.05
+
+TOTAL AMOUNT OF THIS PAYMENT
+SCHEDULE (INCL. GST)
+                                                                         1,052,876.51
+
+Payment Due:                                                                  21/12/2026
+
+
+CERTIFICATION
+Prepared By:                                Josh Clarke
+Role:                                       Principal's Representative
+
+For and on behalf of:                       Element CH
+
+
+Signature:
+
+
+Date:                                       10 December 2026
+ATTACHMENT 1 - SCHEDULE OF VALUES
+
+          Project:                                            12 Kyabra Street, Newstead QLD 4006 ("Crest and Walker")                                                                           Payment Schedule No.:    11
+
+          Payment Claim Received:                                       30/11/2026                                                                                                               Date of this Schedule:                     30 November 2026
+
+
+                                                                                         Claimed to Date                                                                           This Month          Difference
+    No.                            Description                    Contract Value                              % Claimed   Assessed to Date Amount       Previously Certified                                                                   Comments
+                                                                                             Amount                                                                                 Assessed      (Assessed vs Claimed)
+
+A         SP1 FEES                                            $         150,000.00   $          150,000.00     100.00%    $           150,000.00    $             150,000.00   $             -    $                  -
+B         1 - Preliminaries (see Preliminaries tab)           $      16,670,018.03   $        3,749,043.72     22.49%     $         3,749,043.72    $           3,437,078.13   $      311,965.59 $                   -
+          2 - Excavation and Shoring                          $       3,674,369.68   $        3,239,545.62     88.17%     $         3,239,545.62    $           2,915,335.34   $      324,210.28 $                   -
+                  2.1 Excavation                              $       1,686,035.90   $        1,370,511.87     81.29%     $         1,370,511.87    $           1,165,601.61   $      204,910.26 $                   -
+                  2.2 Piling and Shotcrete                    $       1,988,333.78   $        1,869,033.75     94.00%     $         1,869,033.75    $           1,749,733.73   $      119,300.02 $                   -
+          3 - Structure                                       $      15,092,235.69   $          619,181.83      4.10%     $           584,554.33    $             559,559.83   $       24,994.50 -$            34,627.50
+                  3.1 Concrete Works (incl. Pumping)          $       3,711,046.88   $          151,648.09      4.09%     $           151,648.09    $             151,648.09   $             -    $                  -
+                  3.2 Formwork / Jump Form                    $       6,346,433.65   $          228,831.90      3.61%     $           228,831.90    $             228,831.90   $             -    $                  -
+                  3.3 Reo Fix and Supply                      $       2,697,698.52   $          113,303.34      4.20%     $           113,303.34    $             113,303.34   $             -    $                  -
+                  3.4 Post Tensioning                         $         676,385.93   $                 -        0.00%     $                  -      $                    -     $             -    $                  -
+                  3.5 Precast                                 $         345,140.71   $           34,627.50     10.03%     $                  -      $                    -     $             -   -$            34,627.50 See attachment 2
+                  3.6 Scaffold                                $       1,315,530.00   $           90,771.00      6.90%     $            90,771.00    $              65,776.50   $       24,994.50 $                   -
+          4 - Facade                                          $       6,508,760.72   $                 -        0.00%     $                  -      $                    -     $             -    $                  -
+                  4.1 Blockwork                               $         253,655.90   $                 -        0.00%     $                  -      $                    -     $             -    $                  -
+                  4.2 Louvres and Grilles                     $       2,656,301.48   $                 -        0.00%     $                  -      $                    -     $             -    $                  -
+                  4.3 Aluminium Windows & Doors               $       3,178,771.69   $                 -        0.00%     $                  -      $                    -     $             -    $                  -
+                  4.4 Roof Safety                             $         107,078.61   $                 -        0.00%     $                  -      $                    -     $             -    $                  -
+                  4.5 Cement Render                           $         312,953.04   $                 -        0.00%     $                  -      $                    -     $             -    $                  -
+          5 - Fit Out                                         $       8,812,078.96   $                 -        0.00%     $                  -      $                    -     $             -    $                  -
+                  5.1 Fix Out Carpentry                       $         138,783.00   $                 -        0.00%     $                  -      $                    -     $             -    $                  -
+                  5.2 Floor Finishes                          $       1,018,516.10   $                 -        0.00%     $                  -      $                    -     $             -    $                  -
+                  5.3 Waterproofing                           $         705,438.59   $                 -        0.00%     $                  -      $                    -     $             -    $                  -
+                  5.4 Balustrades                             $         600,665.29   $                 -        0.00%     $                  -      $                    -     $             -    $                  -
+                  5.5 Signage                                 $          36,251.79   $                 -        0.00%     $                  -      $                    -     $             -    $                  -
+                  5.6 Doors and Door Hardware                 $         570,119.93   $                 -        0.00%     $                  -      $                    -     $             -    $                  -
+                  5.7 Tiling Fix and Supply                   $         937,068.55   $                 -        0.00%     $                  -      $                    -     $             -    $                  -
+                  5.8 Stone Subcontractor                     $         629,990.00   $                 -        0.00%     $                  -      $                    -     $             -    $                  -
+                  5.9 Painting                                $         755,074.54   $                 -        0.00%     $                  -      $                    -     $             -    $                  -
+                  5.10 Tactile Nosings and Joints             $          28,014.27   $                 -        0.00%     $                  -      $                    -     $             -    $                  -
+                  5.11 Appliances                             $         781,386.00   $                 -        0.00%     $                  -      $                    -     $             -    $                  -
+                  5.12 Fixture and Fittings                   $         477,625.00   $                 -        0.00%     $                  -      $                    -     $             -    $                  -
+                  5.13 Joinery Subcontractor                  $       1,606,268.00   $                 -        0.00%     $                  -      $                    -     $             -    $                  -
+                  5.14 Cleaning                               $          72,079.71   $                 -        0.00%     $                  -      $                    -     $             -    $                  -
+                  5.15 Garbage Compactor and Chute            $         140,880.02   $                 -        0.00%     $                  -      $                    -     $             -    $                  -
+                  5.16 Shower Screens, Mirrors & Robe Doors   $         197,075.87   $                 -        0.00%     $                  -      $                    -     $             -    $                  -
+                  5.17 Metal Worker                           $         116,842.30   $                 -        0.00%     $                  -      $                    -     $             -    $                  -
+          6 - Services                                        $       8,974,186.03   $          199,885.59      2.23%     $           199,885.59    $             199,885.59   $             -    $                  -
+                  6.1 Hydraulic                               $       1,695,410.61   $            8,477.05      0.50%     $             8,477.05    $               8,477.05   $             -    $                  -
+                  6.2 Air Conditioning and Mechanical         $       2,021,345.26   $                 -        0.00%     $                  -      $                    -     $             -    $                  -
+                  6.3 Electrical and Electrical Material      $       2,563,414.89   $            6,408.54      0.25%     $             6,408.54    $               6,408.54   $             -    $                  -
+                  6.4 Wet and Dry Fire                        $       1,454,280.27   $                 -        0.00%     $                  -      $                    -     $             -    $                  -
+                  6.5 Lift                                    $       1,239,735.00   $          185,000.00     14.92%     $           185,000.00    $             185,000.00   $             -    $                  -
+    7 - Provisional Sum                                           $      4,998,758.00   $     1,434,007.50   28.69%   $     1,412,443.88   $     1,329,485.28   $     82,958.60 -$     21,563.62
+           7.1 Building Signage                                   $         15,000.00   $              -      0.00%   $              -     $              -     $           -    $           -
+           7.2 Partition and Ceilings                             $      2,737,983.00   $              -      0.00%   $              -     $              -     $           -    $           -
+           7.3 Consultants Cost (see Consultants Cost Breakdown
+                                                                                                             63.85%                                                                                See attachment 2
+           tab)                                                   $      2,245,775.00   $     1,434,007.50            $     1,412,443.88   $     1,329,485.28   $     82,958.60 -$     21,563.62
+    8 - Other                                                     $      1,568,776.83   $              -      0.00%   $              -     $              -     $           -    $           -
+           8.1 Level 3 Works (Substation)                         $        187,400.00   $              -      0.00%   $              -     $              -     $           -    $           -
+           8.2 Stormwater and Sewer Diversion                     $        118,629.00   $              -      0.00%   $              -     $              -     $           -    $           -
+           8.3 Street Frontage Brick Cladding                     $        242,300.00   $              -      0.00%   $              -     $              -     $           -    $           -
+           8.4 Landscaping                                        $        787,749.83   $              -      0.00%   $              -     $              -     $           -    $           -
+           8.5 Blinds                                             $        122,698.00   $              -      0.00%   $              -     $              -     $           -    $           -
+           8.6 Clipsal Home Automation to 3 Beds                  $        110,000.00   $              -      0.00%   $              -     $              -     $           -    $           -
+    9 - Pool, Sauna and Steam Room                                $        442,445.44   $              -      0.00%   $              -     $              -     $           -    $           -
+    10 - External Work (Fencing, Line Marking, Kerb and Gutter)   $        140,704.30   $              -      0.00%   $              -     $              -     $           -    $           -
+    CONSTRUCTION COSTS                                            $     67,032,333.68   $     9,391,664.26   14.01%   $     9,335,473.14   $     8,591,344.17   $    744,128.97 -$     56,191.12
+    Margin                                                         $     5,056,532.11   $      758,479.82    15.00%   $      758,479.82    $      648,081.39    $    110,398.43   $          -
+    Agreed Value Management Items                                 -$       804,263.00   $             -      0.00%    $             -      $             -      $           -     $          -
+    TOTAL CONTRACT WORKS                                          $    71,284,602.79    $   10,150,144.08    14.24%   $   10,093,952.96    $    9,239,425.56    $   854,527.40 -$     56,191.12
+
+C   VARIATIONS (see Variations tab)                               $      1,650,562.60   $     1,029,045.29   62.35%   $     1,029,045.29   $      926,412.23    $    102,633.06   $          -
+
+    TOTAL CONTRACT + VARIATION WORKS                              $    72,935,165.39    $   11,179,189.37    15.33%   $   11,122,998.25    $   10,165,837.79    $   957,160.46 -$     56,191.12
+
+    Less: Total Previously Certified                                                                                  $    10,165,837.79
+    NETT VALUATION THIS CLAIM (EXCL. GST)                                               $    1,013,351.58             $     957,160.46
+ATTACHMENT 2 - REASONS FOR DIFFERENCE
+
+Payment Schedule:                                        11
+
+
+                                             Difference
+                                        (Assessed - Claimed)
+Item   Work Description                                        Reason for Difference
+                                                               Materials: precast is not listed in contract Item 34, so nothing is payable for unfixed materials. Shop drawings: not
+  1
+       Pre-cast                         -$       34,627.50 substantiated, as no drawings, submission records or precaster claim were provided
+  2    Consultant costs                 -$       21,563.62 See 7.3 Consultant cost breakdown
+       Total                            -$       56,191.12
+CONSULTANTS COST BREAKDOWN
+

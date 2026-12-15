@@ -1,0 +1,122 @@
+<% baseline = @side == :baseline %>
+<% editable = baseline && Current.user && !Current.user.client? %>
+<% signed_cash = ->(cents) { cents.negative? ? "−#{cash(cents.abs, @project)}" : cash(cents, @project) } %>
+<% signed_plus = ->(cents) { cents.negative? ? "−#{cash(cents.abs, @project)}" : "+#{cash(cents, @project)}" } %>
+
+<%= render "summary_tiles" %>
+
+<% if @trades.any? || @variation_rows.any? || @certificate_adjustment.any? %>
+  <div class="rounded-2xl bg-surface border border-card-border shadow-panel overflow-hidden">
+    <div class="px-4 py-3 bg-card-head border-b border-card-border flex flex-wrap items-center justify-between gap-2">
+      <h2 class="text-xs font-bold uppercase tracking-wider text-navy">Trade cash flow by month</h2>
+      <span class="text-xs text-navy-soft">
+        <%= baseline ? "baseline as imported" : "forecast" %> · amounts in <%= @project.money_currency %> · trade &amp; total columns stay pinned
+        <% if editable %> · click any trade cell to edit that month<% elsif !baseline && !Current.user.client? %> · edit values on Baseline<% end %>
+      </span>
+    </div>
+
+    <div class="max-h-[70vh] overflow-auto">
+      <table class="min-w-full text-sm border-separate border-spacing-0">
+        <thead>
+          <tr>
+            <th class="sticky left-0 top-0 z-40 w-[15rem] min-w-[15rem] max-w-[15rem] bg-surface-2 border-b border-r border-card-border px-4 py-2 text-left text-[10px] font-bold uppercase tracking-wider text-foreground">
+              Trade
+            </th>
+            <th class="sticky left-[15rem] top-0 z-40 w-[9.5rem] min-w-[9.5rem] bg-surface-2 border-b border-r border-card-border px-4 py-2 text-right text-[10px] font-bold uppercase tracking-wider text-foreground whitespace-nowrap">
+              Total
+            </th>
+            <% @months.each do |month| %>
+              <th class="sticky top-0 z-30 bg-surface-2 border-b border-card-border px-4 py-2 text-right text-[10px] font-bold uppercase tracking-wider text-foreground whitespace-nowrap"
+                  title="<%= month.strftime('%B %Y') %>">
+                <%= month.strftime("%b %y") %>
+              </th>
+            <% end %>
+          </tr>
+        </thead>
+        <tbody>
+          <% @disciplines.each do |discipline| %>
+            <% trades = @trades_by_discipline[discipline.id] || [] %>
+            <% next if trades.empty? %>
+            <%= render "summary_discipline_row", discipline: discipline, trades: trades %>
+            <% trades.each do |trade| %>
+              <%= render "summary_trade_row", trade: trade %>
+            <% end %>
+          <% end %>
+
+          <% if @variation_rows.any? %>
+            <% variation_total = @variation_rows.sum { |entry| entry[:total_cents] } %>
+            <tr>
+              <td class="sticky left-0 z-20 w-[15rem] min-w-[15rem] max-w-[15rem] bg-surface-2 border-b border-r border-border px-4 py-2">
+                <span class="text-xs font-bold uppercase tracking-wider text-navy">Additions &amp; variations</span>
+              </td>
+              <td class="sticky left-[15rem] z-20 w-[9.5rem] min-w-[9.5rem] bg-surface-2 border-b border-r border-card-border px-4 py-2 text-right text-xs font-bold text-navy whitespace-nowrap tabular-nums">
+                <%= signed_plus.call(variation_total) %>
+              </td>
+              <% @months.each do |month| %>
+                <% subtotal = @variation_rows.sum { |entry| entry[:series].fetch(month, 0).to_i } %>
+                <td class="border-b border-border px-4 py-2 text-right text-xs font-semibold text-navy whitespace-nowrap tabular-nums">
+                  <%= subtotal.zero? ? "—" : signed_plus.call(subtotal) %>
+                </td>
+              <% end %>
+            </tr>
+            <% @variation_rows.each do |entry| %>
+              <% variation = entry[:variation] %>
+              <tr class="group">
+                <td class="sticky left-0 z-10 w-[15rem] min-w-[15rem] max-w-[15rem] bg-surface group-hover:bg-surface-2/60 border-b border-r border-border px-4 py-1.5">
+                  <p class="font-medium text-foreground"><%= variation.description %></p>
+                  <p class="text-[10px] text-muted"><%= variation.window_label %> · <%= variation.effect_label %></p>
+                </td>
+                <td class="sticky left-[15rem] z-10 w-[9.5rem] min-w-[9.5rem] bg-surface group-hover:bg-surface-2/60 border-b border-r border-card-border px-4 py-1.5 text-right text-xs font-semibold whitespace-nowrap tabular-nums <%= entry[:total_cents].negative? ? 'text-danger-ink' : 'text-accent-strong' %>">
+                  <%= signed_plus.call(entry[:total_cents]) %>
+                </td>
+                <% @months.each do |month| %>
+                  <% cents = entry[:series].fetch(month, 0).to_i %>
+                  <td class="border-b border-border px-4 py-1.5 text-right text-xs whitespace-nowrap tabular-nums group-hover:bg-surface-2/40 <%= cents.negative? ? 'text-danger-ink' : (cents.zero? ? 'text-muted' : 'text-foreground') %>">
+                    <%= cents.zero? ? "—" : signed_plus.call(cents) %>
+                  </td>
+                <% end %>
+              </tr>
+            <% end %>
+          <% end %>
+
+          <% if @certificate_adjustment.any? %>
+            <% adjustment_total = @certificate_adjustment.values.sum %>
+            <tr>
+              <td class="sticky left-0 z-20 w-[15rem] min-w-[15rem] max-w-[15rem] bg-surface-2 border-b border-r border-border px-4 py-2">
+                <span class="text-xs font-bold uppercase tracking-wider text-navy">Payment certificates adjustment</span>
+              </td>
+              <td class="sticky left-[15rem] z-20 w-[9.5rem] min-w-[9.5rem] bg-surface-2 border-b border-r border-card-border px-4 py-2 text-right text-xs font-bold text-navy whitespace-nowrap tabular-nums">
+                <%= signed_plus.call(adjustment_total) %>
+              </td>
+              <% @months.each do |month| %>
+                <% cents = @certificate_adjustment.fetch(month, 0).to_i %>
+                <td class="border-b border-border px-4 py-2 text-right text-xs font-semibold text-navy whitespace-nowrap tabular-nums">
+                  <%= cents.zero? ? "—" : signed_plus.call(cents) %>
+                </td>
+              <% end %>
+            </tr>
+          <% end %>
+        </tbody>
+        <tfoot>
+          <%= render "summary_totals_row" %>
+        </tfoot>
+      </table>
+    </div>
+
+    <p class="px-4 py-2.5 border-t border-card-border bg-surface-2/60 text-[11px] text-muted">
+      Cells are each trade's cash in that month; "—" means nothing in that month.
+      <%= if baseline
+            "Baseline is the imported plan, untouched by delays, variations or certificates." \
+            + (editable ? " Click a trade's month cell to adjust it — Enter or clicking away saves, Escape cancels." : "")
+          else
+            "Forecast applies recorded delays, spreads approved additions/variations evenly over their window months, and reflects confirmed payment certificates (the payment certificates adjustment row bridges the trade rows to the forecast total)."
+          end %>
+    </p>
+  </div>
+<% else %>
+  <section class="rounded-2xl bg-surface border border-card-border shadow-panel p-6">
+    <p class="text-sm text-navy-soft">
+      No trades yet. Add trades or import the cash flow workbook, and this summary will show them month by month.
+    </p>
+  </section>
+<% end %>

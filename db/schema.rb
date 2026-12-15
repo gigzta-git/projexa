@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_01_02_001100) do
+ActiveRecord::Schema[8.1].define(version: 2026_01_01_000000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -77,7 +77,59 @@ ActiveRecord::Schema[8.1].define(version: 2026_01_02_001100) do
     t.string "time_zone", default: "Brisbane", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "currency", default: "AUD", null: false
     t.index "lower((name)::text)", name: "index_organizations_on_lower_name", unique: true
+  end
+
+  create_table "payment_certificate_lines", force: :cascade do |t|
+    t.bigint "payment_certificate_id", null: false
+    t.bigint "trade_id"
+    t.string "code"
+    t.string "description", null: false
+    t.integer "position", default: 0, null: false
+    t.decimal "percent_claimed", precision: 7, scale: 2
+    t.bigint "contract_value_cents", default: 0, null: false
+    t.bigint "claimed_to_date_cents", default: 0, null: false
+    t.bigint "assessed_to_date_cents", default: 0, null: false
+    t.bigint "previously_certified_cents", default: 0, null: false
+    t.bigint "this_month_assessed_cents", default: 0, null: false
+    t.bigint "difference_cents", default: 0, null: false
+    t.string "comment"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["payment_certificate_id"], name: "index_payment_certificate_lines_on_payment_certificate_id"
+    t.index ["trade_id"], name: "index_payment_certificate_lines_on_trade_id"
+  end
+
+  create_table "payment_certificates", force: :cascade do |t|
+    t.bigint "project_id", null: false
+    t.bigint "imported_by_id"
+    t.integer "number", null: false
+    t.string "source_filename"
+    t.date "date_issued", null: false
+    t.date "reference_date", null: false
+    t.date "payment_due_on", null: false
+    t.bigint "claimed_cents", default: 0, null: false
+    t.bigint "assessed_cents", default: 0, null: false
+    t.bigint "previously_certified_cents", default: 0, null: false
+    t.bigint "assessed_to_date_cents", default: 0, null: false
+    t.bigint "gst_cents", default: 0, null: false
+    t.bigint "total_incl_gst_cents", default: 0, null: false
+    t.bigint "retention_cents", default: 0, null: false
+    t.bigint "contract_works_cents", default: 0, null: false
+    t.bigint "variations_cents", default: 0, null: false
+    t.bigint "contract_total_cents", default: 0, null: false
+    t.bigint "original_contract_sum_cents"
+    t.bigint "approved_variations_cents"
+    t.bigint "adjusted_contract_sum_cents"
+    t.jsonb "reasons", default: [], null: false
+    t.jsonb "report", default: {}, null: false
+    t.datetime "confirmed_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["imported_by_id"], name: "index_payment_certificates_on_imported_by_id"
+    t.index ["project_id", "number"], name: "index_payment_certificates_on_project_id_and_number", unique: true
+    t.index ["project_id"], name: "index_payment_certificates_on_project_id"
   end
 
   create_table "project_delays", force: :cascade do |t|
@@ -92,9 +144,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_01_02_001100) do
     t.string "method", default: "stretch", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.bigint "trade_id"
     t.index ["kind"], name: "index_project_delays_on_kind"
     t.index ["project_id"], name: "index_project_delays_on_project_id"
     t.index ["trade_discipline_id"], name: "index_project_delays_on_trade_discipline_id"
+    t.index ["trade_id"], name: "index_project_delays_on_trade_id"
     t.check_constraint "days_lost >= 0::numeric", name: "project_delays_days_lost_positive"
   end
 
@@ -127,6 +181,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_01_02_001100) do
     t.index ["project_id"], name: "index_project_imports_on_project_id"
   end
 
+  create_table "project_memberships", force: :cascade do |t|
+    t.bigint "project_id", null: false
+    t.bigint "user_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["project_id", "user_id"], name: "index_project_memberships_on_project_id_and_user_id", unique: true
+    t.index ["user_id"], name: "index_project_memberships_on_user_id"
+  end
+
   create_table "project_periods", force: :cascade do |t|
     t.bigint "project_id", null: false
     t.date "starts_on", null: false
@@ -135,6 +198,18 @@ ActiveRecord::Schema[8.1].define(version: 2026_01_02_001100) do
     t.datetime "updated_at", null: false
     t.index ["project_id", "starts_on"], name: "index_project_periods_on_project_id_and_starts_on", unique: true
     t.index ["project_id"], name: "index_project_periods_on_project_id"
+  end
+
+  create_table "project_variations", force: :cascade do |t|
+    t.bigint "project_id", null: false
+    t.string "description", null: false
+    t.bigint "amount_cents", null: false
+    t.date "starts_on", null: false
+    t.date "finishes_on", null: false
+    t.string "effect", default: "extend_pc", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["project_id"], name: "index_project_variations_on_project_id"
   end
 
   create_table "projects", force: :cascade do |t|
@@ -150,6 +225,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_01_02_001100) do
     t.decimal "contingency_pct", precision: 5, scale: 2, default: "2.5", null: false
     t.boolean "include_provisional_sums", default: true, null: false
     t.datetime "programme_imported_at"
+    t.jsonb "summary", default: {}, null: false
+    t.datetime "summary_computed_at"
     t.index ["organization_id", "name"], name: "index_projects_on_organization_id_and_name", unique: true
     t.index ["organization_id"], name: "index_projects_on_organization_id"
   end
@@ -389,12 +466,20 @@ ActiveRecord::Schema[8.1].define(version: 2026_01_02_001100) do
   end
 
   add_foreign_key "activities", "projects"
+  add_foreign_key "payment_certificate_lines", "payment_certificates", on_delete: :cascade
+  add_foreign_key "payment_certificate_lines", "trades", on_delete: :nullify
+  add_foreign_key "payment_certificates", "projects", on_delete: :cascade
+  add_foreign_key "payment_certificates", "users", column: "imported_by_id", on_delete: :nullify
   add_foreign_key "project_delays", "projects"
   add_foreign_key "project_delays", "trade_disciplines"
+  add_foreign_key "project_delays", "trades", on_delete: :cascade
   add_foreign_key "project_holidays", "projects"
   add_foreign_key "project_imports", "projects"
   add_foreign_key "project_imports", "users", column: "imported_by_id"
+  add_foreign_key "project_memberships", "projects", on_delete: :cascade
+  add_foreign_key "project_memberships", "users", on_delete: :cascade
   add_foreign_key "project_periods", "projects"
+  add_foreign_key "project_variations", "projects", on_delete: :cascade
   add_foreign_key "projects", "organizations"
   add_foreign_key "trade_activities", "activities"
   add_foreign_key "trade_activities", "trades"

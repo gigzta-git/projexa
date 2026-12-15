@@ -25,7 +25,8 @@
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div class="flex items-center justify-between h-16 gap-3">
           <div class="flex items-center gap-4 min-w-0">
-            <%= link_to admin_dashboard_path, class: "flex items-center gap-2.5 font-bold text-lg text-on-dark hover:text-accent transition min-w-0" do %>
+            <%= link_to(Current.user.staff? ? admin_dashboard_path : projects_path,
+                  class: "flex items-center gap-2.5 font-bold text-lg text-on-dark hover:text-accent transition min-w-0") do %>
               <%= org_brand_tag(current_organization, classes: "w-8 h-8 text-sm flex-shrink-0") %>
               <span class="tracking-tight truncate">
                 <%= current_organization&.name || "Projexa" %>
@@ -33,15 +34,20 @@
             <% end %>
 
             <nav class="hidden md:flex items-center gap-1">
-              <%= link_to "Dashboard", admin_dashboard_path,
-                    class: "top-nav-item #{current_page?(admin_dashboard_path) ? 'top-nav-item-active' : ''}" %>
               <% if Current.user.staff? %>
-                <%= link_to "Projects", admin_projects_path,
+                <%= link_to "Dashboard", admin_dashboard_path,
+                      class: "top-nav-item #{current_page?(admin_dashboard_path) ? 'top-nav-item-active' : ''}" %>
+              <% end %>
+              <%# A member given a project works inside Projects and Trade Structure only. %>
+              <% if Current.user.staff? || Current.user.project_access? %>
+                <%= link_to "Projects", projects_path,
                       class: "top-nav-item #{%w[projects trades project_delays].include?(controller_name) ? 'top-nav-item-active' : ''}" %>
                 <% if (structure_project = nav_structure_project) %>
-                  <%= link_to "Trade Structure", admin_project_trade_disciplines_path(structure_project),
+                  <%= link_to "Trade Structure", project_trade_disciplines_path(structure_project),
                         class: "top-nav-item #{controller_name == 'trade_disciplines' ? 'top-nav-item-active' : ''}" %>
                 <% end %>
+              <% end %>
+              <% if Current.user.staff? %>
                 <%= link_to "Users", admin_users_path,
                       class: "top-nav-item #{controller_name == 'users' ? 'top-nav-item-active' : ''}" %>
                 <%= link_to "Activity", admin_activity_index_path,
@@ -59,8 +65,10 @@
           </div>
 
           <div class="flex items-center gap-2 flex-shrink-0">
-            <%= link_to root_path, class: "hidden sm:inline px-3 py-1.5 rounded-lg text-sm font-semibold text-on-dark/80 hover:text-on-dark hover:bg-white/10 transition", title: "Back to the app" do %>
-              My account
+            <% if Current.user.staff? %>
+              <%= link_to root_path, class: "hidden sm:inline px-3 py-1.5 rounded-lg text-sm font-semibold text-on-dark/80 hover:text-on-dark hover:bg-white/10 transition", title: "Back to the app" do %>
+                My account
+              <% end %>
             <% end %>
             <%= link_to edit_user_path, class: "flex items-center gap-2 p-1 rounded-lg hover:bg-white/10 transition text-on-dark", title: "My account" do %>
               <%= user_avatar_tag(Current.user, classes: "w-7 h-7 text-xs") %>
@@ -75,15 +83,19 @@
 
         <%# Small screens: the nav moves to its own row rather than a drawer. %>
         <nav class="md:hidden flex items-center gap-1 overflow-x-auto pb-2 -mx-1 px-1">
-          <%= link_to "Dashboard", admin_dashboard_path,
-                class: "top-nav-item whitespace-nowrap #{current_page?(admin_dashboard_path) ? 'top-nav-item-active' : ''}" %>
           <% if Current.user.staff? %>
-            <%= link_to "Projects", admin_projects_path,
+            <%= link_to "Dashboard", admin_dashboard_path,
+                  class: "top-nav-item whitespace-nowrap #{current_page?(admin_dashboard_path) ? 'top-nav-item-active' : ''}" %>
+          <% end %>
+          <% if Current.user.staff? || Current.user.project_access? %>
+            <%= link_to "Projects", projects_path,
                   class: "top-nav-item whitespace-nowrap #{%w[projects trades project_delays].include?(controller_name) ? 'top-nav-item-active' : ''}" %>
             <% if (structure_project = nav_structure_project) %>
-              <%= link_to "Trade Structure", admin_project_trade_disciplines_path(structure_project),
+              <%= link_to "Trade Structure", project_trade_disciplines_path(structure_project),
                     class: "top-nav-item whitespace-nowrap #{controller_name == 'trade_disciplines' ? 'top-nav-item-active' : ''}" %>
             <% end %>
+          <% end %>
+          <% if Current.user.staff? %>
             <%= link_to "Users", admin_users_path,
                   class: "top-nav-item whitespace-nowrap #{controller_name == 'users' ? 'top-nav-item-active' : ''}" %>
             <%= link_to "Activity", admin_activity_index_path,

@@ -1,0 +1,18 @@
+<% baseline = @side == :baseline %>
+<% signed_cash = ->(cents) { cents.negative? ? "−#{cash(cents.abs, @project)}" : cash(cents, @project) } %>
+<% total_cents = baseline ? @result.baseline_total_cents : @result.forecast_total_cents %>
+<% totals_by_month = baseline ? @result.baseline_by_month : @result.forecast_by_month %>
+<tr id="summary-totals">
+  <td class="sticky left-0 bottom-0 z-40 w-[15rem] min-w-[15rem] max-w-[15rem] bg-card-head border-t border-r border-card-border px-4 py-3 text-xs font-bold uppercase tracking-wider text-navy">
+    Total
+  </td>
+  <td class="sticky left-[15rem] bottom-0 z-40 w-[9.5rem] min-w-[9.5rem] bg-card-head border-t border-r border-card-border px-4 py-3 text-right text-sm font-bold text-navy whitespace-nowrap tabular-nums">
+    <%= signed_cash.call(total_cents) %>
+  </td>
+  <% @months.each do |month| %>
+    <% cents = totals_by_month[month].to_i %>
+    <td class="sticky bottom-0 z-30 bg-card-head border-t border-card-border px-4 py-3 text-right text-xs font-bold text-navy whitespace-nowrap tabular-nums">
+      <%= cents.zero? ? "—" : signed_cash.call(cents) %>
+    </td>
+  <% end %>
+</tr>

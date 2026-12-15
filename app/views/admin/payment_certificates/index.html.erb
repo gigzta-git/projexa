@@ -1,0 +1,121 @@
+<div class="space-y-6">
+  <div class="flex flex-wrap items-center justify-between gap-4">
+    <div class="flex items-center gap-3">
+      <%= link_to project_path(@project), class: "p-2 rounded-xl bg-surface border border-border-strong text-foreground hover:text-accent-strong transition", "aria-label": "Back" do %>
+        <%= icon "arrow-left", class: "w-5 h-5" %>
+      <% end %>
+      <div>
+        <p class="text-xs font-semibold uppercase tracking-wider text-muted">
+          <%= link_to @project.name, project_path(@project), class: "hover:text-accent-strong" %> · payment certificates
+        </p>
+        <h1 class="text-2xl font-bold text-foreground tracking-tight mt-1">Payment certificates</h1>
+        <p class="text-sm text-muted mt-1">
+          <%= pluralize(@certificates.size, "certificate") %> on record ·
+          the latest confirmed certificate sets the forecast
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <% if @result.certificates? %>
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+      <div class="p-4 rounded-2xl bg-surface border border-card-border border-t-[3px] border-t-teal shadow-panel">
+        <p class="text-[10px] font-medium uppercase tracking-wider text-navy-soft">Forecast cash</p>
+        <p class="text-xl font-bold text-navy mt-1"><%= cash(@result.forecast_total_cents, @project) %></p>
+        <p class="text-xs text-navy-soft mt-1">ties to the latest certificate</p>
+      </div>
+      <div class="p-4 rounded-2xl bg-surface border border-card-border border-t-[3px] border-t-teal shadow-panel">
+        <p class="text-[10px] font-medium uppercase tracking-wider text-navy-soft">Certified to date (actual)</p>
+        <p class="text-xl font-bold text-navy mt-1"><%= cash(@result.certified_total_cents, @project) %></p>
+        <p class="text-xs text-navy-soft mt-1">from the payment certificates</p>
+      </div>
+      <div class="p-4 rounded-2xl bg-surface border border-card-border border-t-[3px] border-t-teal shadow-panel">
+        <p class="text-[10px] font-medium uppercase tracking-wider text-navy-soft">Remaining contract value</p>
+        <p class="text-xl font-bold text-navy mt-1"><%= cash(@result.remaining_after_certificates_cents, @project) %></p>
+        <p class="text-xs text-navy-soft mt-1">spread over the months after the latest payment date</p>
+      </div>
+    </div>
+  <% end %>
+
+  <section class="rounded-2xl bg-surface border border-card-border shadow-panel overflow-hidden">
+    <div class="px-4 py-3 bg-card-head border-b border-card-border flex flex-wrap items-center justify-between gap-2">
+      <h2 class="text-xs font-bold uppercase tracking-wider text-navy">Import a payment schedule</h2>
+      <span class="text-xs text-navy-soft">the PDF the assessor issued (Building Industry Fairness Payment Schedule)</span>
+    </div>
+    <div class="p-4 space-y-3">
+      <%= form_with url: project_payment_certificates_path(@project), multipart: true, class: "flex flex-wrap items-end gap-4",
+            data: { controller: "file-submit", action: "change->file-submit#refresh" } do |form| %>
+        <div>
+          <%= form.label :document, "Payment schedule (PDF)", class: "form-label" %>
+          <%= form.file_field :document, accept: ".pdf", required: true,
+                class: "form-file form-help text-xs file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:text-xs cursor-pointer",
+                data: { file_submit_target: "input" } %>
+        </div>
+        <%= form.submit "Import payment schedule",
+              class: "px-4 py-2 rounded-xl text-xs font-bold form-submit transition cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed disabled:hover:bg-form-accent",
+              data: { file_submit_target: "submit" } %>
+      <% end %>
+      <p class="form-help">
+        The upload is a draft until you review the report and confirm the import — nothing changes in the forecast
+        before then. Once confirmed, the certified amounts become actual cash: what has been certified to date is shown
+        as actual, and the remaining contract value is spread over the months after the payment date on the current
+        forecast shape. Every certificate is kept, with its Schedule of Values lines and its report, and both import
+        and confirmation are written to the audit trail.
+      </p>
+    </div>
+  </section>
+
+  <section class="rounded-2xl bg-surface border border-card-border shadow-panel overflow-hidden">
+    <div class="px-4 py-3 bg-card-head border-b border-card-border flex flex-wrap items-center justify-between gap-2">
+      <h2 class="text-xs font-bold uppercase tracking-wider text-navy">All payment certificates</h2>
+      <span class="text-xs text-navy-soft">newest first · the first row is the one the forecast uses</span>
+    </div>
+    <% if @certificates.any? %>
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm">
+          <thead class="bg-surface-2/60 text-left">
+            <tr>
+              <th class="px-4 py-2 text-[10px] font-bold uppercase tracking-wider text-foreground">No.</th>
+              <th class="px-4 py-2 text-[10px] font-bold uppercase tracking-wider text-foreground">Issued</th>
+              <th class="px-4 py-2 text-[10px] font-bold uppercase tracking-wider text-foreground">Reference date</th>
+              <th class="px-4 py-2 text-[10px] font-bold uppercase tracking-wider text-foreground">Payment due</th>
+              <th class="px-4 py-2 text-[10px] font-bold uppercase tracking-wider text-foreground text-right">Assessed this claim</th>
+              <th class="px-4 py-2 text-[10px] font-bold uppercase tracking-wider text-foreground text-right">Certified to date</th>
+              <th class="px-4 py-2 text-[10px] font-bold uppercase tracking-wider text-foreground text-right">Contract total</th>
+              <th class="px-4 py-2"></th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-border">
+            <% @certificates.each_with_index do |certificate, index| %>
+              <tr class="<%= certificate.draft? ? 'bg-amber-bg/40' : (@latest_confirmed && certificate.id == @latest_confirmed.id ? 'bg-surface-2/40' : 'hover:bg-surface-2/40') %>">
+                <td class="px-4 py-2.5">
+                  <%= link_to "No. #{certificate.number}", project_payment_certificate_path(@project, certificate),
+                        class: "font-bold text-navy hover:text-accent-strong" %>
+                  <% if certificate.draft? %>
+                    <span class="ml-1 text-[10px] font-bold uppercase tracking-wider text-amber-text">draft — awaiting review</span>
+                  <% elsif @latest_confirmed && certificate.id == @latest_confirmed.id %>
+                    <span class="ml-1 text-[10px] font-bold uppercase tracking-wider text-accent-strong">in the forecast</span>
+                  <% end %>
+                </td>
+                <td class="px-4 py-2.5 text-xs text-navy-soft whitespace-nowrap"><%= certificate.date_issued.strftime("%d %b %y") %></td>
+                <td class="px-4 py-2.5 text-xs text-navy-soft whitespace-nowrap"><%= certificate.reference_date.strftime("%d %b %y") %></td>
+                <td class="px-4 py-2.5 text-xs text-navy whitespace-nowrap"><%= certificate.payment_due_on.strftime("%d %b %y") %></td>
+                <td class="px-4 py-2.5 text-right font-semibold text-navy whitespace-nowrap"><%= cash(certificate.assessed_cents, @project) %></td>
+                <td class="px-4 py-2.5 text-right font-semibold text-navy whitespace-nowrap"><%= cash(certificate.assessed_to_date_cents, @project) %></td>
+                <td class="px-4 py-2.5 text-right text-navy-soft whitespace-nowrap"><%= cash(certificate.contract_total_cents, @project) %></td>
+                <td class="px-4 py-2.5 text-right">
+                  <%= link_to certificate.draft? ? "Review →" : "View →", project_payment_certificate_path(@project, certificate),
+                        class: "text-xs font-semibold text-teal-dark hover:underline whitespace-nowrap" %>
+                </td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+    <% else %>
+      <p class="px-4 py-3 text-xs text-navy-soft">
+        No payment certificates imported yet. Upload the payment schedule above and the forecast will use it.
+      </p>
+    <% end %>
+  </section>
+</div>

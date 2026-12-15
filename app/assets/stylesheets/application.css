@@ -47,3 +47,25 @@
 @media (prefers-reduced-motion: reduce) {
   .import-progress-fill { width: 100%; animation: none; opacity: 0.5; }
 }
+
+/* Summary grid inline edit: the active cell is tinted while its input is open, and
+ * a just-saved cell flashes then keeps a soft teal tint so you can see what changed. */
+.inline-cell-editing {
+  background-color: #E3F2EE;
+  box-shadow: inset 0 0 0 1px rgb(47 125 112 / 0.45);
+}
+
+@keyframes summary-cell-edited {
+  from { background-color: rgb(47 125 112 / 0.32); }
+  to { background-color: #E3F2EE; }
+}
+
+.summary-cell-edited {
+  background-color: #E3F2EE;
+  box-shadow: inset 0 0 0 1px rgb(47 125 112 / 0.35);
+  animation: summary-cell-edited 1.4s ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .summary-cell-edited { animation: none; }
+}

@@ -3,8 +3,10 @@
 require "test_helper"
 
 class PasswordsControllerTest < ActionDispatch::IntegrationTest
+  # Changing a password on the form is a staff power; members get an emailed link
+  # instead (see MemberPasswordLinkTest).
   setup do
-    @user = users(:verified_user)
+    @user = users(:admin_user)
     sign_in_as(@user)
   end
 

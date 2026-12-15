@@ -45,14 +45,23 @@ class TradeStructureImporter
 
   # rows: an array of arrays, in the sheet's column order (A..). Dates in the header
   # row are Date objects; money cells are numeric.
+  # Writes the whole workbook inside one transaction with the project row locked:
+  # a failure halfway leaves nothing half-written, and two imports cannot interleave.
   def import(rows)
+    @project.with_lock { import_locked(rows) }
+    result
+  end
+
+  private
+
+  def import_locked(rows)
     header_index = rows.index { |row| row.compact.map(&:to_s).map(&:strip).include?("ITEM") }
-    return result if header_index.nil?
+    return if header_index.nil?
 
     header = rows[header_index]
     month_columns = header.each_with_index.select { |value, _| value.is_a?(Date) }
                           .to_h { |value, index| [ index, value.beginning_of_month ] }
-    return result if month_columns.empty?
+    return if month_columns.empty?
 
     periods = project.periods_for!(month_columns.values.uniq).index_by(&:starts_on)
 
@@ -101,8 +110,6 @@ class TradeStructureImporter
 
     result
   end
-
-  private
 
   def preliminary_row?(name, amount, row, month_columns)
     return false if amount.nil?

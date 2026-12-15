@@ -10,77 +10,28 @@
       </p>
     </div>
     <div class="flex flex-wrap items-center gap-2">
-      <%= link_to "Cash flow PDF", cash_flow_admin_project_path(@project, format: :pdf), target: "_blank",
+      <%= link_to "Cash flow PDF", cash_flow_project_path(@project, format: :pdf), target: "_blank",
             class: "px-3.5 py-2 rounded-xl text-sm font-semibold bg-accent text-on-dark hover:bg-accent-dark transition" %>
-      <%= link_to "CSV", cash_flow_admin_project_path(@project, format: :csv),
+      <%= link_to "CSV", cash_flow_project_path(@project, format: :csv),
             class: "px-3 py-2 rounded-xl text-xs font-semibold text-muted hover:text-foreground" %>
-      <%= link_to "Trade structure", admin_project_trade_disciplines_path(@project),
+      <%= link_to "Summary", summary_project_path(@project),
             class: "px-3.5 py-2 rounded-xl text-sm font-semibold bg-surface border border-border-strong hover:border-accent/40 transition" %>
-      <%= link_to "Add trade", new_admin_project_trade_path(@project),
+      <%= link_to "Trade structure", project_trade_disciplines_path(@project),
             class: "px-3.5 py-2 rounded-xl text-sm font-semibold bg-surface border border-border-strong hover:border-accent/40 transition" %>
-      <%= link_to "Settings", edit_admin_project_path(@project),
-            class: "px-3.5 py-2 rounded-xl text-sm font-semibold text-muted hover:text-foreground" %>
+      <%= link_to "Payment certificates", project_payment_certificates_path(@project),
+            class: "px-3.5 py-2 rounded-xl text-sm font-semibold bg-surface border border-border-strong hover:border-accent/40 transition" %>
+      <%= link_to "Imports", project_imports_path(@project),
+            class: "px-3.5 py-2 rounded-xl text-sm font-semibold bg-surface border border-border-strong hover:border-accent/40 transition" %>
+      <% unless Current.user.client? %>
+        <%= link_to "Add trade", new_project_trade_path(@project),
+              class: "px-3.5 py-2 rounded-xl text-sm font-semibold bg-surface border border-border-strong hover:border-accent/40 transition" %>
+      <% end %>
+      <% if Current.user.staff? %>
+        <%= link_to "Settings", edit_project_path(@project),
+              class: "px-3.5 py-2 rounded-xl text-sm font-semibold text-muted hover:text-foreground" %>
+      <% end %>
     </div>
   </div>
-
-  <% if @last_import %>
-    <% amber_import = @last_import.partially_correlated? %>
-    <% import_body = amber_import ? "text-amber-ink" : "text-muted" %>
-    <% import_strong = amber_import ? "text-amber-ink" : "text-foreground" %>
-    <section class="rounded-2xl border p-4 shadow-panel <%= @last_import.uncorrelated? ? 'bg-danger/10 border-danger/40' : (amber_import ? 'bg-amber-bg border-amber-border' : 'bg-surface border-card-border') %>">
-      <div class="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 class="text-xs font-bold uppercase tracking-wider <%= @last_import.uncorrelated? ? 'text-danger-ink' : 'text-navy' %>">
-          Last import · <%= @last_import.created_at.strftime("%d %b %y %H:%M") %>
-        </h2>
-        <span class="text-[10px] font-bold uppercase tracking-wider <%= @last_import.uncorrelated? ? 'text-danger-ink' : (amber_import ? 'text-amber-text' : 'text-accent-strong') %>">
-          <%= @last_import.correlation_label %>
-        </span>
-      </div>
-      <p class="text-xs <%= import_body %> mt-1.5">
-        <% if @last_import.workbook_filename.present? %>
-          Workbook <span class="font-semibold <%= import_strong %>"><%= @last_import.workbook_filename %></span> —
-          <%= pluralize(@last_import.trades, "trade") %>, <%= cash(@last_import.total_cents, @project) %> ·
-        <% end %>
-        <% if @last_import.programme_filename.present? %>
-          Programme <span class="font-semibold <%= import_strong %>"><%= @last_import.programme_filename %></span> —
-          <%= pluralize(@last_import.activities, "activity", plural: "activities") %> ·
-          <span class="font-semibold <%= @last_import.dated_trades.zero? ? 'text-danger-ink' : import_strong %>">
-            <%= @last_import.dated_trades %> of <%= @last_import.total_trades %> trades dated from the schedule
-          </span>
-          <% if @last_import.unlinked_activities.positive? %>
-            · <%= @last_import.unlinked_activities %> activities not linked to a trade
-          <% end %>
-        <% end %>
-      </p>
-
-      <% if @last_import.awaiting_workbook? %>
-        <p class="text-xs <%= import_body %> mt-2">
-          Programme saved. Import the <span class="font-semibold <%= import_strong %>">cash flow workbook</span> and the
-          trades will be dated from these activities automatically.
-        </p>
-      <% elsif @last_import.uncorrelated? %>
-        <p class="text-xs text-danger-ink font-semibold mt-2">
-          The programme and the cash flow were not correlated: no trade matched an activity.
-          Set a match pattern on a trade (Edit trade) or link activities by hand.
-        </p>
-      <% elsif amber_import %>
-        <p class="text-xs text-amber-text font-medium mt-2">
-          <%= @last_import.unmatched_trades.size %> trade(s) were not matched to an activity and keep their money-derived dates:
-        </p>
-        <div class="flex flex-wrap gap-1.5 mt-1.5">
-          <% @last_import.unmatched_trades.first(14).each do |name| %>
-            <span class="text-[11px] px-1.5 py-0.5 rounded bg-white border border-amber-chip-border text-navy"><%= name %></span>
-          <% end %>
-          <% if @last_import.unmatched_trades.size > 14 %>
-            <span class="text-[11px] text-amber-ink">+ <%= @last_import.unmatched_trades.size - 14 %> more</span>
-          <% end %>
-        </div>
-        <p class="text-[11px] text-amber-ink mt-1.5">
-          Give one of them a match pattern (Edit trade) or link activities by hand; the ones listed are the trades the programme could not find.
-        </p>
-      <% end %>
-    </section>
-  <% end %>
 
   <div class="p-4 rounded-2xl bg-navy border border-navy shadow-panel">
     <div class="flex flex-wrap items-end justify-between gap-4">
@@ -95,7 +46,9 @@
         <% end %>
         <p>Allowance (<%= number_to_percentage(@forecast.contingency_pct, precision: 1) %>)
           <span class="font-semibold">+<%= cash(@forecast.contingency_cents, @project) %></span></p>
-        <p><%= link_to "Change the stance", edit_admin_project_path(@project), class: "font-medium text-teal-light hover:underline" %></p>
+        <% if Current.user.staff? %>
+          <p><%= link_to "Change the stance", edit_project_path(@project), class: "font-medium text-teal-light hover:underline" %></p>
+        <% end %>
       </div>
     </div>
   </div>
@@ -108,7 +61,7 @@
     <div class="p-4 rounded-2xl bg-surface border border-card-border border-t-[3px] border-t-teal shadow-panel">
       <p class="text-[10px] font-medium uppercase tracking-wider text-navy-soft">Forecast cash</p>
       <p class="text-xl font-bold text-navy mt-1"><%= cash(@result.forecast_total_cents, @project) %></p>
-      <p class="text-xs text-navy-soft mt-1"><%= @delays.size.zero? ? "no delays recorded" : "#{@result.delayed_rows.size} trades stretched" %></p>
+      <p class="text-xs text-navy-soft mt-1"><%= @delays.size.zero? ? "no delays recorded" : "#{@result.delayed_rows.size} trades delayed" %></p>
     </div>
     <div class="p-4 rounded-2xl bg-surface border border-card-border border-t-[3px] border-t-teal shadow-panel">
       <p class="text-[10px] font-medium uppercase tracking-wider text-navy-soft">Days lost</p>
@@ -128,11 +81,18 @@
     </div>
   </div>
 
-  <section class="rounded-2xl bg-surface border border-card-border shadow-panel overflow-hidden">
-    <div class="px-4 py-3 bg-card-head border-b border-card-border flex flex-wrap items-center justify-between gap-2">
-      <h2 class="text-xs font-bold uppercase tracking-wider text-navy">Delays — days actually lost</h2>
-      <span class="text-xs text-navy-soft">a delay stretches the forecast; it adds no cost</span>
-    </div>
+  <section id="delays" class="rounded-2xl bg-surface border border-card-border shadow-panel overflow-hidden">
+    <details class="group" <%= "open" if params[:open] == "delays" %>>
+      <summary class="px-4 py-3 bg-card-head flex flex-wrap items-center justify-between gap-2 cursor-pointer list-none [&::-webkit-details-marker]:hidden">
+        <span class="flex items-center gap-2 min-w-0">
+          <%= icon "caret-right", class: "w-3.5 h-3.5 flex-shrink-0 text-navy-soft transition-transform group-open:rotate-90" %>
+          <h2 class="text-xs font-bold uppercase tracking-wider text-navy">Delays — days actually lost</h2>
+        </span>
+        <span class="text-xs text-navy-soft">
+          <%= pluralize(@delays.size, "delay") %> · a delay moves the forecast timing; it adds no cost
+        </span>
+      </summary>
+      <div class="border-t border-card-border">
 
     <% if @delays.any? %>
       <ul class="divide-y divide-border text-sm">
@@ -146,13 +106,13 @@
               <p class="text-xs text-navy-soft">
                 <%= delay.starts_on.strftime("%d %b %y") %> → <%= delay.finishes_on.strftime("%d %b %y") %>
                 · <%= delay.days_label %>
-                · <%= delay.scope == "project" ? "all trades" : delay.trade_discipline&.name %>
-                · <%= delay.method %>
+                · <%= delay.applies_to_label %>
+                · <%= delay.method_label %>
               </p>
             </div>
-            <%= button_to "Remove", admin_project_delay_path(@project, delay), method: :delete,
-                  form: { data: { turbo_confirm: "Remove this delay?" } },
-                  class: "text-[11px] font-semibold text-muted hover:text-danger-ink cursor-pointer" %>
+            <% unless Current.user.client? %>
+              <%= button_to "Remove", project_delay_path(@project, delay), method: :delete, form: { data: { turbo_confirm: "Remove this delay?" } }, class: "text-[11px] font-semibold text-muted hover:text-danger-ink cursor-pointer" %>
+            <% end %>
           </li>
         <% end %>
       </ul>
@@ -160,137 +120,175 @@
       <p class="px-4 py-3 text-xs text-navy-soft">No delays recorded — the forecast is the baseline.</p>
     <% end %>
 
+    <% unless Current.user.client? %>
     <div class="p-4 border-t border-border bg-surface-2/60">
-      <%= form_with url: admin_project_delays_path(@project), scope: :project_delay, class: "space-y-3" do |form| %>
+      <%= form_with url: project_delays_path(@project), scope: :project_delay, class: "space-y-3" do |form| %>
         <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3">
           <div>
-            <%= form.label :kind, "Delay", class: "block text-[10px] font-bold uppercase tracking-wider text-muted mb-1" %>
+            <%= form.label :kind, "Delay", class: "form-label" %>
             <%= form.select :kind, options_for_select(ProjectDelay::KIND_LABELS.map { |key, label| [ label, key ] }, @delay.kind), {},
-                  class: "w-full px-3 py-2 rounded-lg text-sm" %>
+                  class: "form-control w-full px-3 py-2 text-sm" %>
           </div>
           <div>
-            <%= form.label :starts_on, "From", class: "block text-[10px] font-bold uppercase tracking-wider text-muted mb-1" %>
-            <%= form.date_field :starts_on, value: @delay.starts_on || Date.current, required: true, class: "w-full px-3 py-2 rounded-lg text-sm" %>
+            <%= form.label :starts_on, "From", class: "form-label" %>
+            <%= form.date_field :starts_on, value: @delay.starts_on || Date.current, required: true, class: "form-control w-full px-3 py-2 text-sm" %>
           </div>
           <div>
-            <%= form.label :finishes_on, "To", class: "block text-[10px] font-bold uppercase tracking-wider text-muted mb-1" %>
-            <%= form.date_field :finishes_on, value: @delay.finishes_on || Date.current, required: true, class: "w-full px-3 py-2 rounded-lg text-sm" %>
+            <%= form.label :finishes_on, "To", class: "form-label" %>
+            <%= form.date_field :finishes_on, value: @delay.finishes_on || Date.current, required: true, class: "form-control w-full px-3 py-2 text-sm" %>
           </div>
           <div>
-            <%= form.label :days_lost, "Days lost (halves ok)", class: "block text-[10px] font-bold uppercase tracking-wider text-muted mb-1" %>
+            <%= form.label :days_lost, "Days lost (halves ok)", class: "form-label" %>
             <%= form.number_field :days_lost, min: 0.5, step: 0.5, value: @delay.days_lost || 1, required: true,
-                  class: "w-full px-3 py-2 rounded-lg text-sm" %>
+                  class: "form-control w-full px-3 py-2 text-sm" %>
           </div>
           <div>
-            <%= form.label :method, "Effect", class: "block text-[10px] font-bold uppercase tracking-wider text-muted mb-1" %>
-            <%= form.select :method, [ [ "Stretch", "stretch" ], [ "Shift", "shift" ] ], {}, class: "w-full px-3 py-2 rounded-lg text-sm" %>
+            <%= form.label :method, "Effect", class: "form-label" %>
+            <%= form.select :method, ProjectDelay::METHOD_LABELS.map { |key, label| [ label, key ] }, {},
+                  class: "form-control w-full px-3 py-2 text-sm" %>
           </div>
           <div>
-            <%= form.label :scope, "Applies to", class: "block text-[10px] font-bold uppercase tracking-wider text-muted mb-1" %>
+            <%= form.label :scope, "Applies to", class: "form-label" %>
             <%= form.select :scope, [ [ "All trades", "project" ], [ "One discipline", "discipline" ] ], {},
-                  class: "w-full px-3 py-2 rounded-lg text-sm" %>
+                  class: "form-control w-full px-3 py-2 text-sm" %>
           </div>
           <div>
-            <%= form.label :trade_discipline_id, "Discipline", class: "block text-[10px] font-bold uppercase tracking-wider text-muted mb-1" %>
+            <%= form.label :trade_discipline_id, "Discipline", class: "form-label" %>
             <%= form.collection_select :trade_discipline_id, @project.trade_disciplines.ordered, :id, :name,
-                  { include_blank: "—" }, class: "w-full px-3 py-2 rounded-lg text-sm" %>
+                  { include_blank: "—" }, class: "form-control w-full px-3 py-2 text-sm" %>
           </div>
         </div>
         <div class="flex flex-wrap items-end gap-3">
           <div class="flex-1 min-w-[14rem]">
-            <%= form.label :label, "Note (optional)", class: "block text-[10px] font-bold uppercase tracking-wider text-muted mb-1" %>
-            <%= form.text_field :label, placeholder: "e.g. March rain", class: "w-full px-3 py-2 rounded-lg text-sm" %>
+            <%= form.label :label, "Note (optional)", class: "form-label" %>
+            <%= form.text_field :label, placeholder: "e.g. March rain", class: "form-control w-full px-3 py-2 text-sm" %>
           </div>
           <%= form.submit "Record delay",
-                class: "px-4 py-2 rounded-xl text-xs font-bold bg-accent text-on-dark hover:bg-accent-dark transition cursor-pointer" %>
+                class: "px-4 py-2 rounded-xl text-xs font-bold form-submit transition cursor-pointer" %>
         </div>
       <% end %>
     </div>
+    <% end %>
+      </div>
+    </details>
   </section>
 
-  <section class="rounded-2xl bg-surface border border-border shadow-sm overflow-hidden">
+  <% variation_total = @variations.sum(&:amount_cents) %>
+  <section id="variations" class="rounded-2xl bg-surface border border-card-border shadow-panel overflow-hidden">
+    <details class="group" <%= "open" if params[:open] == "variations" %>>
+      <summary class="px-4 py-3 bg-card-head flex flex-wrap items-center justify-between gap-2 cursor-pointer list-none [&::-webkit-details-marker]:hidden">
+        <span class="flex items-center gap-2 min-w-0">
+          <%= icon "caret-right", class: "w-3.5 h-3.5 flex-shrink-0 text-navy-soft transition-transform group-open:rotate-90" %>
+          <h2 class="text-xs font-bold uppercase tracking-wider text-navy">Additions &amp; variations</h2>
+        </span>
+        <span class="text-xs text-navy-soft">
+          <% if @variations.empty? %>
+            no additions or variations recorded
+          <% else %>
+            <%= pluralize(@variations.size, "variation") %> ·
+            <% if variation_total.zero? %>
+              no net change
+            <% else %>
+              <%= variation_total.negative? ? "−" : "+" %><%= cash(variation_total.abs, @project) %> net
+            <% end %>
+          <% end %>
+        </span>
+      </summary>
+      <div class="border-t border-card-border">
+        <% if @variations.any? %>
+          <ul class="divide-y divide-border text-sm">
+            <% @variations.each do |variation| %>
+              <% amount = variation.amount_cents.to_i %>
+              <li class="px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
+                <div class="min-w-0">
+                  <p class="font-medium text-navy"><%= variation.description %></p>
+                  <p class="text-xs text-navy-soft">
+                    <%= variation.window_label %> · <%= variation.effect_label %>
+                  </p>
+                </div>
+                <div class="flex items-center gap-3">
+                  <span class="font-semibold whitespace-nowrap <%= amount.negative? ? 'text-danger-ink' : 'text-accent-strong' %>">
+                    <%= amount.negative? ? "−" : "+" %><%= cash(amount.abs, @project) %>
+                  </span>
+                  <% unless Current.user.client? %>
+                    <%= link_to "Edit", edit_project_variation_path(@project, variation),
+                          class: "text-[11px] font-semibold text-muted hover:text-foreground" %>
+                    <%= button_to "Remove", project_variation_path(@project, variation), method: :delete,
+                          form: { data: { turbo_confirm: "Remove this variation?" } },
+                          class: "text-[11px] font-semibold text-muted hover:text-danger-ink cursor-pointer" %>
+                  <% end %>
+                </div>
+              </li>
+            <% end %>
+          </ul>
+        <% else %>
+          <p class="px-4 py-3 text-xs text-navy-soft">
+            No additions or variations recorded — the forecast is the imported plan with delays applied.
+          </p>
+        <% end %>
+
+        <% unless Current.user.client? %>
+          <div class="p-4 border-t border-border bg-surface-2/60 space-y-2">
+            <%= form_with model: @variation, url: project_variations_path(@project), class: "space-y-2" do |form| %>
+              <%= render "admin/project_variations/fields", form: form, project: @project, amount: nil,
+                    submit_label: "Add variation" %>
+            <% end %>
+            <p class="form-help">
+              The amount spreads evenly across the months in the window (negative for an omission or credit).
+              <span class="font-semibold text-foreground">Extend PC Date</span> moves the project's completion date out to the
+              variation's finish when that is later; <span class="font-semibold text-foreground">Hold PC Date</span> leaves the
+              completion date where it is.
+            </p>
+          </div>
+        <% end %>
+      </div>
+    </details>
+  </section>
+
+  <section id="import" class="rounded-2xl bg-surface border border-border shadow-sm overflow-hidden">
     <div class="px-4 py-3 border-b border-border flex flex-wrap items-center justify-between gap-2">
       <h2 class="text-xs font-bold uppercase tracking-wider text-foreground">Import</h2>
       <span class="text-xs text-muted">the workbook brings the structure and money; the programme brings the dates</span>
     </div>
     <div class="p-4 space-y-3 bg-surface-2/60">
-      <ol class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-        <li class="flex items-start gap-2 p-3 rounded-xl bg-background border border-border">
-          <span class="flex-shrink-0 w-5 h-5 rounded-full bg-accent text-on-dark font-bold text-[10px] flex items-center justify-center">1</span>
-          <span>
-            <span class="font-semibold text-foreground">Cash flow workbook (.xlsx)</span>
-            <span class="block text-muted">the trade disciplines, the trades and their monthly money</span>
-            <span class="block mt-1 font-semibold <%= @project.trades.exists? ? 'text-accent-strong' : 'text-muted' %>">
-              <%= @project.trades.exists? ? "✓ #{pluralize(@project.trades.count, 'trade')} on this project" : "not imported yet" %>
-            </span>
-          </span>
-        </li>
-        <li class="flex items-start gap-2 p-3 rounded-xl bg-background border border-border">
-          <span class="flex-shrink-0 w-5 h-5 rounded-full bg-primary text-on-dark font-bold text-[10px] flex items-center justify-center">2</span>
-          <span>
-            <span class="font-semibold text-foreground">Programme (.pdf or .xml)</span>
-            <span class="block text-muted">the activities and dates — each trade takes the span of its activities</span>
-            <span class="block mt-1 font-semibold <%= @project.activities.exists? ? 'text-accent-strong' : 'text-muted' %>">
-              <%= @project.activities.exists? ? "✓ #{pluralize(@project.activities.count, 'activity', plural: 'activities')} imported" : "not imported yet" %>
-            </span>
-          </span>
-        </li>
-      </ol>
-
-      <%= form_with url: import_admin_project_path(@project), multipart: true,
-            data: { controller: "import-progress", action: "submit->import-progress#submit",
-                    import_progress_busy_label_value: "Importing…" } do |form| %>
-        <div class="flex flex-wrap items-end gap-4">
-          <div>
-            <%= form.label :workbook, "Cash flow workbook (.xlsx)", class: "block text-[10px] font-bold uppercase tracking-wider text-muted mb-1" %>
-            <%= form.file_field :workbook, accept: ".xlsx",
-                  class: "text-xs text-muted file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-accent file:text-on-dark hover:file:bg-accent-dark cursor-pointer" %>
-          </div>
-          <div>
-            <%= form.label :programme, "Programme (.pdf or .xml)", class: "block text-[10px] font-bold uppercase tracking-wider text-muted mb-1" %>
-            <%= form.file_field :programme, accept: ".pdf,.xml",
-                  class: "text-xs text-muted file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-accent file:text-on-dark hover:file:bg-accent-dark cursor-pointer" %>
-          </div>
-          <%= form.submit "Import",
-                class: "px-4 py-2 rounded-xl text-xs font-bold bg-accent text-on-dark hover:bg-accent-dark transition cursor-pointer disabled:opacity-60 disabled:cursor-progress disabled:hover:bg-accent",
-                data: { import_progress_target: "submit" } %>
-        </div>
-
-        <%# Shown by import_progress_controller the moment Import is pressed. %>
-        <div class="hidden mt-3" data-import-progress-target="panel" role="status" aria-live="polite">
-          <div class="flex flex-wrap items-baseline justify-between gap-2 text-xs">
-            <span class="font-semibold text-foreground">Importing your files…</span>
-            <span class="text-muted">Projexa is reading the workbook and the programme — usually a few seconds</span>
-          </div>
-          <div class="mt-2 h-2 w-full rounded-full bg-surface-2 border border-border overflow-hidden"
-               role="progressbar" aria-label="Import in progress" aria-valuetext="Importing">
-            <div class="import-progress-fill h-full rounded-full bg-accent"></div>
-          </div>
-        </div>
-      <% end %>
-
-      <p class="text-[11px] text-muted">
-        <span class="font-semibold text-foreground">Order does not matter.</span>
-        Upload both at once and the workbook is read first; or upload the programme on its own now and the
-        workbook later — the trades are dated from the programme as soon as they exist. A file dropped in the
-        wrong field is placed by its type. Re-importing refreshes imported trades and leaves the ones you added alone.
-      </p>
+      <%= render "admin/project_imports/status" %>
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <p class="form-help">
+          <% if Current.user.client? %>
+            The import report shows the workbook and programme behind this forecast.
+          <% else %>
+            <span class="font-semibold text-foreground">Uploads and the import report live on the Imports page.</span>
+            The workbook brings the trades and money; the programme dates them — every import is kept.
+          <% end %>
+        </p>
+        <%= link_to(Current.user.client? ? "View import report →" : "Open Imports →",
+              project_imports_path(@project),
+              class: "px-3.5 py-2 rounded-xl text-sm font-semibold bg-surface border border-border-strong hover:border-accent/40 transition whitespace-nowrap") %>
+      </div>
     </div>
   </section>
 
-  <section class="rounded-2xl bg-surface border border-border shadow-sm overflow-hidden">
-    <div class="px-4 py-3 border-b border-border flex flex-wrap items-center justify-between gap-2">
-      <h2 class="text-xs font-bold uppercase tracking-wider text-foreground">Cash by month — baseline and forecast</h2>
-      <span class="text-xs text-muted">
-        <%= cash(@result.baseline_total_cents, @project) %> → <%= cash(@result.forecast_total_cents, @project) %>
-      </span>
-    </div>
+  <section id="cash-by-month" class="rounded-2xl bg-surface border border-card-border shadow-panel overflow-hidden">
+    <details class="group" <%= "open" if params[:open] == "cash-by-month" %>>
+      <summary class="px-4 py-3 bg-card-head flex flex-wrap items-center justify-between gap-2 cursor-pointer list-none [&::-webkit-details-marker]:hidden">
+        <span class="flex items-center gap-2 min-w-0">
+          <%= icon "caret-right", class: "w-3.5 h-3.5 flex-shrink-0 text-navy-soft transition-transform group-open:rotate-90" %>
+          <h2 class="text-xs font-bold uppercase tracking-wider text-navy">Cash by month — baseline and forecast</h2>
+        </span>
+        <span class="text-xs text-navy-soft">
+          <%= cash(@result.baseline_total_cents, @project) %> → <%= cash(@result.forecast_total_cents, @project) %>
+        </span>
+      </summary>
+      <div class="border-t border-card-border">
     <% if @result.months.any? %>
       <table class="w-full text-sm">
         <thead class="bg-surface-2/60 text-left">
           <tr>
             <th class="px-4 py-2 text-[10px] font-bold uppercase tracking-wider text-foreground">Month</th>
             <th class="px-4 py-2 text-[10px] font-bold uppercase tracking-wider text-foreground text-right">Baseline</th>
+            <% if @result.certificates? %>
+              <th class="px-4 py-2 text-[10px] font-bold uppercase tracking-wider text-foreground text-right">Certified (actual)</th>
+            <% end %>
             <th class="px-4 py-2 text-[10px] font-bold uppercase tracking-wider text-foreground text-right">Forecast</th>
             <th class="px-4 py-2 text-[10px] font-bold uppercase tracking-wider text-foreground text-right">Change</th>
             <th class="px-4 py-2 text-[10px] font-bold uppercase tracking-wider text-foreground text-right">Cumulative forecast</th>
@@ -300,10 +298,16 @@
           <% running = 0 %>
           <% @result.months.each do |month| %>
             <% base = @result.baseline_by_month[month]; forecast = @result.forecast_by_month[month]; delta = forecast - base %>
+            <% certified = @result.certified_actual_by_month[month].to_i %>
             <% running += forecast %>
             <tr>
               <td class="px-4 py-1.5 text-xs text-foreground"><%= month.strftime("%b %Y") %></td>
               <td class="px-4 py-1.5 text-xs text-right text-foreground"><%= cash(base, @project) %></td>
+              <% if @result.certificates? %>
+                <td class="px-4 py-1.5 text-xs text-right <%= certified.positive? ? 'font-semibold text-accent-strong' : 'text-muted' %>">
+                  <%= certified.positive? ? cash(certified, @project) : "—" %>
+                </td>
+              <% end %>
               <td class="px-4 py-1.5 text-xs text-right font-semibold text-foreground"><%= cash(forecast, @project) %></td>
               <td class="px-4 py-1.5 text-xs text-right <%= delta.positive? ? 'text-danger-ink' : (delta.negative? ? 'text-success-ink' : 'text-muted') %>">
                 <%= delta.zero? ? "—" : "#{delta.positive? ? '+' : ''}#{cash(delta, @project)}" %>
@@ -313,8 +317,20 @@
           <% end %>
         </tbody>
       </table>
+      <% if @result.certificates? %>
+        <p class="px-4 py-2.5 border-t border-border bg-surface-2/60 text-[11px] text-muted">
+          Payment certificates are built into the forecast:
+          <span class="font-semibold text-accent-strong"><%= cash(@result.certified_total_cents, @project) %></span> certified to date (actual) +
+          <span class="font-semibold text-foreground"><%= cash(@result.remaining_after_certificates_cents, @project) %></span> remaining contract value
+          spread over the months after the latest payment date.
+        </p>
+      <% end %>
     <% else %>
-      <p class="px-4 py-3 text-xs text-muted">No money recorded yet — add a trade or import a cash flow.</p>
+      <p class="px-4 py-3 text-xs text-muted">
+        <%= Current.user.client? ? "No money recorded yet." : "No money recorded yet — add a trade or import a cash flow." %>
+      </p>
     <% end %>
+      </div>
+    </details>
   </section>
 </div>

@@ -61,7 +61,7 @@ module Admin
 
     def requested_role
       requested = params.dig(:user, :role).to_s
-      %w[admin member].include?(requested) ? requested : "member"
+      %w[admin member client].include?(requested) ? requested : "member"
     end
 
     # A starting username from the email, made unique against the organization.

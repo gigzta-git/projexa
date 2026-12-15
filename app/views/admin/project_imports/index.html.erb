@@ -1,0 +1,46 @@
+<div class="space-y-6">
+  <div class="flex flex-wrap items-center justify-between gap-4">
+    <div class="flex items-center gap-3">
+      <%= link_to project_path(@project), class: "p-2 rounded-xl bg-surface border border-border-strong text-foreground hover:text-accent-strong transition", "aria-label": "Back" do %>
+        <%= icon "arrow-left", class: "w-5 h-5" %>
+      <% end %>
+      <div>
+        <p class="text-xs font-semibold uppercase tracking-wider text-muted">
+          <%= link_to @project.name, project_path(@project), class: "hover:text-accent-strong" %> · import report
+        </p>
+        <h1 class="text-2xl font-bold text-foreground tracking-tight mt-1">Import report</h1>
+        <p class="text-sm text-muted mt-1">
+          <% if @report %>
+            Latest import · <%= @report.created_at.strftime("%d %b %y %H:%M") %><% if @report.imported_by %> by <%= @report.imported_by.username %><% end %>
+            · <%= pluralize(@imports.size, "import") %> on record
+          <% else %>
+            No imports on record yet
+          <% end %>
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <% unless Current.user.client? %>
+    <%= render "upload" %>
+  <% end %>
+
+  <% if @report %>
+    <%= render "report", report: @report %>
+  <% else %>
+    <section class="rounded-2xl bg-surface border border-card-border shadow-panel p-6">
+      <p class="text-sm text-navy-soft">
+        <% if Current.user.client? %>
+          Nothing has been imported yet — the report will appear here once the project team imports the cash
+          flow workbook and the programme.
+        <% else %>
+          Nothing has been imported yet. Upload the cash flow workbook and the programme (PDF or XML) above —
+          the report will appear here.
+        <% end %>
+      </p>
+      <p class="mt-3">
+        <%= link_to "Back to the project", project_path(@project), class: "text-sm font-semibold text-teal-dark hover:underline" %>
+      </p>
+    </section>
+  <% end %>
+</div>

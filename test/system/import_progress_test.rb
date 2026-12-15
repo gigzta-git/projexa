@@ -16,7 +16,8 @@ class ImportProgressTest < ApplicationSystemTestCase
 
   test "pressing Import locks the button and shows the working bar immediately" do
     sign_in_as(@admin)
-    visit admin_project_path(@project)
+    visit project_imports_path(@project)
+    attach_file "Programme (.pdf or .xml)", Rails.root.join("test/fixtures/files/programme.xml")
     hold_the_form # keep the browser on the page: the busy state is what is under test
 
     click_button "Import"
@@ -30,7 +31,8 @@ class ImportProgressTest < ApplicationSystemTestCase
 
   test "a second submit while the import runs is refused" do
     sign_in_as(@admin)
-    visit admin_project_path(@project)
+    visit project_imports_path(@project)
+    attach_file "Programme (.pdf or .xml)", Rails.root.join("test/fixtures/files/programme.xml")
     hold_the_form
 
     click_button "Import"
@@ -39,7 +41,7 @@ class ImportProgressTest < ApplicationSystemTestCase
     # Dispatch a non-bubbling submit straight at the form, the way a queued script would.
     prevented = page.evaluate_script(<<~JS)
       (() => {
-        const form = document.querySelector("form[data-controller='import-progress']")
+        const form = document.querySelector("form[data-controller~='import-progress']")
         const event = new Event("submit", { cancelable: true })
         form.dispatchEvent(event)
         return event.defaultPrevented
@@ -51,7 +53,8 @@ class ImportProgressTest < ApplicationSystemTestCase
 
   test "the bar clears when the request never reaches the server" do
     sign_in_as(@admin)
-    visit admin_project_path(@project)
+    visit project_imports_path(@project)
+    attach_file "Programme (.pdf or .xml)", Rails.root.join("test/fixtures/files/programme.xml")
     hold_the_form
 
     click_button "Import"
@@ -65,7 +68,7 @@ class ImportProgressTest < ApplicationSystemTestCase
 
   test "a real import completes and shows the report" do
     sign_in_as(@admin)
-    visit admin_project_path(@project)
+    visit project_imports_path(@project)
 
     attach_file "Programme (.pdf or .xml)", Rails.root.join("test/fixtures/files/programme.xml")
     click_button "Import"
@@ -73,7 +76,9 @@ class ImportProgressTest < ApplicationSystemTestCase
     assert_text "5 activities saved — import the cash flow workbook and the trades will be dated from it"
     assert_equal 5, @project.activities.count
     assert_no_selector "[role='progressbar']", visible: true
-    assert_button "Import", disabled: false
+    assert_text "Import report"
+    # Back on a fresh page with no file chosen, the button waits for a file again.
+    assert_button "Import", disabled: true
   end
 
   # Stop the submit event at the Import panel, after the form's own handler has run
@@ -81,7 +86,7 @@ class ImportProgressTest < ApplicationSystemTestCase
   # browser does not navigate, so the busy state can be asserted without a race.
   def hold_the_form
     page.execute_script(<<~JS)
-      document.querySelector("form[data-controller='import-progress']").closest("section")
+      document.querySelector("form[data-controller~='import-progress']").closest("section")
         .addEventListener("submit", (event) => { event.preventDefault(); event.stopPropagation() })
     JS
   end

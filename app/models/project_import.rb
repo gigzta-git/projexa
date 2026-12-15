@@ -7,6 +7,11 @@ class ProjectImport < ApplicationRecord
   belongs_to :project
   belongs_to :imported_by, class_name: "User", optional: true
 
+  # The uploaded source files, kept so the import report can always be traced
+  # back to the workbook and the programme it was read from.
+  has_one_attached :workbook
+  has_one_attached :programme
+
   scope :latest_first, -> { order(created_at: :desc, id: :desc) }
 
   # The programme arrived before any trade existed to date.

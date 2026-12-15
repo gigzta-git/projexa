@@ -15,15 +15,24 @@
       <% end %>
 
       <div>
-        <%= form.label :name, "Organization name", class: "block text-xs font-semibold uppercase tracking-wider text-foreground mb-1.5" %>
-        <%= form.text_field :name, required: true, class: "w-full px-3.5 py-2.5 rounded-xl text-sm" %>
+        <%= form.label :name, "Organization name", class: "form-label" %>
+        <%= form.text_field :name, required: true, class: "form-control w-full px-3.5 py-2.5 text-sm" %>
       </div>
 
       <div>
-        <%= form.label :time_zone, "Timezone", class: "block text-xs font-semibold uppercase tracking-wider text-foreground mb-1.5" %>
+        <%= form.label :time_zone, "Timezone", class: "form-label" %>
         <%= form.time_zone_select :time_zone, nil, { default: Organization::DEFAULT_TIME_ZONE },
-              { class: "w-full px-3.5 py-2.5 rounded-xl text-sm" } %>
-        <p class="text-xs text-muted mt-1">Timestamps are shown in this zone.</p>
+              { class: "form-control w-full px-3.5 py-2.5 text-sm" } %>
+        <p class="form-help mt-1">Timestamps are shown in this zone.</p>
+      </div>
+
+      <div>
+        <%= form.label :currency, "Currency", class: "form-label" %>
+        <%= form.select :currency, options_for_select(Organization.currency_options, @organization.resolved_currency),
+              {}, class: "form-control w-full px-3.5 py-2.5 text-sm" %>
+        <p class="form-help mt-1">
+          Every amount in the organization is shown in this currency. New projects start in it; a project can still set its own.
+        </p>
       </div>
 
       <div class="flex flex-col sm:flex-row items-center sm:items-start gap-5" data-controller="avatar-preview">
@@ -31,14 +40,14 @@
           <%= org_brand_tag(@organization, classes: "w-20 h-20 text-3xl") %>
         </div>
         <div class="space-y-2 text-center sm:text-left w-full">
-          <%= form.label :logo, "Logo", class: "block text-xs font-semibold uppercase tracking-wider text-foreground" %>
-          <p class="text-xs text-muted">Shown in the header. PNG, JPEG or WEBP.</p>
+          <%= form.label :logo, "Logo", class: "form-label" %>
+          <p class="form-help">Shown in the header. PNG, JPEG or WEBP.</p>
           <%= form.file_field :logo, accept: "image/png,image/jpeg,image/webp",
                 data: { avatar_preview_target: "input", action: "avatar-preview#change" },
-                class: "block w-full text-xs text-muted file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-accent file:text-on-dark hover:file:bg-accent-dark cursor-pointer" %>
+                class: "form-file form-help block w-full text-xs file:mr-4 file:py-2 file:px-4 file:rounded-xl file:text-xs cursor-pointer" %>
           <% if @organization.logo.attached? %>
-            <label class="inline-flex items-center gap-2 mt-1 text-xs text-foreground hover:text-danger cursor-pointer">
-              <%= form.check_box :remove_logo, {}, "1", "0" %>
+            <label class="inline-flex items-center gap-2 mt-1 text-xs text-form-label hover:text-danger cursor-pointer">
+              <%= form.check_box :remove_logo, { class: "form-checkbox" }, "1", "0" %>
               <span>Remove current logo</span>
             </label>
           <% end %>
@@ -46,7 +55,7 @@
       </div>
 
       <%= form.submit "Save settings",
-            class: "w-full px-4 py-2.5 rounded-xl text-sm font-bold bg-accent text-on-dark hover:bg-accent-dark transition cursor-pointer" %>
+            class: "w-full px-4 py-2.5 rounded-xl text-sm font-bold form-submit transition cursor-pointer" %>
     <% end %>
   </div>
 </div>

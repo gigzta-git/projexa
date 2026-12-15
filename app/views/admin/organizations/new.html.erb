@@ -23,23 +23,23 @@
       <% end %>
 
       <div>
-        <%= label_tag "organization[name]", "Name", class: "block text-xs font-semibold uppercase tracking-wider text-foreground mb-1.5" %>
+        <%= label_tag "organization[name]", "Name", class: "form-label" %>
         <%= text_field_tag "organization[name]", @organization.name, required: true, autofocus: true,
-              placeholder: "e.g. Acme Produce Co", class: "w-full px-3.5 py-2.5 rounded-xl text-sm" %>
+              placeholder: "e.g. Acme Produce Co", class: "form-control w-full px-3.5 py-2.5 text-sm" %>
       </div>
 
       <div>
-        <%= label_tag "organization[time_zone]", "Timezone", class: "block text-xs font-semibold uppercase tracking-wider text-foreground mb-1.5" %>
+        <%= label_tag "organization[time_zone]", "Timezone", class: "form-label" %>
         <%= time_zone_select "organization", :time_zone, nil, { default: Organization::DEFAULT_TIME_ZONE },
-              { class: "w-full px-3.5 py-2.5 rounded-xl text-sm" } %>
-        <p class="text-xs text-muted mt-1">Their screens show timestamps in this zone.</p>
+              { class: "form-control w-full px-3.5 py-2.5 text-sm" } %>
+        <p class="form-help mt-1">Their screens show timestamps in this zone.</p>
       </div>
 
       <div>
-        <%= label_tag "organization[logo]", "Logo (optional)", class: "block text-xs font-semibold uppercase tracking-wider text-foreground mb-1.5" %>
+        <%= label_tag "organization[logo]", "Logo (optional)", class: "form-label" %>
         <%= file_field_tag "organization[logo]", accept: "image/png,image/jpeg,image/webp",
-              class: "block w-full text-xs text-muted file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-accent file:text-on-dark hover:file:bg-accent-dark cursor-pointer" %>
-        <p class="text-xs text-muted mt-1">Shown in their header. PNG, JPEG or WEBP.</p>
+              class: "form-file form-help block w-full text-xs file:mr-4 file:py-2 file:px-4 file:rounded-xl file:text-xs cursor-pointer" %>
+        <p class="form-help mt-1">Shown in their header. PNG, JPEG or WEBP.</p>
       </div>
     </div>
 
@@ -57,18 +57,18 @@
 
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
-          <%= label_tag "user[username]", "Username", class: "block text-xs font-semibold uppercase tracking-wider text-foreground mb-1.5" %>
+          <%= label_tag "user[username]", "Username", class: "form-label" %>
           <%= text_field_tag "user[username]", @admin.username, required: true, autocomplete: "off",
-                data: { "1p-ignore": "true", lpignore: "true" }, class: "w-full px-3.5 py-2.5 rounded-xl text-sm" %>
+                data: { "1p-ignore": "true", lpignore: "true" }, class: "form-control w-full px-3.5 py-2.5 text-sm" %>
         </div>
         <div>
-          <%= label_tag "user[email]", "Email", class: "block text-xs font-semibold uppercase tracking-wider text-foreground mb-1.5" %>
+          <%= label_tag "user[email]", "Email", class: "form-label" %>
           <%= email_field_tag "user[email]", @admin.email, required: true,
-                placeholder: "admin@example.com", class: "w-full px-3.5 py-2.5 rounded-xl text-sm" %>
+                placeholder: "admin@example.com", class: "form-control w-full px-3.5 py-2.5 text-sm" %>
         </div>
       </div>
 
-      <p class="text-xs text-muted">
+      <p class="form-help">
         No password is set here. The invitation email carries the only link that sets one,
         and it works for seven days.
       </p>
@@ -76,8 +76,8 @@
 
     <div class="flex flex-wrap items-center gap-3">
       <%= form.submit "Create organization and invite",
-            class: "px-4 py-2.5 rounded-xl text-sm font-bold bg-accent text-on-dark hover:bg-accent-dark transition cursor-pointer" %>
-      <%= link_to "Cancel", admin_organizations_path, class: "px-3 py-2 text-sm font-semibold text-muted hover:text-foreground" %>
+            class: "px-4 py-2.5 rounded-xl text-sm font-bold form-submit transition cursor-pointer" %>
+      <%= link_to "Cancel", admin_organizations_path, class: "form-cancel px-3 py-2 text-sm font-semibold" %>
     </div>
   <% end %>
 </div>

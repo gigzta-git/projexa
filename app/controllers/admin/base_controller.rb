@@ -29,6 +29,33 @@ module Admin
       redirect_to root_path, alert: "You are not authorized to access the admin area."
     end
 
+    # Projects and the trade structure beneath them are open to an organization's
+    # admins and to the members and clients an admin has shared a project with. Every
+    # other admin screen stays staff-only.
+    def require_project_member_or_staff
+      return if Current.user&.staff?
+      return if Current.user&.member_or_client? && Current.user.organization_id.present?
+
+      redirect_to root_path, alert: "You are not authorized to access the admin area."
+    end
+
+    # Clients see the projects shared with them read-only: every page inside one is
+    # open to them, but nothing they press there may change the project (uploading and
+    # confirming payment certificates is the one write they are allowed).
+    def require_project_editor
+      return unless Current.user&.client?
+
+      target = defined?(@project) && @project&.persisted? ? project_path(@project) : projects_path
+      redirect_to target, alert: "Clients have read-only access to projects — that change is not allowed."
+    end
+
+    # The projects this person may open — every organization project for an admin,
+    # the shared ones for a member. The project-scoped controllers look projects up
+    # through this, so an unshared project is simply not found.
+    def accessible_projects
+      Current.user ? Current.user.accessible_projects : Project.none
+    end
+
     # Only the platform super_admin.
     def require_super_admin
       return if Current.user&.super_admin?
