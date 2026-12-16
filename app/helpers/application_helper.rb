@@ -19,21 +19,6 @@ module ApplicationHelper
     render_initial_avatar(user, classes, **options)
   end
 
-  # The project the top bar's Trade disciplines link points at: the one this request is
-  # inside, or the project this person was last working in. nil when there is none
-  # they may open (the platform super admin, a first-time admin, a member with
-  # nothing shared).
-  def nav_structure_project
-    user = Current.user
-    return nil unless user&.organization_id.present?
-
-    project = @project if defined?(@project)
-    project = nil unless project&.persisted? && user.accessible_project?(project)
-    project ||= user.last_project if user.last_project && user.accessible_project?(user.last_project)
-    project ||= user.sole_accessible_project
-    project
-  end
-
   # Cents → "$1,234,567.89" in the project's currency (its own, else the
   # organization's, else AUD).
   def cash(cents, project = nil)

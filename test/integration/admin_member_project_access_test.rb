@@ -240,7 +240,7 @@ class AdminMemberProjectAccessTest < ActionDispatch::IntegrationTest
     assert_response :not_found
   end
 
-  test "the member's top bar shows Projects and Trade disciplines only" do
+  test "the member's top bar shows Projects only; Trade disciplines is on the project page" do
     share(@project)
     sign_in_as @member
 
@@ -249,12 +249,13 @@ class AdminMemberProjectAccessTest < ActionDispatch::IntegrationTest
     assert_response :success
     nav = css_select("nav a")
     assert_includes nav.map { |link| link.text.strip }, "Projects"
-    assert_includes nav.map { |link| link.text.strip }, "Trade disciplines"
+    assert_not_includes nav.map { |link| link.text.strip }, "Trade disciplines"
     %w[Dashboard Users Activity Settings].each do |label|
       assert_not_includes nav.map { |link| link.text.strip }, label,
                           "a member with project access should not see #{label} in the bar"
     end
-    assert_select "nav a[href=?]", project_trade_disciplines_path(@project), count: 2
+    assert_select "nav a[href=?]", project_trade_disciplines_path(@project), count: 0
+    assert_select "main a[href=?]", project_trade_disciplines_path(@project), text: "Trade disciplines", minimum: 1
   end
 
   test "the admin screens stay shut for a member with project access" do

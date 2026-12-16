@@ -116,13 +116,14 @@ class ClientRoleTest < ActionDispatch::IntegrationTest
     assert_select "a[href=?]", new_project_path, count: 0
   end
 
-  test "a client's navigation shows Projects and Trade disciplines only" do
+  test "a client's top navigation shows Projects only" do
     sign_in_as @client
     get project_path(@project)
 
     assert_response :success
     assert_select "nav a[href=?]", projects_path, text: "Projects", count: 2 # desktop + mobile rows
-    assert_select "nav a[href=?]", project_trade_disciplines_path(@project), text: "Trade disciplines", count: 2
+    assert_select "nav a", text: "Trade disciplines", count: 0
+    assert_select "main a[href=?]", project_trade_disciplines_path(@project), text: "Trade disciplines", minimum: 1
     assert_select "nav a", text: "Dashboard", count: 0
     assert_select "nav a", text: "Users", count: 0
     assert_select "nav a", text: "Activity", count: 0

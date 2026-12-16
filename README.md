@@ -33,6 +33,16 @@ bin/setup            # bundle install, db:prepare
 bin/dev              # Rails + Tailwind watcher
 ```
 
+System dependency: **poppler** (`pdftotext`) is recommended for PDF imports — it gives
+the programme and payment certificate PDFs layout-preserving text. When it is not
+installed (e.g. some managed hosts) both fall back to the pure-Ruby `pdf-reader`,
+so uploads still work; install it where you want the preferred path:
+
+```sh
+brew install poppler                 # macOS
+sudo apt-get install poppler-utils   # Debian / Ubuntu
+```
+
 The database is created fresh from a single migration,
 `db/migrate/20260101000000_create_projexa_schema.rb`. Change the schema with a new
 migration and let `db/schema.rb` follow — the two must stay in step, because
@@ -88,7 +98,8 @@ Importing a programme replaces them from the schedule:
 
 - **MSPDI XML** (Microsoft Project's own export) is read exactly with Nokogiri.
 - **The printed PDF** is read as text — `pdftotext -layout` when poppler is installed,
-  `pdf-reader` otherwise — and parsed by column position.
+  `pdf-reader` otherwise — and parsed by column position. Payment certificate PDFs
+  prefer `pdftotext` too and fall back to `pdf-reader` when it is unavailable.
 
 Activities are matched to trades **by name** (exact, then a multi-word containment),
 or by a **keyword pattern** on the trade where the names differ. Patterns match whole

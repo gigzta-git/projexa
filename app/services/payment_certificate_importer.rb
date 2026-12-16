@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "open3"
+require "pdf/reader"
 
 # Reads a payment schedule / certificate (the Queensland BIFA s76 Payment Schedule an
 # assessor issues in answer to a progress claim) and turns it into a PaymentCertificate
@@ -36,16 +37,26 @@ class PaymentCertificateImporter
         source_filename: source_filename.presence || File.basename(path.to_s)).import(parsed)
   end
 
-  # pdftotext -layout keeps the row and column structure the parser needs.
+  # pdftotext -layout keeps the row and column structure the parser needs. When
+  # poppler is not installed (some managed hosts) or fails, fall back to the pure-Ruby
+  # PDF::Reader — it reads the payment schedule's summary, Schedule of Values and
+  # reasons just as well for this printed-spreadsheet document.
   def self.pdf_text(path)
-    output, status = Open3.capture2("pdftotext", "-layout", path.to_s, "-")
-    unless status.success? && output.present?
-      raise Error, "The PDF could not be read — is it the payment schedule the assessor issued?"
+    begin
+      output, status = Open3.capture2("pdftotext", "-layout", path.to_s, "-")
+      return output if status.success? && output.present?
+    rescue Errno::ENOENT
+      # poppler is not installed: fall through to the pure-Ruby reader.
     end
 
-    output
-  rescue Errno::ENOENT
-    raise Error, "pdftotext is not installed, so a payment schedule PDF cannot be read."
+    text = begin
+      PDF::Reader.new(path.to_s).pages.map(&:text).join("\n")
+    rescue StandardError
+      nil
+    end
+    return text if text.present?
+
+    raise Error, "The PDF could not be read — is it the payment schedule the assessor issued?"
   end
 
   def self.parse(text)
@@ -114,7 +125,8 @@ class PaymentCertificateImporter
       previously_certified_cents: cents(flat[/Less: Total Previously Certified:\s*\$\s*([\d,]+\.\d{2})/, 1]),
       assessed_to_date_cents: cents(flat[/Nett Valuation of Works Assessed to Date:\s*\$\s*([\d,]+\.\d{2})/, 1]),
       gst_cents: cents(flat[/Add: GST @ 10%:\s*\$\s*([\d,]+\.\d{2})/, 1]),
-      total_incl_gst_cents: cents(flat[/TOTAL AMOUNT OF THIS PAYMENT SCHEDULE \(INCL\. GST\)\s+([\d,]+\.\d{2})/, 1]),
+      total_incl_gst_cents: cents(flat[/TOTAL AMOUNT OF THIS PAYMENT SCHEDULE \(INCL\. GST\)\s+([\d,]+\.\d{2})/, 1] ||
+                                  flat[/TOTAL AMOUNT OF THIS PAYMENT\s+([\d,]+\.\d{2})\s+SCHEDULE \(INCL\. GST\)/, 1]),
       original_contract_sum_cents: cents(flat[/Original Contract Sum \(excl\. GST\):\s*\$\s*([\d,]+\.\d{2})/, 1]),
       approved_variations_cents: cents(flat[/Approved Variations to Date:\s*\$\s*([\d,]+\.\d{2})/, 1]),
       adjusted_contract_sum_cents: cents(flat[/Adjusted Contract Sum \(excl\. GST\):\s*\$\s*([\d,]+\.\d{2})/, 1]),

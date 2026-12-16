@@ -38,14 +38,11 @@
                 <%= link_to "Dashboard", admin_dashboard_path,
                       class: "top-nav-item #{current_page?(admin_dashboard_path) ? 'top-nav-item-active' : ''}" %>
               <% end %>
-              <%# A member or client given a project works inside Projects and Trade disciplines only. %>
+              <%# A member or client given a project works inside Projects; Trade disciplines is
+                  reached from the project header, so it is not duplicated in the top bar. %>
               <% if Current.user.staff? || Current.user.project_access? %>
                 <%= link_to "Projects", projects_path,
-                      class: "top-nav-item #{%w[projects trades project_delays].include?(controller_name) ? 'top-nav-item-active' : ''}" %>
-                <% if (structure_project = nav_structure_project) %>
-                  <%= link_to "Trade disciplines", project_trade_disciplines_path(structure_project),
-                        class: "top-nav-item #{controller_name == 'trade_disciplines' ? 'top-nav-item-active' : ''}" %>
-                <% end %>
+                      class: "top-nav-item #{%w[projects trade_disciplines trades project_delays].include?(controller_name) ? 'top-nav-item-active' : ''}" %>
               <% end %>
               <% if Current.user.staff? %>
                 <%= link_to "Users", admin_users_path,
@@ -89,11 +86,7 @@
           <% end %>
           <% if Current.user.staff? || Current.user.project_access? %>
             <%= link_to "Projects", projects_path,
-                  class: "top-nav-item whitespace-nowrap #{%w[projects trades project_delays].include?(controller_name) ? 'top-nav-item-active' : ''}" %>
-            <% if (structure_project = nav_structure_project) %>
-              <%= link_to "Trade disciplines", project_trade_disciplines_path(structure_project),
-                    class: "top-nav-item whitespace-nowrap #{controller_name == 'trade_disciplines' ? 'top-nav-item-active' : ''}" %>
-            <% end %>
+                  class: "top-nav-item whitespace-nowrap #{%w[projects trade_disciplines trades project_delays].include?(controller_name) ? 'top-nav-item-active' : ''}" %>
           <% end %>
           <% if Current.user.staff? %>
             <%= link_to "Users", admin_users_path,

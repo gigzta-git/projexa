@@ -156,26 +156,39 @@ class PaymentCertificateImporterTest < ActiveSupport::TestCase
 
     assert_match(/does not look like a payment schedule/, error.message)
   end
-  test "pdf_text reads via pdftotext and refuses a failed or missing extractor" do
+  test "pdf_text prefers pdftotext and falls back to pdf-reader when poppler is missing or fails" do
     status = Struct.new(:success?).new(true)
     Open3.stub(:capture2, [ "schedule text", status ]) do
       assert_equal "schedule text", PaymentCertificateImporter.pdf_text("schedule.pdf")
     end
 
-    failed = Struct.new(:success?).new(false)
-    Open3.stub(:capture2, [ "", failed ]) do
-      error = assert_raises(PaymentCertificateImporter::Error) do
-        PaymentCertificateImporter.pdf_text("schedule.pdf")
+    fake_pdf = Struct.new(:pages).new([ Struct.new(:text).new("fallback text") ])
+    Open3.stub(:capture2, ->(*) { raise Errno::ENOENT }) do
+      PDF::Reader.stub(:new, fake_pdf) do
+        assert_equal "fallback text", PaymentCertificateImporter.pdf_text("schedule.pdf")
       end
-      assert_match(/PDF could not be read/, error.message)
     end
 
-    Open3.stub(:capture2, ->(*) { raise Errno::ENOENT }) do
-      error = assert_raises(PaymentCertificateImporter::Error) do
-        PaymentCertificateImporter.pdf_text("schedule.pdf")
+    failed = Struct.new(:success?).new(false)
+    Open3.stub(:capture2, [ "", failed ]) do
+      PDF::Reader.stub(:new, ->(*) { raise PDF::Reader::MalformedPDFError, "broken pdf" }) do
+        error = assert_raises(PaymentCertificateImporter::Error) do
+          PaymentCertificateImporter.pdf_text("schedule.pdf")
+        end
+        assert_match(/PDF could not be read/, error.message)
       end
-      assert_match(/pdftotext is not installed/, error.message)
     end
+  end
+
+  test "the total including GST parses when PDF::Reader wraps the amount inside the title" do
+    wrapped = @text.sub(
+      /TOTAL AMOUNT OF THIS PAYMENT\nSCHEDULE \(INCL\. GST\)\n\s*([\d,]+\.\d{2})/,
+      "TOTAL AMOUNT OF THIS PAYMENT\n\\1\nSCHEDULE (INCL. GST)"
+    )
+    assert_not_equal @text, wrapped, "the fixture was rewritten into the wrapped layout"
+
+    parsed = PaymentCertificateImporter.parse(wrapped)
+    assert_equal 105_287_651, parsed[:summary][:total_incl_gst_cents]
   end
 
   test "a document whose Schedule of Values cannot be read is refused" do
