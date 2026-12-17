@@ -460,6 +460,8 @@ class CalculationCertificatesTest < ActiveSupport::TestCase
 
     report = cert.report
     assert_equal 7_293_516_539, report["totals"]["contract_total_cents"]
+    assert_equal 101_335_158, report["totals"]["claimed_cents"]
+    assert_equal(-5_619_112, report["totals"]["assessment_adjustment_cents"])
     assert_equal 6_181_216_714, report["totals"]["remaining_cents"]
     touched = report["trades"].index_by { |row| row["trade_name"] }
     assert_equal [ "Precast", "Scaffold" ], touched.keys.sort

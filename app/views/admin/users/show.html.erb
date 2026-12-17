@@ -74,37 +74,40 @@
     <% end %>
   </section>
 
-  <% if @user.email.blank? %>
-    <section id="set-password" class="p-5 rounded-2xl bg-surface border border-border space-y-4">
-      <div>
-        <h2 class="text-xs font-bold uppercase tracking-wider text-foreground">Set password</h2>
-        <p class="text-sm text-muted mt-1">
+  <section id="set-password" class="p-5 rounded-2xl bg-surface border border-border space-y-4">
+    <div>
+      <h2 class="text-xs font-bold uppercase tracking-wider text-foreground">Set password</h2>
+      <p class="text-sm text-muted mt-1">
+        <% if @user.email.blank? %>
           <%= @user.username %> has no email address, so they can't reset their password by email.
           Choose a password for them here — they can sign in with it straight away.
-        </p>
+        <% else %>
+          Choose a new password for <%= @user.username %> here, or they can reset it themselves by email.
+          They can sign in with it straight away.
+        <% end %>
+      </p>
+    </div>
+
+    <% if @user.errors.any? %>
+      <div class="p-4 bg-danger/10 border border-danger/40 text-danger-ink rounded-xl text-sm">
+        <ul class="list-disc list-inside space-y-1">
+          <% @user.errors.full_messages.each do |message| %><li><%= message %></li><% end %>
+        </ul>
       </div>
+    <% end %>
 
-      <% if @user.errors.any? %>
-        <div class="p-4 bg-danger/10 border border-danger/40 text-danger-ink rounded-xl text-sm">
-          <ul class="list-disc list-inside space-y-1">
-            <% @user.errors.full_messages.each do |message| %><li><%= message %></li><% end %>
-          </ul>
-        </div>
-      <% end %>
-
-      <%= form_with model: @user, url: set_password_admin_user_path(@user), method: :patch, class: "space-y-4" do |form| %>
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <%= render "shared/password_field", form: form, attribute: :password,
-                label: "New password", required: true, autocomplete: "new-password", ignore_autofill: true,
-                placeholder: "Minimum 6 characters" %>
-          <%= render "shared/password_field", form: form, attribute: :password_confirmation,
-                label: "Confirm password", required: true, autocomplete: "new-password", ignore_autofill: true %>
-        </div>
-        <%= form.submit "Set password",
-              class: "px-4 py-2 rounded-xl text-xs font-bold form-submit transition cursor-pointer" %>
-      <% end %>
-    </section>
-  <% end %>
+    <%= form_with model: @user, url: set_password_admin_user_path(@user), method: :patch, class: "space-y-4" do |form| %>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <%= render "shared/password_field", form: form, attribute: :password,
+              label: "New password", required: true, autocomplete: "new-password", ignore_autofill: true,
+              placeholder: "Minimum 6 characters" %>
+        <%= render "shared/password_field", form: form, attribute: :password_confirmation,
+              label: "Confirm password", required: true, autocomplete: "new-password", ignore_autofill: true %>
+      </div>
+      <%= form.submit "Set password",
+            class: "px-4 py-2 rounded-xl text-xs font-bold form-submit transition cursor-pointer" %>
+    <% end %>
+  </section>
 
   <% if Current.user.admin? && @user.member_or_client? && @projects %>
     <section class="p-5 rounded-2xl bg-surface border border-border">

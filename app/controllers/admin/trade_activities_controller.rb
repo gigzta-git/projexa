@@ -12,13 +12,14 @@ module Admin
     before_action :set_project
     before_action :set_trade
     before_action :set_activity, only: %i[ edit update destroy ]
+    before_action :set_return_to, only: %i[ edit update ]
     before_action :require_project_editor
 
     def create
       @trade_activity = @trade.trade_activities.new(activity_params)
       if assign_amount(@trade_activity) && @trade_activity.save
         audit!(@trade_activity, :created)
-        redirect_to project_trade_path(@project, @trade), notice: "Activity '#{@trade_activity.name}' added."
+        redirect_to after_change_path, notice: "Activity '#{@trade_activity.name}' added."
       else
         load_trade_page
         render "admin/trades/show", status: :unprocessable_entity
@@ -34,7 +35,7 @@ module Admin
 
       if @trade_activity.save
         audit!(@trade_activity, :updated)
-        redirect_to project_trade_path(@project, @trade), notice: "Activity '#{@trade_activity.name}' updated."
+        redirect_to after_change_path, notice: "Activity '#{@trade_activity.name}' updated."
       else
         render :edit, status: :unprocessable_entity
       end
@@ -44,7 +45,7 @@ module Admin
       name = @trade_activity.name
       audit!(@trade_activity, :deleted)
       @trade_activity.destroy!
-      redirect_to project_trade_path(@project, @trade), notice: "Activity '#{name}' removed."
+      redirect_to after_change_path, notice: "Activity '#{name}' removed."
     end
 
     private
@@ -65,6 +66,25 @@ module Admin
 
     def set_activity
       @trade_activity = @trade.trade_activities.find(params[:id])
+    end
+
+    def set_return_to
+      @return_to = safe_return_to
+    end
+
+    # Where the change goes back to: the list the user opened the activity from
+    # (discipline / trade disciplines) when it sent a return_to, otherwise the trade.
+    def after_change_path
+      safe_return_to || project_trade_path(@project, @trade)
+    end
+
+    # Only a local path from this app is accepted, so return_to cannot send the user
+    # to another site.
+    def safe_return_to
+      path = params[:return_to].to_s
+      return nil unless path.start_with?("/") && !path.start_with?("//") && !path.include?("\\")
+
+      path
     end
 
     def activity_params

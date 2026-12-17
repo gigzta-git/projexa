@@ -1,0 +1,32 @@
+<%# locals: (project:, trade:, activities:, return_to:) %>
+<div class="space-y-2">
+  <ul class="divide-y divide-line-soft rounded-xl bg-surface border border-line-mid text-sm">
+    <% activities.each do |activity| %>
+      <li class="px-3 py-2 flex flex-wrap items-center justify-between gap-3">
+        <div class="min-w-0">
+          <p class="font-medium text-ink truncate"><%= activity.name %></p>
+          <p class="text-xs text-ink-secondary">
+            <%= activity.window_label %> · <%= activity.spread_label %>
+            <% if activity.spread == "on_date" %> · on <%= activity.occurs_on_date.strftime("%d %b %y") %><% end %>
+          </p>
+        </div>
+        <div class="flex items-center gap-3">
+          <span class="font-medium text-ink whitespace-nowrap"><%= cash(activity.amount_cents, project) %></span>
+          <% unless Current.user.client? %>
+            <%= link_to "Edit", edit_project_trade_activity_path(project, trade, activity, return_to: return_to),
+                  class: "text-xs font-medium text-teal-link hover:underline" %>
+            <%= button_to "Remove", project_trade_activity_path(project, trade, activity, return_to: return_to), method: :delete,
+                  form: { data: { turbo_confirm: "Remove #{activity.name}?" } },
+                  class: "text-[11px] font-semibold text-ink-secondary hover:text-danger-ink cursor-pointer" %>
+          <% end %>
+        </div>
+      </li>
+    <% end %>
+  </ul>
+  <% unless Current.user.client? %>
+    <div class="flex justify-end">
+      <%= link_to "Add activity", project_trade_path(project, trade, anchor: "activities"),
+            class: "text-xs font-medium text-teal-link hover:underline" %>
+    </div>
+  <% end %>
+</div>

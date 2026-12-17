@@ -43,17 +43,24 @@
       <span class="text-xs text-navy-soft">the PDF the assessor issued (Building Industry Fairness Payment Schedule)</span>
     </div>
     <div class="p-4 space-y-3">
-      <%= form_with url: project_payment_certificates_path(@project), multipart: true, class: "flex flex-wrap items-end gap-4",
-            data: { controller: "file-submit", action: "change->file-submit#refresh" } do |form| %>
-        <div>
-          <%= form.label :document, "Payment schedule (PDF)", class: "form-label" %>
-          <%= form.file_field :document, accept: ".pdf", required: true,
-                class: "form-file form-help text-xs file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:text-xs cursor-pointer",
-                data: { file_submit_target: "input" } %>
+      <%= form_with url: project_payment_certificates_path(@project), multipart: true, class: "space-y-3",
+            data: { controller: "import-progress file-submit",
+                    action: "submit->import-progress#submit change->file-submit#refresh",
+                    import_progress_busy_label_value: "Importing…" } do |form| %>
+        <div class="flex flex-wrap items-end gap-4">
+          <div>
+            <%= form.label :document, "Payment schedule (PDF)", class: "form-label" %>
+            <%= form.file_field :document, accept: ".pdf", required: true,
+                  class: "form-file form-help text-xs file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:text-xs cursor-pointer",
+                  data: { file_submit_target: "input" } %>
+          </div>
+          <%= form.submit "Import payment schedule",
+                class: "px-4 py-2 rounded-xl text-xs font-bold form-submit transition cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed disabled:hover:bg-form-accent",
+                data: { import_progress_target: "submit", file_submit_target: "submit" } %>
         </div>
-        <%= form.submit "Import payment schedule",
-              class: "px-4 py-2 rounded-xl text-xs font-bold form-submit transition cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed disabled:hover:bg-form-accent",
-              data: { file_submit_target: "submit" } %>
+        <%= render "admin/shared/import_progress",
+              title: "Processing the payment schedule…",
+              hint: "Uploading and reading the PDF — usually a few seconds" %>
       <% end %>
       <p class="form-help">
         The upload is a draft until you review the report and confirm the import — nothing changes in the forecast

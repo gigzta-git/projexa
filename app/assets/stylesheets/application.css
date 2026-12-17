@@ -87,6 +87,22 @@
   background-color: #E3F2EE !important;
 }
 
+/* A payment certificate whose assessment differed from the claim: its payment month
+ * cell in the Payment certificates adjustment row is flagged amber with a warning icon. */
+.summary-certificate-diff {
+  background-color: #FFF0CD !important;
+  box-shadow: inset 0 0 0 1.5px rgb(180 120 25 / 0.55);
+  color: #6B4A12 !important;
+}
+
+.summary-certificate-diff:hover {
+  background-color: #FFF0CD !important;
+}
+
+.summary-certificate-diff-icon {
+  color: #855F1C;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .summary-cell-edited { animation: none; }
 }
@@ -136,4 +152,32 @@
 
 @media (prefers-reduced-motion: reduce) {
   .summary-cell-over-budget { animation: none; }
+}
+
+/* Switching the Summary side (Forecast / Baseline) or cell mode fetches the new
+ * view through its Turbo Frame. summary_loading_controller holds `.summary-loading`
+ * from the click until turbo:frame-render, because Turbo clears its own `busy`
+ * attribute before the large Summary HTML has finished swapping in. While it is
+ * on: a compact spinner beside the title, the grid gently dims, and a second
+ * request is blocked. */
+.summary-loading-status {
+  display: none;
+}
+
+#summary-page.summary-loading .summary-loading-status {
+  display: inline-flex;
+}
+
+#summary-content {
+  transition: opacity 120ms ease;
+}
+
+#summary-page.summary-loading #summary-content {
+  opacity: 0.65;
+  pointer-events: none;
+}
+
+#summary-page.summary-loading [data-summary-controls] {
+  pointer-events: none;
+  opacity: 0.7;
 }

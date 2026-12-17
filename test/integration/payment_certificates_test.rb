@@ -36,6 +36,18 @@ class AdminPaymentCertificatesTest < ActionDispatch::IntegrationTest
     post confirm_project_payment_certificate_path(@project, certificate)
   end
 
+  test "the payment schedule import form shows a working bar while the PDF is processed" do
+    sign_in_as @admin
+
+    get project_payment_certificates_path(@project)
+    assert_response :success
+    assert_select "form[data-controller~='import-progress'][data-action*='submit->import-progress#submit']"
+    assert_select "[data-import-progress-target='panel'][role='status']", count: 1
+    assert_select "[data-import-progress-target='panel'] [role='progressbar']"
+    assert_select "input[type=submit][value='Import payment schedule'][data-import-progress-target='submit']"
+    assert_match(/Processing the payment schedule/, response.body)
+  end
+
   test "uploading a payment schedule saves a draft to review, and confirming applies it to the forecast" do
     sign_in_as @admin
 
@@ -177,6 +189,91 @@ class AdminPaymentCertificatesTest < ActionDispatch::IntegrationTest
     refute_match(/Payment certificate · No\. 11/, response.body)
     assert_select "th", text: "Certified (actual)"
     assert_match /\$72,935,165\.39/, response.body
+  end
+
+  test "a confirmed certificate with an assessed difference is flagged on the Forecast Summary" do
+    sign_in_as @admin
+    upload_certificate
+    certificate = @project.payment_certificates.sole
+
+    # Draft certificates do not affect the forecast or flag the grid.
+    get summary_project_path(@project)
+    assert_response :success
+    assert_select "td.summary-certificate-diff", count: 0
+    assert_no_match(/Flagged payment certificate difference/, response.body)
+
+    confirm(certificate)
+    get summary_project_path(@project)
+    assert_response :success
+    assert_select "td.summary-certificate-diff[title*='Payment Schedule No. 11']"
+    assert_select "td.summary-certificate-diff[title*='56,191.12']"
+    assert_select "td.summary-certificate-diff svg"
+    assert_select "thead .summary-certificate-diff-icon"
+    assert_match(/assessment difference flagged/, response.body)
+    assert_match(/Flagged payment certificate difference/, response.body)
+    assert_match(/Payment Schedule No\. 11/, response.body)
+    assert_select "a[href=?]", project_payment_certificate_path(@project, certificate), minimum: 1
+    # The Baseline side keeps the same layout: the adjustment row shows dashes, the
+    # certificate difference is still flagged there, but no certificate money is added.
+    get summary_project_path(@project, side: "baseline")
+    assert_response :success
+    assert_select "td.summary-certificate-diff[title*='Payment Schedule No. 11']", text: /—/
+    assert_select "thead .summary-certificate-diff-icon"
+    assert_match(/Flagged payment certificate difference/, response.body)
+
+    get project_payment_certificate_path(@project, certificate)
+    assert_response :success
+    assert_select "div", text: /Assessment difference:/
+    assert_match(/flagged in the cashflow\s+Summary for/, response.body)
+  end
+
+  test "a confirmed certificate's payment summary is shown above the Summary grid" do
+    sign_in_as @admin
+    upload_certificate
+    certificate = @project.payment_certificates.sole
+
+    get summary_project_path(@project)
+    assert_select "section#payment-certificate-summary", count: 0, message: "drafts are not in the forecast summary"
+
+    confirm(certificate)
+    get summary_project_path(@project)
+    assert_response :success
+    assert_select "section#payment-certificate-summary" do
+      assert_select "h2", text: "Payment certificate summary"
+      assert_select "a[href=?]", project_payment_certificate_path(@project, certificate),
+                    text: "Payment Schedule No. 11"
+      assert_select "td", text: /Dec 2026/
+      assert_select "td", text: "$1,013,351.58"
+      assert_select "td", text: "$957,160.46"
+      assert_select "td", text: /56,191\.12/
+      assert_select "td", text: "$11,122,998.25"
+      assert_select "td", text: "$72,935,165.39"
+    end
+
+    # Same panel on both sides so the layout doesn't change when switching.
+    get summary_project_path(@project, side: "baseline")
+    assert_response :success
+    assert_select "section#payment-certificate-summary" do
+      assert_select "h2", text: "Payment certificate summary"
+      assert_select "a[href=?]", project_payment_certificate_path(@project, certificate),
+                    text: "Payment Schedule No. 11"
+    end
+  end
+
+  test "a certificate with no assessed difference is not flagged" do
+    certificate = @project.payment_certificates.create!(
+      number: 12, date_issued: Date.new(2027, 3, 10), reference_date: Date.new(2027, 2, 28),
+      payment_due_on: Date.new(2027, 3, 21), claimed_cents: 100_000_00, assessed_cents: 100_000_00,
+      previously_certified_cents: 0, assessed_to_date_cents: 100_000_00,
+      contract_total_cents: @project.total_cents, confirmed_at: Time.current
+    )
+    sign_in_as @admin
+
+    get summary_project_path(@project)
+    assert_response :success
+    assert_select "td.summary-certificate-diff", count: 0
+    assert_no_match(/Flagged payment certificate difference/, response.body)
+    assert_equal 0, certificate.difference_cents
   end
 
   test "a file that is not a PDF is refused" do

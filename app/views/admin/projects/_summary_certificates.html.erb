@@ -1,0 +1,61 @@
+<% if @confirmed_certificates.present? %>
+  <section id="payment-certificate-summary" class="rounded-2xl bg-surface border border-card-border shadow-panel overflow-hidden">
+    <div class="px-4 py-3 bg-card-head border-b border-card-border flex flex-wrap items-center justify-between gap-2">
+      <h2 class="text-xs font-bold uppercase tracking-wider text-navy">Payment certificate summary</h2>
+      <span class="text-xs text-navy-soft">
+        assessed amounts are booked as actual cash in their payment month · certified to date is cumulative
+      </span>
+    </div>
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm">
+        <thead class="bg-surface-2/60 text-left">
+          <tr>
+            <th class="px-4 py-2 text-[10px] font-bold uppercase tracking-wider text-foreground">Certificate</th>
+            <th class="px-4 py-2 text-[10px] font-bold uppercase tracking-wider text-foreground">Payment month</th>
+            <th class="px-4 py-2 text-[10px] font-bold uppercase tracking-wider text-foreground text-right">Claimed</th>
+            <th class="px-4 py-2 text-[10px] font-bold uppercase tracking-wider text-foreground text-right">Assessed (scheduled)</th>
+            <th class="px-4 py-2 text-[10px] font-bold uppercase tracking-wider text-foreground text-right">Difference</th>
+            <th class="px-4 py-2 text-[10px] font-bold uppercase tracking-wider text-foreground text-right">Certified to date</th>
+            <th class="px-4 py-2 text-[10px] font-bold uppercase tracking-wider text-foreground text-right">Contract total</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-border">
+          <% @confirmed_certificates.each do |certificate| %>
+            <% difference = certificate.difference_cents.to_i %>
+            <tr class="hover:bg-surface-2/40">
+              <td class="px-4 py-2 whitespace-nowrap">
+                <%= link_to "Payment Schedule No. #{certificate.number}",
+                      project_payment_certificate_path(@project, certificate),
+                      data: { turbo_frame: "_top" },
+                      class: "font-semibold text-accent-strong hover:underline" %>
+              </td>
+              <td class="px-4 py-2 text-navy-soft whitespace-nowrap">
+                <%= certificate.payment_due_on.strftime("%b %Y") %>
+                <span class="block text-[10px] text-muted">due <%= certificate.payment_due_on.strftime("%d %b %Y") %> · claimed to <%= certificate.reference_date.strftime("%d %b %Y") %></span>
+              </td>
+              <td class="px-4 py-2 text-right text-navy whitespace-nowrap tabular-nums">
+                <%= cash(certificate.claimed_cents, @project) %>
+              </td>
+              <td class="px-4 py-2 text-right font-semibold text-navy whitespace-nowrap tabular-nums">
+                <%= cash(certificate.assessed_cents, @project) %>
+              </td>
+              <td class="px-4 py-2 text-right font-semibold whitespace-nowrap tabular-nums <%= difference.negative? ? 'text-warning-ink' : 'text-navy' %>">
+                <% if difference.zero? %>
+                  —
+                <% else %>
+                  <%= difference.negative? ? "−" : "+" %><%= cash(difference.abs, @project) %>
+                <% end %>
+              </td>
+              <td class="px-4 py-2 text-right text-navy whitespace-nowrap tabular-nums">
+                <%= cash(certificate.assessed_to_date_cents, @project) %>
+              </td>
+              <td class="px-4 py-2 text-right text-navy-soft whitespace-nowrap tabular-nums">
+                <%= cash(certificate.contract_total_cents, @project) %>
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  </section>
+<% end %>

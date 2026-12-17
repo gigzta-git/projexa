@@ -44,7 +44,7 @@ class AdminPasswordChangeTest < ActionDispatch::IntegrationTest
     assert_equal "changed.new@example.com", @target.reload.email
   end
 
-  test "a user with no email has a Set password card on their admin page, email users do not" do
+  test "every user's admin page has a Set password card" do
     sign_in_as @admin
 
     get admin_user_path(users(:no_email_user))
@@ -53,10 +53,25 @@ class AdminPasswordChangeTest < ActionDispatch::IntegrationTest
     assert_select "form[action=?]", set_password_admin_user_path(users(:no_email_user))
     assert_select "input[name='user[password]']"
     assert_select "input[name='user[password_confirmation]']"
+    assert_select "section#set-password", text: /has no email address/
 
     get admin_user_path(@target)
     assert_response :success
-    assert_select "section#set-password", count: 0
+    assert_select "section#set-password h2", text: "Set password"
+    assert_select "form[action=?]", set_password_admin_user_path(@target)
+    assert_select "section#set-password", text: /reset it themselves by email/
+  end
+
+  test "an administrator sets an email user's password from the Set password card" do
+    sign_in_as @admin
+
+    patch set_password_admin_user_path(@target), params: { user: {
+      password: "Chosen1*Pass", password_confirmation: "Chosen1*Pass"
+    } }
+
+    assert_redirected_to admin_user_path(@target)
+    assert_match(/Password set for 'verified'/, flash[:notice])
+    assert @target.reload.authenticate("Chosen1*Pass")
   end
 
   test "an administrator sets a password for a no-email user from the card and signs out their sessions" do
@@ -89,18 +104,6 @@ class AdminPasswordChangeTest < ActionDispatch::IntegrationTest
     assert_response :unprocessable_entity
     assert_select "li", text: /Password confirmation doesn't match/i
     assert target.reload.authenticate("Secret1*3*5*"), "the old password stays"
-  end
-
-  test "the Set password action refuses a user who has an email address" do
-    sign_in_as @admin
-
-    patch set_password_admin_user_path(@target), params: { user: {
-      password: "Chosen1*Pass", password_confirmation: "Chosen1*Pass"
-    } }
-
-    assert_redirected_to admin_user_path(@target)
-    assert_match(/has an email address/, flash[:alert])
-    assert @target.reload.authenticate("Secret1*3*5*"), "the password is unchanged"
   end
 
   test "changing your own password still needs the current one" do

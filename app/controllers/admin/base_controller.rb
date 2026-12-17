@@ -73,6 +73,8 @@ module Admin
     end
 
     def current_cash_flow
+      return @cash_flow if defined?(@cash_flow) && @cash_flow&.persisted?
+
       remembered_cash_flow || @project&.default_cash_flow
     end
 

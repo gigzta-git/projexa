@@ -81,7 +81,7 @@ class SummaryInlineEditTest < ApplicationSystemTestCase
     scroll_left = 0
     60.times do
       scroll_left = page.evaluate_script(
-        "document.querySelector('[data-controller=\"summary-scroll\"]').scrollLeft"
+        "document.querySelector('[data-summary-scroll-target=\"container\"]').scrollLeft"
       )
       break if scroll_left > 0
       sleep 0.05
@@ -90,7 +90,7 @@ class SummaryInlineEditTest < ApplicationSystemTestCase
 
     metrics = page.evaluate_script(<<~JS)
       (() => {
-        const container = document.querySelector('[data-controller="summary-scroll"]')
+        const container = document.querySelector('[data-summary-scroll-target="container"]')
         const target = container.querySelector('[data-current-month]')
         const pinned = Array.from(container.querySelectorAll('[data-pinned-column]'))
           .reduce((sum, el) => sum + el.getBoundingClientRect().width, 0)
@@ -100,6 +100,32 @@ class SummaryInlineEditTest < ApplicationSystemTestCase
     JS
     assert_in_delta 0, metrics["delta"], 2,
                     "the current month header should sit just right of the pinned columns (#{metrics.inspect})"
+  end
+
+  test "switching Forecast and Baseline swaps the content in place and keeps the grid scroll" do
+    cash_flow = @project.cash_flows.create!(name: "First", forecast_stance: "balanced")
+    wide = @project.trade_disciplines.find_by!(code: "structure").trades.create!(
+      name: "Wide trade", starts_on: Date.current.prev_month(6).beginning_of_month,
+      finishes_on: Date.current.next_month(12).end_of_month
+    )
+    wide.set_cost!(amount_cents: 130_000_00)
+    sign_in_as @admin
+    visit summary_project_cash_flow_path(@project, cash_flow, side: "baseline")
+
+    container = find("[data-summary-scroll-target='container']")
+    page.execute_script("document.querySelector('[data-summary-scroll-target=\"container\"]').scrollLeft = 200")
+    assert_equal 200, container.evaluate_script("this.scrollLeft")
+    page.execute_script("window.__summaryMarker = 'kept'")
+
+    click_link "Forecast"
+    assert_selector "span", text: /forecast · amounts/, wait: 5
+    assert_current_path summary_project_cash_flow_path(@project, cash_flow)
+    assert_equal "kept", page.evaluate_script("window.__summaryMarker"),
+                 "the side switch should update the Summary in place (Turbo Frame), not reload the page"
+    assert_equal 200, page.evaluate_script(
+      "document.querySelector('[data-summary-scroll-target=\"container\"]').scrollLeft"
+    ), "the grid keeps its horizontal scroll across the side switch"
+    assert_current_path summary_project_cash_flow_path(@project, cash_flow)
   end
 
   test "leaving a cell without changing it deselects it with no request" do
