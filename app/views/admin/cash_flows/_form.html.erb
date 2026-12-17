@@ -1,0 +1,48 @@
+<div class="p-5 sm:p-6 rounded-2xl bg-surface border border-border space-y-5">
+  <%= form_with model: [project, cash_flow], class: "space-y-5" do |form| %>
+    <% if cash_flow.errors.any? %>
+      <div class="p-4 bg-danger/10 border border-danger/40 text-danger-ink rounded-xl text-sm">
+        <ul class="list-disc list-inside space-y-1">
+          <% cash_flow.errors.full_messages.each do |message| %><li><%= message %></li><% end %>
+        </ul>
+      </div>
+    <% end %>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <div>
+        <%= form.label :name, "Name", class: "form-label" %>
+        <%= form.text_field :name, required: true, placeholder: "e.g. Aggressive or Conservative",
+              class: "form-control w-full px-3.5 py-2.5 text-sm" %>
+        <p class="form-help mt-1">What this view is called on the project's cash flow list.</p>
+      </div>
+      <div>
+        <%= form.label :forecast_stance, "Cash flow stance", class: "form-label" %>
+        <%= form.select :forecast_stance,
+              options_for_select(CashFlow::STANCE_LABELS.map { |key, label| [ label, key ] }, cash_flow.forecast_stance),
+              {}, class: "form-control w-full px-3.5 py-2.5 text-sm" %>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <div>
+        <%= form.label :contingency_pct, "Contingency % (custom stance)", class: "form-label" %>
+        <%= form.number_field :contingency_pct, step: "0.01", min: 0, max: 100, value: cash_flow.contingency_pct,
+              class: "form-control w-full px-3.5 py-2.5 text-sm" %>
+      </div>
+      <div class="flex items-end">
+        <label class="form-chip inline-flex items-center gap-2 px-3 py-2.5 text-sm">
+          <%= form.check_box :include_provisional_sums, class: "form-checkbox" %>
+          <span>Count provisional sums</span>
+        </label>
+      </div>
+    </div>
+    <p class="form-help">A preset stance fills the allowance and provisional-sums switch; Custom uses the numbers above.</p>
+
+    <div class="flex flex-wrap items-center gap-3">
+      <%= form.submit(cash_flow.persisted? ? "Save cash flow" : "Create cash flow",
+            class: "px-4 py-2.5 rounded-xl text-sm font-bold form-submit transition cursor-pointer") %>
+      <%= link_to "Cancel", cash_flow.persisted? ? project_cash_flow_path(project, cash_flow) : project_path(project),
+            class: "form-cancel px-3 py-2 text-sm font-semibold" %>
+    </div>
+  <% end %>
+</div>

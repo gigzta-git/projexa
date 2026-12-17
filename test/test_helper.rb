@@ -27,6 +27,18 @@ module ActiveSupport
 
     include EnvHelpers
 
+    # The default cash flow's project view, where the project details live.
+    def cash_flow_view_path(project, cash_flow = nil, **options)
+      project_cash_flow_path(project, cash_flow || ensure_cash_flow(project), **options)
+    end
+
+    # A project created in tests starts with no cash flow; create a balanced first one
+    # when a test needs a cash flow view without exercising the creation wizard.
+    def ensure_cash_flow(project)
+      project.default_cash_flow ||
+        project.cash_flows.create!(name: "Balanced", forecast_stance: "balanced")
+    end
+
     # Sign in through the real form so the session cookie is the one the app sets.
     def sign_in_as(user, password: "Secret1*3*5*")
       # Reset the integration session (clears cookies) so switching users

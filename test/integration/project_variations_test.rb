@@ -33,7 +33,7 @@ class ProjectVariationsTest < ActionDispatch::IntegrationTest
   test "the project page has a collapsed Additions & variations card with the form for editors" do
     sign_in_as @admin
 
-    get project_path(@project)
+    get cash_flow_view_path(@project)
 
     assert_response :success
     assert_select "section#variations details:not([open])", count: 1
@@ -53,11 +53,12 @@ class ProjectVariationsTest < ActionDispatch::IntegrationTest
     member = users(:verified_user)
     member.project_memberships.create!(project: @project)
     sign_in_as member
+    get cash_flow_view_path(@project)
 
     variation = add_variation(description: "Extra facade glazing", amount: "85,000",
                               starts_on: "2027-03-01", finishes_on: "2027-05-31", effect: "extend_pc")
 
-    assert_redirected_to project_path(@project, open: "variations", anchor: "variations")
+    assert_redirected_to cash_flow_view_path(@project, open: "variations", anchor: "variations")
     assert_equal 85_000_00, variation.amount_cents
     assert_equal "extend_pc", variation.effect
     assert_match(/Variation 'Extra facade glazing' added — Extend PC Date/, flash[:notice])
@@ -91,11 +92,12 @@ class ProjectVariationsTest < ActionDispatch::IntegrationTest
 
   test "a negative variation deducts from the forecast and reads as a minus" do
     sign_in_as @admin
+    get cash_flow_view_path(@project)
 
     variation = add_variation(description: "Omitted joinery", amount: "-12,000",
                               starts_on: "2027-03-01", finishes_on: "2027-04-30")
 
-    assert_redirected_to project_path(@project, open: "variations", anchor: "variations")
+    assert_redirected_to cash_flow_view_path(@project, open: "variations", anchor: "variations")
     assert_equal(-12_000_00, variation.amount_cents)
     assert_equal 588_000_00, CashFlowForecast.new(@project.reload).call.forecast_total_cents
 
@@ -175,7 +177,7 @@ class ProjectVariationsTest < ActionDispatch::IntegrationTest
     client.project_memberships.create!(project: @project)
     sign_in_as client
 
-    get project_path(@project)
+    get cash_flow_view_path(@project)
     assert_response :success
     assert_select "section#variations", text: /Extra facade glazing/
     assert_select "section#variations form[action=?]", project_variations_path(@project), count: 0

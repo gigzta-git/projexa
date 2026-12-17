@@ -18,7 +18,7 @@ class ProjectSectionsCollapseTest < ActionDispatch::IntegrationTest
   test "both sections use the same card-head header and start collapsed" do
     sign_in_as @admin
 
-    get project_path(@project)
+    get cash_flow_view_path(@project)
     assert_response :success
 
     assert_select "section#delays summary.bg-card-head", count: 1
@@ -35,12 +35,12 @@ class ProjectSectionsCollapseTest < ActionDispatch::IntegrationTest
   test "an open query parameter expands the requested section only" do
     sign_in_as @admin
 
-    get project_path(@project, open: "cash-by-month", anchor: "cash-by-month")
+    get cash_flow_view_path(@project), params: { open: "cash-by-month", anchor: "cash-by-month" }
     assert_response :success
     assert_select "section#cash-by-month details[open]", count: 1
     assert_select "section#delays details:not([open])", count: 1
 
-    get project_path(@project, open: "delays", anchor: "delays")
+    get cash_flow_view_path(@project), params: { open: "delays", anchor: "delays" }
     assert_select "section#delays details[open]", count: 1
     assert_select "section#cash-by-month details:not([open])", count: 1
   end

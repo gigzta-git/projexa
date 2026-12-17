@@ -157,7 +157,7 @@ class ProgrammeImport
     activities = project.activities.dated.where(summary: false).to_a
     return if activities.empty?
 
-    project.trades.includes(:trade_discipline, :trade_activities).find_each do |trade|
+    project.trades.includes(:trade_discipline, :activity_links).find_each do |trade|
       next if trade.manually_linked? # hand-made links are never undone by an import
 
       links, dated = link_one(trade, activities)
@@ -169,12 +169,12 @@ class ProgrammeImport
   # Links one trade to the activities that match it (replacing the imported links it
   # had) and re-dates it. Returns [links made, dated?].
   def link_one(trade, activities)
-    trade.trade_activities.imported.destroy_all
+    trade.activity_links.imported.destroy_all
     matches = activities.select { |activity| match?(trade, activity.name) }
     return [ 0, false ] if matches.empty?
 
-    matches.each { |activity| trade.trade_activities.create!(activity: activity, origin: "imported") }
-    [ matches.size, trade.apply_programme_dates! ]
+    matches.each { |activity| trade.activity_links.create!(activity: activity, origin: "imported") }
+    [ matches.size, trade.apply_activity_dates! ]
   end
 
   private

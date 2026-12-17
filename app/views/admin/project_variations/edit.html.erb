@@ -1,6 +1,6 @@
 <div class="max-w-3xl mx-auto space-y-6">
   <div class="flex items-center gap-4 pb-4 border-b border-border">
-    <%= link_to project_path(@project, open: "variations", anchor: "variations"), class: "p-2 rounded-xl bg-surface border border-border-strong text-foreground hover:bg-background transition", "aria-label": "Back" do %>
+    <%= link_to project_variation_path(@project, @variation), class: "p-2 rounded-xl bg-surface border border-border-strong text-foreground hover:bg-background transition", "aria-label": "Back" do %>
       <%= icon "arrow-left", class: "w-5 h-5" %>
     <% end %>
     <div>
@@ -21,7 +21,8 @@
         </div>
       <% end %>
 
-      <%= render "fields", form: form, project: @project, amount: @amount, submit_label: "Save variation" %>
+      <%= render "fields", form: form, project: @project, amount: @amount, submit_label: "Save variation",
+            activities_locked: @variation.has_activities? %>
     <% end %>
   </div>
 </div>

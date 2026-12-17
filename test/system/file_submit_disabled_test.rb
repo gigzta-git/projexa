@@ -31,7 +31,7 @@ class FileSubmitDisabledTest < ApplicationSystemTestCase
 
     assert_button "Import", disabled: true
 
-    attach_file "Cash flow workbook (.xlsx)", Rails.root.join("test/fixtures/files/programme.xml")
+    attach_file "Choose workbook file", Rails.root.join("test/fixtures/files/programme.xml")
     assert_button "Import", disabled: false
   end
 end

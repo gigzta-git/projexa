@@ -1,0 +1,8 @@
+<% help = variation.amount_cents.to_i.negative? ?
+     "Costs are entered as positive amounts — this variation is an omission, so its activities' money is deducted." :
+     "The variation's amount is the total of its activities; its window spans their dates." %>
+<%= render "admin/activity_lines/form",
+      activity: activity, project: project,
+      url: activity.persisted? ? project_variation_activity_path(project, variation, activity) : project_variation_activities_path(project, variation),
+      method: activity.persisted? ? :patch : :post,
+      help_text: help %>

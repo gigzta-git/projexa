@@ -62,7 +62,7 @@ class ImportSafetyTest < ActiveSupport::TestCase
     end
 
     assert_equal 0, @project.activities.count, "activities are rolled back"
-    assert_equal 0, TradeActivity.count, "links are rolled back"
+    assert_equal 0, ActivityLink.count, "links are rolled back"
     assert_equal [ Date.new(2027, 1, 4), Date.new(2027, 4, 30) ],
                  [ trade.reload.starts_on, trade.finishes_on ], "the trade dates are untouched"
   end

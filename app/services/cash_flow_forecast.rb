@@ -20,7 +20,22 @@
 # window (negative amounts deduct). They sit on the forecast only — the baseline stays
 # the plan as imported — and on top of a confirmed certificate's forecast.
 class CashFlowForecast
-  Row = Struct.new(:trade, :baseline, :forecast, :new_start, :new_finish, :delay_days, :method, keyword_init: true) do
+  # One of a trade's own activities, with its cash before and after the trade's
+  # delays are applied.
+  ActivityRow = Struct.new(:activity, :baseline, :forecast, keyword_init: true) do
+    def baseline_cents = baseline.values.sum
+    def forecast_cents = forecast.values.sum
+  end
+
+  # The part of a trade's total not claimed by its activities, which stays on the
+  # trade itself.
+  RemainderRow = Struct.new(:baseline, :forecast, keyword_init: true) do
+    def baseline_cents = baseline.values.sum
+    def forecast_cents = forecast.values.sum
+  end
+
+  Row = Struct.new(:trade, :baseline, :forecast, :new_start, :new_finish, :delay_days, :method,
+                   :activity_rows, :remainder, keyword_init: true) do
     def baseline_cents = baseline.values.sum
     def forecast_cents = forecast.values.sum
     def delta_cents = forecast_cents - baseline_cents
@@ -73,11 +88,12 @@ class CashFlowForecast
     @calendar = ProjectCalendar.new(project)
     @delays = project.delays.to_a
     @certificates = project.payment_certificates.confirmed.latest_first.to_a
-    @variations = project.project_variations.ordered.to_a
+    @variations = project.project_variations.ordered.includes(:variation_activities).to_a
   end
 
   def call
-    rows = @project.trades.includes(:trade_costs, :trade_discipline).ordered.map { |trade| build_row(trade) }
+    rows = @project.trades.includes(:trade_costs, :trade_discipline, :trade_activities).ordered
+                  .map { |trade| build_row(trade) }
     additions = variation_by_month
     months = (rows.flat_map { |row| row.baseline.keys + row.forecast.keys } + additions.keys).uniq.sort
 
@@ -93,15 +109,12 @@ class CashFlowForecast
 
   private
 
-  # Each approved addition or variation spread evenly across the months its window
-  # covers. Negative amounts (credits/omissions) keep their sign.
+  # Each approved addition or variation by month: its activities' own shapes when it
+  # has them, otherwise its amount spread evenly across its window. Negative amounts
+  # (credits/omissions) keep their sign.
   def variation_by_month
     @variation_by_month ||= @variations.each_with_object(Hash.new(0)) do |variation, series|
-      months = @calendar.months_between(variation.starts_on, variation.finishes_on)
-      next if months.empty?
-
-      parts = MoneySplitter.allocate(variation.amount_cents.to_i, Array.new(months.size, 1.0))
-      months.each_with_index { |month, index| series[month] += parts[index] }
+      variation.month_series(@calendar).each { |month, cents| series[month] += cents }
     end.reject { |_month, cents| cents.zero? }
   end
 
@@ -111,11 +124,68 @@ class CashFlowForecast
     delay_days = affecting.sum { |delay| delay.days_for(trade).to_f }
     method = delay_method(affecting)
     forecast = delay_days.positive? ? apply(trade, baseline, delay_days, method) : baseline
+    activity_rows, remainder = activity_breakdown(trade, baseline, forecast, delay_days, method)
 
     Row.new(trade: trade, baseline: baseline, forecast: forecast,
             delay_days: delay_days, method: delay_days.positive? ? method : nil,
             new_start: delay_days.positive? ? shifted(trade.starts_on, delay_days) : trade.starts_on,
-            new_finish: delay_days.positive? ? shifted(trade.finishes_on, delay_days) : trade.finishes_on)
+            new_finish: delay_days.positive? ? shifted(trade.finishes_on, delay_days) : trade.finishes_on,
+            activity_rows: activity_rows, remainder: remainder)
+  end
+
+  # The trade's own activities as their own month series, shifted with the trade's
+  # delays so they can be shown under its row in the Summary grid. Whatever the
+  # activities do not claim (the remainder on the trade) is its own row; rounding
+  # cents from the delay stretch are folded into the last row so the rows always add
+  # up to the trade's own forecast.
+  def activity_breakdown(trade, trade_baseline, trade_forecast, delay_days, method)
+    activities = trade.trade_activities.sort_by { |activity| [ activity.starts_on, activity.id ] }
+    return [ [], nil ] if activities.empty?
+
+    rows = activities.map do |activity|
+      baseline = activity.monthly_amounts(@calendar).reject { |_month, cents| cents.zero? }
+      forecast = delay_days.positive? ? apply(trade, baseline, delay_days, method) : baseline.dup
+      ActivityRow.new(activity: activity, baseline: baseline, forecast: forecast)
+    end
+
+    claimed = rows.each_with_object(Hash.new(0)) do |entry, series|
+      entry.baseline.each { |month, cents| series[month] += cents }
+    end
+    remainder_baseline = trade_baseline.each_with_object(Hash.new(0)) do |(month, cents), series|
+      series[month] = cents - claimed.fetch(month, 0)
+    end.reject { |_month, cents| cents.zero? }
+
+    remainder = nil
+    components = rows.map(&:forecast)
+    unless remainder_baseline.empty?
+      remainder_forecast = delay_days.positive? ? apply(trade, remainder_baseline, delay_days, method) :
+                                                   remainder_baseline.dup
+      remainder = RemainderRow.new(baseline: remainder_baseline, forecast: remainder_forecast)
+      components << remainder_forecast
+    end
+
+    tie_forecast_to_trade(remainder || rows.last, trade_forecast, components)
+    [ rows, remainder ]
+  end
+
+  # Adds the cent-level difference between the rows and the trade's own forecast to
+  # the last row, so the indented rows sum exactly to the trade on every month.
+  def tie_forecast_to_trade(last, trade_forecast, components)
+    return if last.nil?
+
+    summed = components.each_with_object(Hash.new(0)) do |series, total|
+      series.each { |month, cents| total[month] += cents }
+    end
+    months = (summed.keys + trade_forecast.keys).uniq
+    diff = months.each_with_object({}) do |month, changes|
+      delta = trade_forecast.fetch(month, 0).to_i - summed.fetch(month, 0).to_i
+      changes[month] = delta unless delta.zero?
+    end
+    return if diff.empty?
+
+    target = last.forecast
+    diff.each { |month, delta| target[month] = target.fetch(month, 0).to_i + delta }
+    target.reject! { |_month, cents| cents.zero? }
   end
 
   # Certified cash is actual, and the contract value not yet certified is forecast after

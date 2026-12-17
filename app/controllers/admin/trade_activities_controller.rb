@@ -1,41 +1,50 @@
 # frozen_string_literal: true
 
 module Admin
-  # Linking a trade to the programme activities that produce it, by hand. Once a trade
-  # has been curated by hand, its links are marked manual so a programme re-import
-  # leaves that trade alone.
+  # The trade's own costed, dated activities: they split the trade's total (never
+  # going over it) and set its dates. Clients see them read-only, like the trade.
   class TradeActivitiesController < BaseController
+    include LoadsTradePage
+
     skip_before_action :require_staff
     before_action :require_organization
     before_action :require_project_member_or_staff
     before_action :set_project
     before_action :set_trade
+    before_action :set_activity, only: %i[ edit update destroy ]
     before_action :require_project_editor
 
     def create
-      activity = @project.activities.find(params[:activity_id])
+      @trade_activity = @trade.trade_activities.new(activity_params)
+      if assign_amount(@trade_activity) && @trade_activity.save
+        audit!(@trade_activity, :created)
+        redirect_to project_trade_path(@project, @trade), notice: "Activity '#{@trade_activity.name}' added."
+      else
+        load_trade_page
+        render "admin/trades/show", status: :unprocessable_entity
+      end
+    end
 
-      @trade.claim_manual_links!
-      link = @trade.trade_activities.find_or_initialize_by(activity: activity)
-      link.origin = "manual"
-      link.save!
-      @trade.apply_programme_dates!
+    def update
+      @trade_activity.assign_attributes(activity_params)
+      unless assign_amount(@trade_activity)
+        render :edit, status: :unprocessable_entity
+        return
+      end
 
-      redirect_to project_trade_path(@project, @trade),
-                  notice: "Linked '#{activity.name}' — the trade's dates now come from its activities."
+      if @trade_activity.save
+        audit!(@trade_activity, :updated)
+        redirect_to project_trade_path(@project, @trade), notice: "Activity '#{@trade_activity.name}' updated."
+      else
+        render :edit, status: :unprocessable_entity
+      end
     end
 
     def destroy
-      link = @trade.trade_activities.find(params[:id])
-      name = link.activity.name
-
-      @trade.claim_manual_links!
-      link.destroy!
-      dated = @trade.apply_programme_dates!
-
-      redirect_to project_trade_path(@project, @trade),
-                  notice: dated ? "Unlinked '#{name}' — dates recalculated from the remaining activities." :
-                                  "Unlinked '#{name}'. No activities left, so the dates stay as they were."
+      name = @trade_activity.name
+      audit!(@trade_activity, :deleted)
+      @trade_activity.destroy!
+      redirect_to project_trade_path(@project, @trade), notice: "Activity '#{name}' removed."
     end
 
     private
@@ -52,6 +61,29 @@ module Admin
 
     def set_trade
       @trade = @project.trades.find(params[:trade_id])
+    end
+
+    def set_activity
+      @trade_activity = @trade.trade_activities.find(params[:id])
+    end
+
+    def activity_params
+      params.require(:trade_activity).permit(:name, :starts_on, :finishes_on, :spread, :occurs_on)
+    end
+
+    # The form sends the cost as typed ("1,250,000"); parse it to cents here and let
+    # the model validate it from there.
+    def assign_amount(activity)
+      raw = params.dig(:trade_activity, :amount)
+      activity.amount = raw.to_s
+      cents = MoneySplitter.to_cents(raw)
+      if cents.nil?
+        activity.errors.add(:base, "The cost could not be read — enter a number such as 1,250,000.")
+        return false
+      end
+
+      activity.amount_cents = cents
+      true
     end
   end
 end

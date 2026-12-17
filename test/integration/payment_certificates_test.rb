@@ -169,7 +169,7 @@ class AdminPaymentCertificatesTest < ActionDispatch::IntegrationTest
     upload_certificate
     confirm(@project.payment_certificates.sole)
 
-    get project_path(@project)
+    get cash_flow_view_path(@project)
 
     assert_response :success
     assert_select "a[href=?]", project_payment_certificates_path(@project), text: /Payment certificates/

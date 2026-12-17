@@ -1,0 +1,23 @@
+<div class="max-w-3xl mx-auto space-y-6">
+  <div class="flex items-center gap-4 pb-4 border-b border-border">
+    <%= link_to project_path(@project), class: "p-2 rounded-xl bg-surface border border-border-strong text-foreground hover:bg-background transition", "aria-label": "Back" do %>
+      <%= icon "arrow-left", class: "w-5 h-5" %>
+    <% end %>
+    <div>
+      <h1 class="text-2xl font-bold text-foreground tracking-tight">
+        <%= @first_cash_flow ? "Create your first cash flow" : "New cash flow" %>
+      </h1>
+      <p class="text-sm text-muted">
+        <% if @wizard %>
+          <%= @project.name %> · start with a name and stance; next you'll import the trade list + budget workbook, then the project schedule.
+        <% elsif @first_cash_flow %>
+          <%= @project.name %> · start with a name and stance — the project's plan is already here, so this view shows it straight away.
+        <% else %>
+          <%= @project.name %> · starts from your default cash flow's stance — name it and tune the view.
+        <% end %>
+      </p>
+    </div>
+  </div>
+  <%= render "form", project: @project, cash_flow: @cash_flow,
+        submit_label: @wizard ? "Continue → trades & budget" : "Create cash flow" %>
+</div>

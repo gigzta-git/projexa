@@ -18,15 +18,6 @@ class Project < ApplicationRecord
     [ "commercial", "Commercial", "commercial" ]
   ].freeze
 
-  # The stance is one project-level switch: it sets the contingency allowance on the
-  # projected total at completion and whether provisional sums are counted. "custom"
-  # leaves both numbers editable.
-  STANCES = {
-    "aggressive" => { "contingency_pct" => 0.0, "include_provisional_sums" => false },
-    "balanced" => { "contingency_pct" => 2.5, "include_provisional_sums" => true },
-    "conservative" => { "contingency_pct" => 5.0, "include_provisional_sums" => true },
-    "custom" => nil
-  }.freeze
   PROVISIONAL_SUM_CODE = "provisional-sum"
 
   belongs_to :organization
@@ -48,6 +39,8 @@ class Project < ApplicationRecord
   # Approved additions and variations: extra (or deducted) cost added to the forecast.
   has_many :project_variations, dependent: :destroy
   has_many :activities, -> { order(:position, :id) }, dependent: :destroy
+  # Named views of this plan, each with its own forecast stance; one is default.
+  has_many :cash_flows, dependent: :destroy
 
   validates :name, presence: true, uniqueness: { scope: :organization_id, case_sensitive: false }
   validates :currency, presence: true
@@ -57,11 +50,14 @@ class Project < ApplicationRecord
   def money_currency
     currency.presence || organization&.resolved_currency || Organization::DEFAULT_CURRENCY
   end
-  validates :forecast_stance, inclusion: { in: STANCES.keys }
-  validates :contingency_pct, numericality: { greater_than_or_equal_to: 0, less_than_or_equal_to: 100 }
 
-  before_validation :apply_stance, if: :forecast_stance_changed?
   after_create :create_standard_disciplines
+
+  # The cash flow plain project links, the Summary default and the projects list
+  # show — the one marked default, falling back to the oldest.
+  def default_cash_flow
+    cash_flows.find_by(default: true) || cash_flows.order(:id).first
+  end
 
   # Days lost to recorded delays, across every event.
   def delay_days = delays.sum(&:days_lost)
@@ -96,17 +92,6 @@ class Project < ApplicationRecord
     [ trades.maximum(:finishes_on), project_variations.extending_pc.maximum(:finishes_on) ].compact.max
   end
 
-  # Choosing a stance fills its two settings; "custom" keeps whatever is there.
-  def apply_stance
-    preset = STANCES[forecast_stance]
-    return if preset.nil?
-
-    self.contingency_pct = preset["contingency_pct"]
-    self.include_provisional_sums = preset["include_provisional_sums"]
-  end
-
-  def stance_label = forecast_stance.humanize
-
   # --- Stored summary for the projects list --------------------------------
   # Building a full forecast for every project on every list view is too much work
   # at scale. The list reads this small snapshot; it is cleared whenever anything
@@ -133,7 +118,7 @@ class Project < ApplicationRecord
       "projected_cents" => forecast.projected_cents,
       "starts_on" => starts_on&.iso8601,
       "finishes_on" => finishes_on&.iso8601,
-      "stance_label" => stance_label
+      "stance_label" => default_cash_flow&.stance_label.to_s
     }
     update_columns(summary: data, summary_computed_at: Time.current)
     data

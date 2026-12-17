@@ -16,8 +16,7 @@ class CashFlowCalculationsTest < ActionDispatch::IntegrationTest
 
   def create_project(name)
     post projects_path, params: { project: { name: name, client_name: "Binah", currency: "AUD",
-                                             data_date: "2027-01-15", working_days: %w[1 2 3 4 5],
-                                             forecast_stance: "balanced" } }
+                                             data_date: "2027-01-15", working_days: %w[1 2 3 4 5] } }
     Project.find_by!(name: name)
   end
 
@@ -121,7 +120,7 @@ class CashFlowCalculationsTest < ActionDispatch::IntegrationTest
     end
     forecast_after_delay = rows.to_h { |row| [ row["Month"], row["Forecast"].to_i ] }
 
-    get project_path(project)
+    get cash_flow_view_path(project)
     assert_response :success
     assert_match(/5 days/, response.body)
     assert_match(/3 trades delayed/, response.body)
@@ -161,7 +160,7 @@ class CashFlowCalculationsTest < ActionDispatch::IntegrationTest
       assert_operator month_row(rows, month)["Forecast"].to_i, :>, 0, "#{month} carries part of the remainder"
     end
 
-    get project_path(project)
+    get cash_flow_view_path(project)
     assert_response :success
     assert_select "a[href=?]", project_payment_certificates_path(project), text: "Payment certificates"
     assert_match(/\$72,935,165\.39/, response.body)
@@ -169,7 +168,7 @@ class CashFlowCalculationsTest < ActionDispatch::IntegrationTest
     # 5. Removing the delay re-shapes the remainder but keeps the certificate's total.
     delay = project.delays.sole
     delete project_delay_path(project, delay)
-    assert_redirected_to project_path(project)
+    assert_redirected_to cash_flow_view_path(project, open: "delays", anchor: "delays")
     rows = csv_rows(project)
     assert_equal "7293516539", total_row(rows)["Forecast"]
     assert_equal 7_293_516_539, rows.reject { |row| row["Month"] == "Total" }.sum { |row| row["Forecast"].to_i }
@@ -322,7 +321,7 @@ class CashFlowCalculationsTest < ActionDispatch::IntegrationTest
 
     patch project_path(project), params: {
       project: { name: project.name, client_name: "Binah", currency: "AUD", data_date: "2027-01-15",
-                 forecast_stance: "balanced", working_days: %w[1 2 3 4 5 6] }
+                 working_days: %w[1 2 3 4 5 6] }
     }
     project.reload
     assert_equal [ 1, 2, 3, 4, 5, 6 ], project.working_days

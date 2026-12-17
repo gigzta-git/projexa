@@ -1,0 +1,88 @@
+<% step_labels = { "workbook" => "Trades & budget", "schedule" => "Project schedule" } %>
+<div class="max-w-3xl mx-auto space-y-6">
+  <div class="flex items-center gap-4 pb-4 border-b border-border">
+    <%= link_to project_cash_flow_path(@project, @cash_flow), class: "p-2 rounded-xl bg-surface border border-border-strong text-foreground hover:bg-background transition", "aria-label": "Back" do %>
+      <%= icon "arrow-left", class: "w-5 h-5" %>
+    <% end %>
+    <div>
+      <h1 class="text-2xl font-bold text-foreground tracking-tight">Set up <%= @cash_flow.name %></h1>
+      <p class="text-sm text-muted"><%= @project.name %> · get the cash flow started with the plan and schedule</p>
+    </div>
+  </div>
+
+  <ol class="flex flex-wrap items-center gap-2 text-xs font-semibold">
+    <li class="px-3 py-1.5 rounded-lg bg-surface border border-border text-accent-strong">1. Details ✓</li>
+    <li class="px-3 py-1.5 rounded-lg <%= @step == "workbook" ? 'bg-accent text-on-dark' : 'bg-surface border border-border text-muted' %>">2. Trades &amp; budget</li>
+    <li class="px-3 py-1.5 rounded-lg <%= @step == "schedule" ? 'bg-accent text-on-dark' : 'bg-surface border border-border text-muted' %>">3. Project schedule</li>
+  </ol>
+
+  <div class="p-5 sm:p-6 rounded-2xl bg-surface border border-border space-y-4">
+    <% if @step == "workbook" %>
+      <div>
+        <h2 class="text-sm font-bold text-foreground">Import the trade list + budget workbook</h2>
+        <p class="text-sm text-muted mt-1">
+          Upload the contractor's cash flow workbook (<span class="font-semibold text-foreground">.xlsx</span> with the
+          'Cash Flow' sheet). It brings in the trade disciplines, trades, budgets and the month-by-month money.
+        </p>
+      </div>
+      <%= form_with url: import_project_path(@project), method: :post, multipart: true, class: "space-y-4",
+            data: { controller: "import-progress file-submit",
+                    action: "submit->import-progress#submit change->file-submit#refresh",
+                    import_progress_busy_label_value: "Importing…" } do |form| %>
+        <%= hidden_field_tag :setup_cash_flow_id, @cash_flow.id %>
+        <%= hidden_field_tag :setup_step, "workbook" %>
+        <div class="space-y-2">
+          <p class="form-label">Trade list + budget workbook</p>
+          <%= render "admin/shared/file_picker", name: :workbook, accept: ".xlsx,.xlsm",
+                button_label: "Choose workbook file" %>
+        </div>
+        <div class="flex flex-wrap items-center gap-3">
+          <%= submit_tag "Import trades & budget",
+                class: "px-4 py-2.5 rounded-xl text-sm font-bold form-submit transition cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed disabled:hover:bg-form-accent",
+                data: { import_progress_target: "submit", file_submit_target: "submit" } %>
+          <%= link_to "Skip for now → project schedule", setup_project_cash_flow_path(@project, @cash_flow, step: "schedule"),
+                class: "form-cancel px-3 py-2 text-sm font-semibold" %>
+        </div>
+        <%= render "admin/shared/import_progress",
+              title: "Importing the trades + budget…",
+              hint: "Uploading and reading the workbook — usually a few seconds" %>
+      <% end %>
+    <% else %>
+      <div>
+        <h2 class="text-sm font-bold text-foreground">Import the project schedule</h2>
+        <p class="text-sm text-muted mt-1">
+          Upload the schedule — a Microsoft Project <span class="font-semibold text-foreground">.xml</span> export or
+          the <span class="font-semibold text-foreground">.pdf</span> printout — so the trades are dated from the programme.
+        </p>
+      </div>
+      <%= form_with url: import_project_path(@project), method: :post, multipart: true, class: "space-y-4",
+            data: { controller: "import-progress file-submit",
+                    action: "submit->import-progress#submit change->file-submit#refresh",
+                    import_progress_busy_label_value: "Importing…" } do |form| %>
+        <%= hidden_field_tag :setup_cash_flow_id, @cash_flow.id %>
+        <%= hidden_field_tag :setup_step, "schedule" %>
+        <div class="space-y-2">
+          <p class="form-label">Project schedule</p>
+          <%= render "admin/shared/file_picker", name: :programme, accept: ".xml,.pdf",
+                button_label: "Choose schedule file" %>
+        </div>
+        <div class="flex flex-wrap items-center gap-3">
+          <%= submit_tag "Import schedule",
+                class: "px-4 py-2.5 rounded-xl text-sm font-bold form-submit transition cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed disabled:hover:bg-form-accent",
+                data: { import_progress_target: "submit", file_submit_target: "submit" } %>
+          <%= link_to "Skip for now → open cash flow", project_cash_flow_path(@project, @cash_flow),
+                class: "form-cancel px-3 py-2 text-sm font-semibold" %>
+          <%= link_to "← Back to trades & budget", setup_project_cash_flow_path(@project, @cash_flow, step: "workbook"),
+                class: "form-cancel px-3 py-2 text-sm font-semibold" %>
+        </div>
+        <%= render "admin/shared/import_progress",
+              title: "Importing the project schedule…",
+              hint: "Uploading and reading the schedule — usually a few seconds" %>
+      <% end %>
+      <p class="form-help">
+        You can also replace the schedule later on the Imports page — a programme import dates the trades without
+        touching their money.
+      </p>
+    <% end %>
+  </div>
+</div>

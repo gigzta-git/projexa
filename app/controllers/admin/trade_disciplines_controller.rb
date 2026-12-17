@@ -49,7 +49,7 @@ module Admin
       @trade_totals = TradeCost.where(trade_id: trade_ids).group(:trade_id).sum(:amount_cents)
       @discipline_totals = TradeCost.joins(:trade).where(trades: { trade_discipline_id: ids })
                                     .group("trades.trade_discipline_id").sum("trade_costs.amount_cents")
-      @dated_trade_ids = TradeActivity.where(trade_id: trade_ids).distinct.pluck(:trade_id).to_set
+      @dated_trade_ids = ActivityLink.where(trade_id: trade_ids).distinct.pluck(:trade_id).to_set
     end
 
     def require_organization

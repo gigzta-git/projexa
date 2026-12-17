@@ -17,6 +17,7 @@ class TradeStructureImporter
   ].freeze
   PRELIMINARY_DISCIPLINE = "Preliminaries"
   COMMERCIAL_DISCIPLINE = "Commercial"
+  VARIATIONS_DISCIPLINE = "Variations"
   SUMMARY_ROWS = [ "CONSTRUCTION COSTS", "Total Contract Works" ].freeze
   STOP_AT = [ "PCG Reporting Version" ].freeze
 
@@ -68,7 +69,9 @@ class TradeStructureImporter
     discipline = nil
     section = nil
     commercial_discipline = nil
+    variations_discipline = nil
     found_commercial = false
+    in_variations = false
 
     rows[(header_index + 1)..].each do |row|
       name = cell(row, 2)&.to_s&.strip
@@ -76,30 +79,52 @@ class TradeStructureImporter
       next if name.blank?
       break if STOP_AT.include?(name)
 
-      if name.start_with?("·") || (name.casecmp("PC Reporting Version").zero?)
+      if name.start_with?("·") || (name.casecmp("PCG Reporting Version").zero?)
         next
       end
 
       # A subtotal: remember that what follows is the commercial block, import nothing.
       if SUMMARY_ROWS.include?(name)
         found_commercial = true
+        in_variations = false
         discipline = nil
         next
       end
 
       if DISCIPLINES.include?(name)
+        in_variations = false
         discipline = upsert_discipline(name, section: "construction", position: DISCIPLINES.index(name))
         section = discipline
         next
       end
 
+      # The workbook's Variations section is its own group: the heading is a subtotal
+      # of the itemised lines below it, so a plain heading is skipped and the lines
+      # land in the Variations discipline. A heading carrying monthly money is itself
+      # the group's first trade.
+      if found_commercial && variations_block?(name)
+        in_variations = true
+        discipline = nil
+        unless monthly_money?(row, month_columns)
+          @result.skipped += 1
+          next
+        end
+      end
+
       # The preliminary block sits above the first discipline; the commercial block
-      # (margin, variations, one-offs) sits below the construction subtotal.
+      # (margin, one-offs) sits below the construction subtotal and a variations
+      # block below that.
       if discipline.nil? && !found_commercial && preliminary_row?(name, amount, row, month_columns)
         section ||= upsert_discipline(PRELIMINARY_DISCIPLINE, section: "preliminaries", position: 100)
         discipline = section
-      elsif found_commercial
-        discipline = commercial_discipline ||= upsert_discipline(COMMERCIAL_DISCIPLINE, section: "commercial", position: 200)
+      elsif discipline.nil? && found_commercial
+        if in_variations
+          discipline = variations_discipline ||= upsert_discipline(VARIATIONS_DISCIPLINE, section: "variations",
+                                                                   position: 210)
+        else
+          discipline = commercial_discipline ||= upsert_discipline(COMMERCIAL_DISCIPLINE, section: "commercial",
+                                                                   position: 200)
+        end
       end
 
       next if discipline.nil?
@@ -109,6 +134,14 @@ class TradeStructureImporter
     end
 
     result
+  end
+
+  def variations_block?(name)
+    name.casecmp(VARIATIONS_DISCIPLINE).zero?
+  end
+
+  def monthly_money?(row, month_columns)
+    month_columns.keys.any? { |index| MoneySplitter.to_cents(cell(row, index)).to_i.abs.positive? }
   end
 
   def preliminary_row?(name, amount, row, month_columns)
@@ -121,15 +154,30 @@ class TradeStructureImporter
   end
 
   def import_trade(discipline, name, amount, row, month_columns, periods)
-    # A row with a total but no monthly spread ("Variations", whose itemised lines are
-    # imported separately) carries no money of its own: importing it would add an empty,
-    # dateless trade to the structure.
-    if month_columns.none? { |index, _| MoneySplitter.to_cents(cell(row, index)).to_i.abs.positive? }
+    # A row with a total but no monthly spread (a subtotal heading) carries no money
+    # of its own: importing it would add an empty, dateless trade to the structure.
+    unless monthly_money?(row, month_columns)
       @result.skipped += 1
       return
     end
 
     trade = discipline.trades.find_or_initialize_by(name: name)
+    # A variations line imported before the Variations group existed sits under
+    # Commercial: adopt it into the group rather than creating a second copy.
+    if trade.new_record? && discipline.section == "variations"
+      trade = project.trades.joins(:trade_discipline)
+                     .where(name: name, trade_disciplines: { section: "commercial" })
+                     .first || trade
+    end
+    trade.trade_discipline = discipline if trade.persisted? && trade.trade_discipline_id != discipline.id
+
+    # A trade the client has broken into activities keeps its curated money: an
+    # import never undoes a hand-built breakdown.
+    if trade.persisted? && trade.own_activities?
+      @result.skipped += 1
+      return
+    end
+
     trade.origin = "imported"
     trade.code ||= name.downcase.gsub(/[^a-z0-9]+/, "-").gsub(/\A-|-\z/, "")
     trade.position ||= discipline.trades.count

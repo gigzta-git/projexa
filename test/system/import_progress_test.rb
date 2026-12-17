@@ -17,7 +17,7 @@ class ImportProgressTest < ApplicationSystemTestCase
   test "pressing Import locks the button and shows the working bar immediately" do
     sign_in_as(@admin)
     visit project_imports_path(@project)
-    attach_file "Programme (.pdf or .xml)", Rails.root.join("test/fixtures/files/programme.xml")
+    attach_file "Choose programme file", Rails.root.join("test/fixtures/files/programme.xml")
     hold_the_form # keep the browser on the page: the busy state is what is under test
 
     click_button "Import"
@@ -32,7 +32,7 @@ class ImportProgressTest < ApplicationSystemTestCase
   test "a second submit while the import runs is refused" do
     sign_in_as(@admin)
     visit project_imports_path(@project)
-    attach_file "Programme (.pdf or .xml)", Rails.root.join("test/fixtures/files/programme.xml")
+    attach_file "Choose programme file", Rails.root.join("test/fixtures/files/programme.xml")
     hold_the_form
 
     click_button "Import"
@@ -54,7 +54,7 @@ class ImportProgressTest < ApplicationSystemTestCase
   test "the bar clears when the request never reaches the server" do
     sign_in_as(@admin)
     visit project_imports_path(@project)
-    attach_file "Programme (.pdf or .xml)", Rails.root.join("test/fixtures/files/programme.xml")
+    attach_file "Choose programme file", Rails.root.join("test/fixtures/files/programme.xml")
     hold_the_form
 
     click_button "Import"
@@ -70,7 +70,7 @@ class ImportProgressTest < ApplicationSystemTestCase
     sign_in_as(@admin)
     visit project_imports_path(@project)
 
-    attach_file "Programme (.pdf or .xml)", Rails.root.join("test/fixtures/files/programme.xml")
+    attach_file "Choose programme file", Rails.root.join("test/fixtures/files/programme.xml")
     click_button "Import"
 
     assert_text "5 activities saved — import the cash flow workbook and the trades will be dated from it"

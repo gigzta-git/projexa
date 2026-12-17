@@ -62,12 +62,12 @@ class ProgrammeImportTest < ActiveSupport::TestCase
   test "re-importing refreshes the activities instead of duplicating them" do
     import_file
     first = @project.activities.count
-    links = TradeActivity.joins(:trade).where(trades: { trade_discipline_id: @project.trade_disciplines.select(:id) }).count
+    links = ActivityLink.joins(:trade).where(trades: { trade_discipline_id: @project.trade_disciplines.select(:id) }).count
 
     import_file
 
     assert_equal first, @project.reload.activities.count
-    assert_equal links, TradeActivity.joins(:trade)
+    assert_equal links, ActivityLink.joins(:trade)
                                       .where(trades: { trade_discipline_id: @project.trade_disciplines.select(:id) }).count
   end
 
@@ -75,8 +75,8 @@ class ProgrammeImportTest < ActiveSupport::TestCase
     manual = @project.trades.find_by(name: "Formwork")
     activity = @project.activities.create!(name: "Level 4 FRP", starts_on: Date.new(2027, 3, 1),
                                            finishes_on: Date.new(2027, 4, 30), outline_level: 3)
-    manual.trade_activities.create!(activity: activity, origin: "manual")
-    manual.apply_programme_dates!
+    manual.activity_links.create!(activity: activity, origin: "manual")
+    manual.apply_activity_dates!
 
     import_file
 
@@ -134,10 +134,10 @@ class ProgrammeImportTest < ActiveSupport::TestCase
                                     finishes_on: Date.new(2027, 3, 31), outline_level: 3)
     b = @project.activities.create!(name: "FRP Level 4", starts_on: Date.new(2027, 3, 15),
                                     finishes_on: Date.new(2027, 5, 20), outline_level: 3)
-    trade.trade_activities.create!(activity: a)
-    trade.trade_activities.create!(activity: b)
+    trade.activity_links.create!(activity: a)
+    trade.activity_links.create!(activity: b)
 
-    assert trade.apply_programme_dates!
+    assert trade.apply_activity_dates!
     assert_equal Date.new(2027, 2, 1), trade.starts_on
     assert_equal Date.new(2027, 5, 20), trade.finishes_on
   end

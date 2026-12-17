@@ -1,0 +1,14 @@
+<div class="max-w-3xl mx-auto space-y-6">
+  <div class="flex items-center gap-4 pb-4 border-b border-border">
+    <%= link_to project_variation_path(@project, @variation), class: "p-2 rounded-xl bg-surface border border-border-strong text-foreground hover:bg-background transition" do %>
+      <%= icon "arrow-left", class: "w-5 h-5" %>
+    <% end %>
+    <div>
+      <h1 class="text-2xl font-bold text-foreground tracking-tight"><%= @variation_activity.name %></h1>
+      <p class="text-sm text-muted"><%= @variation.description %> · activity</p>
+    </div>
+  </div>
+  <div class="p-5 sm:p-6 rounded-2xl bg-surface border border-border">
+    <%= render "form", project: @project, variation: @variation, activity: @variation_activity %>
+  </div>
+</div>

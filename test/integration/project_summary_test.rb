@@ -59,7 +59,8 @@ class ProjectSummaryTest < ActionDispatch::IntegrationTest
     assert_equal forecast.projected_cents, summary["projected_cents"]
     assert_equal "2027-01-04", summary["starts_on"]
     assert_equal "2027-04-30", summary["finishes_on"]
-    assert_equal "Balanced", summary["stance_label"]
+    assert_equal "", summary["stance_label"], "a project with no cash flow yet has no stance label"
+    assert_match(/No cash flow yet/, response.body)
 
     assert_match(/\$300,000\.00/, response.body)
     assert_match(/\$307,500\.00/, response.body, "projected at completion with the 2.5% allowance")
@@ -127,8 +128,8 @@ class ProjectSummaryTest < ActionDispatch::IntegrationTest
     activity = project.activities.create!(source_uid: "1", name: "Formwork", starts_on: Date.new(2027, 2, 1),
                                           finishes_on: Date.new(2027, 2, 26), position: 0)
     trade.claim_manual_links!
-    trade.trade_activities.create!(activity: activity, origin: "manual")
-    trade.apply_programme_dates!
+    trade.activity_links.create!(activity: activity, origin: "manual")
+    trade.apply_activity_dates!
     assert_equal({}, project.reload.summary, "a hand link (and the re-dated trade) clears the summary")
 
     get projects_path
@@ -159,15 +160,15 @@ class ProjectSummaryTest < ActionDispatch::IntegrationTest
   test "changing the stance clears the summary and the list shows the new stance" do
     project = make_project("Stance changes")
     add_trade(project, "Formwork", 300_000_00)
+    cash_flow = ensure_cash_flow(project)
     make_project("Second")
     get projects_path
     assert_equal "Balanced", project.reload.summary["stance_label"]
 
-    patch project_path(project), params: {
-      project: { name: project.name, client_name: "Binah", currency: "AUD", data_date: "2027-01-15",
-                 forecast_stance: "conservative" }
+    patch project_cash_flow_path(project, cash_flow), params: {
+      cash_flow: { name: "Conservative", forecast_stance: "conservative" }
     }
-    assert_equal({}, project.reload.summary, "a project settings change clears the summary")
+    assert_equal({}, project.reload.summary, "a cash flow change clears the summary")
 
     get projects_path
     summary = project.reload.summary

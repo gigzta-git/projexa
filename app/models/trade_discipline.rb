@@ -1,10 +1,11 @@
 # frozen_string_literal: true
 
 # A Trade Discipline — the sheet's top level: Excavation and Shoring, Structure,
-# Facade, Fit Out, Services, Provisional Sum, Other, plus Preliminaries and the
-# Commercial block (margin, variations) which carry no work of their own.
+# Facade, Fit Out, Services, Provisional Sum, Other, plus Preliminaries, the
+# Commercial block (margin, one-offs) and the Variations block, which carry no work
+# of their own.
 class TradeDiscipline < ApplicationRecord
-  SECTIONS = %w[construction preliminaries commercial].freeze
+  SECTIONS = %w[construction preliminaries commercial variations].freeze
 
   belongs_to :project
   has_many :trades, -> { order(:position, :name) }, dependent: :destroy

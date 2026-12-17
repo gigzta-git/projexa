@@ -28,6 +28,16 @@ module ApplicationHelper
     Money.new(cents.to_i, currency).format
   end
 
+  # A cell's share of a total as a signed percentage ("25%"), or "—" when either is
+  # zero (no base to take a percentage of).
+  def percent_of(cents, total_cents)
+    return "—" if total_cents.to_i.zero? || cents.to_i.zero?
+
+    value = cents.to_f / total_cents.to_f * 100
+    formatted = number_to_percentage(value.abs, precision: 1, strip_insignificant_zeros: true)
+    value.negative? ? "−#{formatted}" : formatted
+  end
+
   # The symbol of an ISO currency code, e.g. "$" for AUD — the code itself when
   # Money does not know the currency.
   def currency_symbol(currency)

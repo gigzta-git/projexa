@@ -1,0 +1,51 @@
+<div class="max-w-2xl mx-auto space-y-6">
+  <div class="flex items-center gap-4 pb-4 border-b border-border">
+    <%= link_to project_path(@project), class: "p-2 rounded-xl bg-surface border border-border-strong text-foreground hover:bg-background transition", "aria-label": "Back" do %>
+      <%= icon "arrow-left", class: "w-5 h-5" %>
+    <% end %>
+    <div>
+      <h1 class="text-2xl font-bold text-foreground tracking-tight">Remove cash flow</h1>
+      <p class="text-sm text-muted"><%= @project.name %> · <%= @cash_flow.name %> (<%= @cash_flow.stance_label %>)</p>
+    </div>
+  </div>
+
+  <div class="p-5 sm:p-6 rounded-2xl bg-surface border border-danger/40 space-y-4">
+    <% if @confirmation_error.present? %>
+      <div class="p-4 bg-danger/10 border border-danger/40 text-danger-ink rounded-xl text-sm">
+        <%= @confirmation_error %>
+      </div>
+    <% end %>
+
+    <div class="space-y-2 text-sm text-foreground">
+      <p>
+        You are about to remove the cash flow <span class="font-bold"><%= @cash_flow.name %></span>
+        (<%= @cash_flow.stance_label %>).
+      </p>
+      <p class="text-muted">
+        Only this named view is removed. The project's trades, costs, activities, delays, variations,
+        imports and certificates are shared and stay on the project.
+      </p>
+      <% if @project.cash_flows.count == 1 %>
+        <p class="text-muted">
+          This is the project's <span class="font-semibold text-foreground">only cash flow</span> — the project will
+          have no cash flow until you create one again.
+        </p>
+      <% elsif @cash_flow.default? %>
+        <p class="text-muted">This is the default cash flow — another cash flow will become the default.</p>
+      <% end %>
+    </div>
+
+    <%= form_with url: project_cash_flow_path(@project, @cash_flow), method: :delete, class: "space-y-4" do |form| %>
+      <div>
+        <%= label_tag :confirmation, "Type #{@cash_flow.name} to confirm", class: "form-label" %>
+        <%= text_field_tag :confirmation, @confirmation, required: true, autocomplete: "off", autofocus: true,
+              placeholder: @cash_flow.name, class: "form-control w-full px-3.5 py-2.5 text-sm" %>
+        <p class="form-help mt-1">The name has to match exactly — nothing is deleted until it does.</p>
+      </div>
+      <div class="flex flex-wrap items-center gap-3">
+        <%= form.submit "Delete cash flow", class: "px-4 py-2.5 rounded-xl text-sm font-bold text-on-dark bg-danger hover:bg-danger/90 transition cursor-pointer" %>
+        <%= link_to "Cancel", project_path(@project), class: "form-cancel px-3 py-2 text-sm font-semibold" %>
+      </div>
+    <% end %>
+  </div>
+</div>

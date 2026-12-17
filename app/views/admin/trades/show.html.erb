@@ -6,7 +6,7 @@
       <% end %>
       <div>
         <p class="text-xs font-semibold uppercase tracking-wider text-muted">
-          <%= link_to @project.name, project_path(@project), class: "hover:text-accent-strong" %> ·
+          <%= link_to @project.name, project_home_path, class: "hover:text-accent-strong" %> ·
           <%= link_to "Trade disciplines", project_trade_disciplines_path(@project), class: "hover:text-accent-strong" %> ·
           <%= link_to @discipline.name, project_trade_discipline_path(@project, @discipline), class: "hover:text-accent-strong" %>
         </p>
@@ -27,10 +27,19 @@
     </div>
   </div>
 
-  <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+  <% cap_cents = @trade.budget_cents || @trade.total_cents %>
+  <% allocated_cents = @trade_activities.sum(&:amount_cents) %>
+  <% remainder_cents = [ cap_cents - allocated_cents, 0 ].max %>
+
+  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
     <div class="p-4 rounded-2xl bg-surface border border-border">
       <p class="text-[10px] font-bold uppercase tracking-wider text-muted">Total</p>
       <p class="text-xl font-bold text-foreground mt-1"><%= cash(@trade.total_cents, @project) %></p>
+      <% if @trade.over_budget? %>
+        <p class="text-xs font-semibold text-danger-ink mt-1">
+          over its total of <%= cash(@trade.budget_cents, @project) %> by <%= cash(@trade.over_budget_cents, @project) %>
+        </p>
+      <% end %>
     </div>
     <div class="p-4 rounded-2xl bg-surface border border-border">
       <p class="text-[10px] font-bold uppercase tracking-wider text-muted">Dates</p>
@@ -38,10 +47,25 @@
         <% if @trade.starts_on && @trade.finishes_on %>
           <%= @trade.starts_on.strftime("%d %b %y") %> → <%= @trade.finishes_on.strftime("%d %b %y") %>
           <span class="block text-xs font-normal text-muted"><%= @trade.working_days %> working days ·
-            <%= @trade.programme_dated? ? "from the programme" : "from the money" %></span>
+            <% if @trade.own_activities? %>from its activities<% elsif @trade.programme_dated? %>from the programme<% else %>from the money<% end %></span>
         <% else %>
           <span class="text-warning-ink">not set</span>
         <% end %>
+      </p>
+    </div>
+    <div class="p-4 rounded-2xl bg-surface border border-border">
+      <p class="text-[10px] font-bold uppercase tracking-wider text-muted">Activities</p>
+      <p class="text-sm font-semibold text-foreground mt-2">
+        <%= pluralize(@trade_activities.size, "activity", plural: "activities") %>
+        <span class="block text-xs font-normal text-muted">
+          <% if @trade.over_budget? %>
+            over its total by <%= cash(@trade.over_budget_cents, @project) %>
+          <% elsif remainder_cents.positive? %>
+            <%= cash(remainder_cents, @project) %> unallocated
+          <% else %>
+            fully allocated
+          <% end %>
+        </span>
       </p>
     </div>
     <div class="p-4 rounded-2xl bg-surface border border-border">
@@ -55,6 +79,60 @@
     </div>
   </div>
 
+  <section class="rounded-2xl bg-surface border border-border shadow-sm overflow-hidden">
+    <div class="px-4 py-3 border-b border-border flex flex-wrap items-center justify-between gap-2">
+      <h2 class="text-xs font-bold uppercase tracking-wider text-foreground">Activities</h2>
+      <span class="text-xs text-muted">
+        <%= pluralize(@trade_activities.size, "activity", plural: "activities") %> ·
+        <%= cash(allocated_cents, @project) %> of <%= cash(cap_cents, @project) %> allocated
+        <% if remainder_cents.positive? %>
+          · <%= cash(remainder_cents, @project) %> stays on the trade
+        <% end %>
+        <% if @trade.over_budget? %>
+          · <span class="text-danger-ink font-semibold">over its total by <%= cash(@trade.over_budget_cents, @project) %></span>
+        <% end %>
+      </span>
+    </div>
+
+    <% if @trade_activities.any? %>
+      <ul class="divide-y divide-border text-sm">
+        <% @trade_activities.each do |activity| %>
+          <li class="px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
+            <div class="min-w-0">
+              <p class="text-foreground truncate"><%= activity.name %></p>
+              <p class="text-xs text-muted">
+                <%= activity.starts_on.strftime("%d %b %y") %> → <%= activity.finishes_on.strftime("%d %b %y") %>
+                · <%= activity.spread_label %>
+                <% if activity.spread == "on_date" %>· on <%= activity.occurs_on_date.strftime("%d %b %y") %><% end %>
+              </p>
+            </div>
+            <div class="flex items-center gap-3">
+              <span class="font-semibold text-foreground whitespace-nowrap"><%= cash(activity.amount_cents, @project) %></span>
+              <% unless Current.user.client? %>
+                <%= link_to "Edit", edit_project_trade_activity_path(@project, @trade, activity),
+                      class: "text-xs font-semibold text-muted hover:text-foreground" %>
+                <%= button_to "Remove", project_trade_activity_path(@project, @trade, activity), method: :delete,
+                      form: { data: { turbo_confirm: "Remove #{activity.name}?" } },
+                      class: "text-[11px] font-semibold text-muted hover:text-danger-ink cursor-pointer" %>
+              <% end %>
+            </div>
+          </li>
+        <% end %>
+      </ul>
+    <% else %>
+      <p class="px-4 py-3 text-xs text-muted">
+        No activities yet — the trade's total sits across its dates as one amount.
+        <% unless Current.user.client? %>Break it down by adding an activity below.<% end %>
+      </p>
+    <% end %>
+
+    <% unless Current.user.client? %>
+      <div class="p-4 border-t border-border bg-surface-2/60">
+        <%= render "admin/trade_activities/form", project: @project, trade: @trade, activity: @trade_activity %>
+      </div>
+    <% end %>
+  </section>
+
   <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
     <section class="rounded-2xl bg-surface border border-border shadow-sm overflow-hidden">
       <div class="px-4 py-3 border-b border-border flex items-center justify-between gap-2">
@@ -67,7 +145,7 @@
       <% if @activities.any? %>
         <ul class="divide-y divide-border text-sm">
           <% @activities.each do |activity| %>
-            <% link = @trade.trade_activities.find { |ta| ta.activity_id == activity.id } %>
+            <% link = @trade.activity_links.find { |link| link.activity_id == activity.id } %>
             <li class="px-4 py-2 flex items-center justify-between gap-3">
               <div class="min-w-0">
                 <p class="text-foreground truncate"><%= activity.name %></p>
@@ -76,7 +154,7 @@
                 </p>
               </div>
               <% unless Current.user.client? %>
-                <%= button_to "Unlink", project_trade_activity_path(@project, @trade, link), method: :delete, form: { data: { turbo_confirm: "Unlink #{activity.name}?" } }, class: "text-[11px] font-semibold text-muted hover:text-danger-ink cursor-pointer whitespace-nowrap" %>
+                <%= button_to "Unlink", project_trade_activity_link_path(@project, @trade, link), method: :delete, form: { data: { turbo_confirm: "Unlink #{activity.name}?" } }, class: "text-[11px] font-semibold text-muted hover:text-danger-ink cursor-pointer whitespace-nowrap" %>
               <% end %>
             </li>
           <% end %>
@@ -114,7 +192,7 @@
                     <p class="text-foreground truncate"><%= activity.name %></p>
                     <p class="text-xs text-muted"><%= activity.span %></p>
                   </div>
-                  <%= button_to "Link", project_trade_activities_path(@project, @trade, activity_id: activity.id), method: :post, class: "px-3 py-1.5 rounded-lg text-xs font-bold form-submit transition cursor-pointer whitespace-nowrap" %>
+                  <%= button_to "Link", project_trade_activity_links_path(@project, @trade, activity_id: activity.id), method: :post, class: "px-3 py-1.5 rounded-lg text-xs font-bold form-submit transition cursor-pointer whitespace-nowrap" %>
                 </li>
               <% end %>
             </ul>
@@ -190,7 +268,7 @@
                 <%= button_to "Remove", project_trade_delay_path(@project, @trade, delay), method: :delete, form: { data: { turbo_confirm: "Remove this delay?" } }, class: "text-[11px] font-semibold text-muted hover:text-danger-ink cursor-pointer" %>
               <% end %>
             <% else %>
-              <%= link_to "Open project", project_path(@project, open: "delays", anchor: "delays"), class: "text-xs font-semibold text-accent-strong hover:underline" %>
+              <%= link_to "Open project", project_home_path(open: "delays", anchor: "delays"), class: "text-xs font-semibold text-accent-strong hover:underline" %>
             <% end %>
           </li>
         <% end %>

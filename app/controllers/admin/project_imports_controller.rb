@@ -57,10 +57,10 @@ module Admin
       trade = @project.trades.find(params[:trade_id])
 
       trade.claim_manual_links!
-      link = trade.trade_activities.find_or_initialize_by(activity: activity)
+      link = trade.activity_links.find_or_initialize_by(activity: activity)
       link.origin = "manual"
       link.save!
-      trade.apply_programme_dates!
+      trade.apply_activity_dates!
 
       redirect_to project_imports_path(@project, anchor: "unlinked"),
                   notice: "Linked '#{activity.name}' to '#{trade.name}' — the trade's dates now come from its activities."
@@ -91,7 +91,7 @@ module Admin
     def prepare_report
       @unmatched_rows = @report ? unmatched_rows(@report) : []
       prepare_unlinked_activities
-      @live_dated = @project.trades.joins(:trade_activities).distinct.count
+      @live_dated = @project.trades.joins(:activity_links).distinct.count
       @live_trades = @project.trades.count
     end
 
@@ -116,7 +116,7 @@ module Admin
     end
 
     def prepare_unlinked_activities
-      unlinked = @project.activities.dated.where(summary: false).where.missing(:trade_activities)
+      unlinked = @project.activities.dated.where(summary: false).where.missing(:activity_links)
       @activity_query = params[:activity_query].to_s.strip
       @unlinked_count = unlinked.count
       scope = unlinked

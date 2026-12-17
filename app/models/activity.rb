@@ -5,8 +5,8 @@
 # schedule rather than from the money.
 class Activity < ApplicationRecord
   belongs_to :project
-  has_many :trade_activities, dependent: :destroy
-  has_many :trades, through: :trade_activities
+  has_many :activity_links, dependent: :destroy
+  has_many :trades, through: :activity_links
 
   validates :name, presence: true
   validates :source_uid, uniqueness: { scope: :project_id }, allow_blank: true

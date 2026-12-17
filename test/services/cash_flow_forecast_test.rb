@@ -22,6 +22,14 @@ class CashFlowForecastTest < ActiveSupport::TestCase
 
   def forecast = CashFlowForecast.new(@project.reload).call
 
+  # Sums month series into one hash, dropping zero months so it compares to the
+  # trade's own series.
+  def month_totals(series_list)
+    series_list.each_with_object(Hash.new(0)) do |series, total|
+      series.each { |month, cents| total[month] += cents }
+    end.reject { |_month, cents| cents.zero? }
+  end
+
   test "with no delays the forecast is the baseline" do
     result = forecast
 
@@ -166,6 +174,49 @@ class CashFlowForecastTest < ActiveSupport::TestCase
     assert_equal 100_000_00, result.baseline_by_month[Date.new(2027, 2, 1)]
     assert_equal 600_000_00, result.baseline_total_cents
   end
+
+  test "a trade's activities are broken out under it and tie to its forecast" do
+    @trade.trade_activities.create!(name: "Levels 1-2", amount_cents: 240_000_00,
+                                    starts_on: Date.new(2027, 1, 4), finishes_on: Date.new(2027, 2, 28),
+                                    spread: "even")
+    row = forecast.rows.find { |entry| entry.trade.id == @trade.id }
+
+    assert_equal [ "Levels 1-2" ], row.activity_rows.map { |entry| entry.activity.name }
+    assert_equal({ Date.new(2027, 1, 1) => 120_000_00, Date.new(2027, 2, 1) => 120_000_00 },
+                 row.activity_rows.first.baseline)
+    assert_equal 360_000_00, row.remainder.baseline_cents, "the unclaimed total stays on the trade"
+
+    combined = month_totals(row.activity_rows.map(&:baseline) + [ row.remainder.baseline ])
+    assert_equal row.baseline, combined, "the indented rows add up to the trade's baseline"
+
+    forecast_combined = month_totals(row.activity_rows.map(&:forecast) + [ row.remainder.forecast ])
+    assert_equal row.forecast, forecast_combined, "and to its forecast"
+  end
+
+  test "activity rows follow the trade's delay and still add up to its forecast" do
+    @trade.trade_activities.create!(name: "Levels 1-2", amount_cents: 240_000_00,
+                                    starts_on: Date.new(2027, 1, 4), finishes_on: Date.new(2027, 2, 28),
+                                    spread: "even")
+    @project.delays.create!(starts_on: Date.new(2027, 2, 1), finishes_on: Date.new(2027, 2, 28),
+                            days_lost: 8, scope: "project", method: "stretch")
+    row = forecast.rows.find { |entry| entry.trade.id == @trade.id }
+
+    assert row.delayed?
+    assert_not_equal row.baseline, row.activity_rows.first.forecast, "the activity's cash moved with the delay"
+    components = row.activity_rows.map(&:forecast) + [ row.remainder.forecast ]
+    assert_equal row.forecast, month_totals(components), "the rows tie to the trade's delayed forecast to the cent"
+  end
+
+  test "a trade fully covered by its activities has no unallocated row" do
+    @trade.trade_activities.create!(name: "Whole trade", amount_cents: 600_000_00,
+                                    starts_on: Date.new(2027, 1, 4), finishes_on: Date.new(2027, 6, 30),
+                                    spread: "even")
+    row = forecast.rows.find { |entry| entry.trade.id == @trade.id }
+
+    assert_nil row.remainder
+    assert_equal [ "Whole trade" ], row.activity_rows.map { |entry| entry.activity.name }
+    assert_equal row.baseline, month_totals(row.activity_rows.map(&:baseline))
+  end
 end
 
 # The project-level stance: one switch, an explainable projected total.
@@ -196,7 +247,7 @@ class ProjectForecastTest < ActiveSupport::TestCase
   end
 
   test "aggressive drops the allowance and the provisional sums" do
-    @project.update!(forecast_stance: "aggressive")
+    ensure_cash_flow(@project).update!(forecast_stance: "aggressive")
     forecast = ProjectForecast.for(@project, side: :baseline)
 
     assert_equal 1_000_000_00, forecast.committed_cents
@@ -206,7 +257,7 @@ class ProjectForecastTest < ActiveSupport::TestCase
   end
 
   test "conservative allows five per cent" do
-    @project.update!(forecast_stance: "conservative")
+    ensure_cash_flow(@project).update!(forecast_stance: "conservative")
     forecast = ProjectForecast.for(@project, side: :baseline)
 
     assert_equal 60_000_00, forecast.contingency_cents
@@ -214,7 +265,7 @@ class ProjectForecastTest < ActiveSupport::TestCase
   end
 
   test "a custom stance uses the numbers given" do
-    @project.update!(forecast_stance: "custom", contingency_pct: 10, include_provisional_sums: false)
+    ensure_cash_flow(@project).update!(forecast_stance: "custom", contingency_pct: 10, include_provisional_sums: false)
     forecast = ProjectForecast.for(@project, side: :baseline)
 
     assert_equal 100_000_00, forecast.contingency_cents
