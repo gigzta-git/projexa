@@ -44,7 +44,7 @@
               <td class="px-4 py-3 text-right text-foreground"><%= cash(summary["baseline_total_cents"], project) %></td>
               <td class="px-4 py-3 text-right whitespace-nowrap">
                 <span class="font-semibold text-foreground"><%= cash(summary["projected_cents"], project) %></span>
-                <span class="block text-[10px] uppercase tracking-wider text-muted"><%= summary["stance_label"] %></span>
+                <span class="block text-[10px] uppercase tracking-wider text-muted"><%= summary["stance_label"].presence || "No cash flow yet" %></span>
               </td>
               <td class="px-4 py-3 text-right">
                 <%= link_to "Open", project_path(project), class: "text-xs font-semibold text-accent-strong hover:underline" %>

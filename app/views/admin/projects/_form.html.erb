@@ -29,30 +29,11 @@
       </div>
     </div>
 
-    <div>
-      <%= form.label :forecast_stance, "Cash flow stance", class: "form-label" %>
-      <%= form.select :forecast_stance,
-            options_for_select([
-              [ "Aggressive — 0% allowance, provisional sums excluded", "aggressive" ],
-              [ "Balanced — 2.5% allowance, provisional sums included", "balanced" ],
-              [ "Conservative — 5% allowance, provisional sums included", "conservative" ],
-              [ "Custom — set the allowance yourself", "custom" ]
-            ], project.forecast_stance), {}, class: "form-control w-full px-3.5 py-2.5 text-sm" %>
-      <p class="form-help mt-1">Sets the projected total at completion: committed trades + allowance.</p>
-    </div>
-
-    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-      <div>
-        <%= form.label :contingency_pct, "Contingency % (custom stance)", class: "form-label" %>
-        <%= form.number_field :contingency_pct, step: "0.01", min: 0, max: 100, value: project.contingency_pct, class: "form-control w-full px-3.5 py-2.5 text-sm" %>
-      </div>
-      <div class="flex items-end">
-        <label class="form-chip inline-flex items-center gap-2 px-3 py-2.5 text-sm">
-          <%= form.check_box :include_provisional_sums, class: "form-checkbox" %>
-          <span>Count provisional sums</span>
-        </label>
-      </div>
-    </div>
+    <p class="form-help">
+      The forecast stance (allowance and provisional sums) lives on each
+      <span class="font-semibold text-foreground">cash flow</span> on the project page, so a project can carry
+      aggressive, conservative or custom views side by side.
+    </p>
 
     <div>
       <p class="form-label">Working days</p>

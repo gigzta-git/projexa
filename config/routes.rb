@@ -90,13 +90,33 @@ Rails.application.routes.draw do
     # Recorded delay events (weather days actually lost, and later other kinds).
     resources :delays, only: %i[ create destroy ], controller: "admin/project_delays"
     # Approved additions and variations: cost added to the forecast, spread over a window.
-    resources :variations, only: %i[ create edit update destroy ], controller: "admin/project_variations"
+    # A project's named cash flows: views of the same plan with their own stance.
+    # Each cash flow holds the project details (trades, delays, variations, imports,
+    # reports) in that stance.
+    resources :cash_flows, only: %i[ new create show edit update destroy ], controller: "admin/cash_flows" do
+      member do
+        patch :make_default
+        get :summary
+        get :document, action: :cash_flow
+        # Deleting asks for the cash flow's name to be typed first.
+        get :confirm_destroy
+        # The first cash flow's guided setup: import the workbook, then the schedule.
+        get "setup/:step", action: :setup, as: :setup
+      end
+    end
+    resources :variations, only: %i[ show create edit update destroy ], controller: "admin/project_variations" do
+      # The variation's own costed, dated activities.
+      resources :activities, only: %i[ create edit update destroy ], controller: "admin/variation_activities"
+    end
     resources :trades, only: %i[ show new create edit update destroy ], controller: "admin/trades" do
       member do
         # Inline edit of one month's cash from the Summary grid.
         patch :adjust_month
       end
-      resources :activities, only: %i[ create destroy ], controller: "admin/trade_activities"
+      # The trade's own costed, dated activities.
+      resources :activities, only: %i[ create edit update destroy ], controller: "admin/trade_activities"
+      # Programme activities linked to a trade by hand.
+      resources :activity_links, only: %i[ create destroy ], controller: "admin/activity_links"
       # A delay recorded against just this trade ("same as for the whole project").
       resources :delays, only: %i[ create destroy ], controller: "admin/project_delays"
     end
@@ -116,6 +136,9 @@ Rails.application.routes.draw do
     resources :users do
       member do
         patch :toggle_role
+        # Choose a password for someone without an email address (they cannot use
+        # the emailed password link).
+        patch :set_password
         # A pending invite can be sent again: the token carries invited_at, so
         # refreshing it restarts the seven days and retires the old link.
         post :resend_invitation

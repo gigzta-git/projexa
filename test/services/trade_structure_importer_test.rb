@@ -77,6 +77,96 @@ class TradeStructureImporterTest < ActiveSupport::TestCase
                         "its itemised lines are imported, so the parent row carries no money"
   end
 
+  def rows_with_variations
+    jan = Date.new(2027, 1, 1)
+    feb = Date.new(2027, 2, 1)
+    [
+      [ "", "ID", "ITEM", "AMOUNT", jan, feb ],
+      [ "", "", "Structure", nil, nil, nil ],
+      [ "", "1", "Formwork", 100_000.0, 60_000.0, 40_000.0 ],
+      [ "", "64", "CONSTRUCTION COSTS", 100_000.0, nil, nil ],
+      [ "", "65", "Margin", 10_000.0, 5_000.0, 5_000.0 ],
+      [ "", "", "Total Contract Works", 110_000.0, nil, nil ],
+      [ "", "", "Variations", 30_000.0, nil, nil ],
+      [ "", "1", "Extra glazing", 20_000.0, 20_000.0, nil ],
+      [ "", "2", "Omitted joinery", 10_000.0, nil, 10_000.0 ],
+      [ "", "", "Total Contract Works", 140_000.0, nil, nil ]
+    ]
+  end
+
+  test "a variations block becomes its own discipline apart from Commercial" do
+    importer = TradeStructureImporter.new(project: @project)
+    importer.import(rows_with_variations)
+
+    names = @project.trade_disciplines.ordered.map(&:name)
+    assert_includes names, "Variations"
+    assert_operator names.index("Variations"), :>, names.index("Commercial"),
+                    "the Variations group sits after Commercial"
+
+    variations = @project.trade_disciplines.find_by!(name: "Variations")
+    assert_equal "variations", variations.section
+    assert_equal [ "Extra glazing", "Omitted joinery" ], variations.trades.ordered.map(&:name)
+    assert_equal 30_000_00, variations.total_cents, "the itemised lines carry the block's money"
+
+    commercial = @project.trade_disciplines.find_by!(name: "Commercial")
+    assert_equal [ "Margin" ], commercial.trades.pluck(:name), "Margin stays Commercial, not variations"
+    assert_equal 140_000_00, @project.reload.total_cents
+  end
+
+  test "a variations heading with monthly money is imported as a trade inside the group" do
+    jan = Date.new(2027, 1, 1)
+    feb = Date.new(2027, 2, 1)
+    rows = [
+      [ "", "ID", "ITEM", "AMOUNT", jan, feb ],
+      [ "", "", "Structure", nil, nil, nil ],
+      [ "", "1", "Formwork", 100_000.0, 60_000.0, 40_000.0 ],
+      [ "", "64", "CONSTRUCTION COSTS", 100_000.0, nil, nil ],
+      [ "", "", "Total Contract Works", 100_000.0, nil, nil ],
+      [ "", "", "Variations", 25_000.0, 15_000.0, 10_000.0 ],
+      [ "", "", "Total Contract Works", 125_000.0, nil, nil ]
+    ]
+
+    TradeStructureImporter.new(project: @project).import(rows)
+
+    variations = @project.trade_disciplines.find_by!(name: "Variations")
+    assert_equal [ "Variations" ], variations.trades.pluck(:name)
+    assert_equal 25_000_00, variations.total_cents
+  end
+
+  test "a re-import moves variation lines previously imported under Commercial into the group" do
+    commercial = @project.trade_disciplines.find_by!(name: "Commercial")
+    legacy = commercial.trades.create!(name: "Extra glazing", starts_on: Date.new(2027, 1, 1),
+                                       finishes_on: Date.new(2027, 1, 31))
+    legacy.set_cost!(amount_cents: 20_000_00)
+
+    TradeStructureImporter.new(project: @project).import(rows_with_variations)
+
+    assert_equal 1, @project.trades.where(name: "Extra glazing").count, "no duplicate is created"
+    assert_equal "Variations", legacy.reload.trade_discipline.name
+    variations = @project.trade_disciplines.find_by!(name: "Variations")
+    assert_equal [ "Extra glazing", "Omitted joinery" ], variations.trades.ordered.map(&:name)
+    assert_equal 30_000_00, variations.total_cents
+    assert_equal [ "Margin" ], commercial.reload.trades.pluck(:name)
+  end
+
+  test "a re-import leaves a trade with its own activities untouched" do
+    TradeStructureImporter.new(project: @project).import(rows)
+    excavation = @project.trade_disciplines.find_by(name: "Excavation and Shoring")
+                        .trades.find_by!(name: "Excavation")
+    excavation.trade_activities.create!(name: "Cut", amount_cents: 30_000_00,
+                                        starts_on: Date.new(2027, 1, 1), finishes_on: Date.new(2027, 2, 28),
+                                        spread: "even")
+
+    importer = TradeStructureImporter.new(project: @project)
+    importer.import(rows)
+
+    assert_equal({ Date.new(2027, 1, 1) => 15_000_00, Date.new(2027, 2, 1) => 15_000_00 },
+                 excavation.trade_costs.monthly.joins(:project_period)
+                           .pluck("project_periods.starts_on", :amount_cents).to_h,
+                 "the activity breakdown is kept, not replaced by the workbook's months")
+    assert_operator importer.result.skipped, :>=, 1, "the curated trade is skipped"
+  end
+
   test "imported trades are marked so a re-import can refresh them" do
     TradeStructureImporter.new(project: @project).import(rows)
 

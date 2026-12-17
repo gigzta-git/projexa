@@ -1,0 +1,127 @@
+# frozen_string_literal: true
+
+require "test_helper"
+
+# A project's cash flows: named views with their own stance; a new project starts
+# with none, the first becomes default, the last one can't be removed and removing
+# the default promotes another.
+class CashFlowTest < ActiveSupport::TestCase
+  setup do
+    @project = Project.create!(organization: organizations(:acme), name: "Cash flow #{SecureRandom.hex(3)}")
+  end
+
+  def create_first(name: "Balanced", stance: "balanced", **extra)
+    @project.cash_flows.create!({ name: name, forecast_stance: stance }.merge(extra))
+  end
+
+  test "a new project starts with no cash flow; its first one becomes the default" do
+    assert @project.cash_flows.empty?
+    assert_nil @project.default_cash_flow
+
+    first = create_first
+    assert first.default?
+    assert_equal first, @project.default_cash_flow
+    assert_equal "balanced", first.forecast_stance
+    assert_equal 2.5, first.contingency_pct.to_f
+    assert first.include_provisional_sums
+    assert_equal "Balanced", first.stance_label
+
+    second = create_first(name: "Aggressive", stance: "aggressive")
+    assert_not second.default?
+    assert_equal first, @project.default_cash_flow
+  end
+
+  test "a preset stance fills the allowance and provisional sums; custom keeps them" do
+    create_first
+    aggressive = create_first(name: "Aggressive", stance: "aggressive")
+    assert_equal 0.0, aggressive.contingency_pct.to_f
+    assert_not aggressive.include_provisional_sums
+
+    conservative = create_first(name: "Conservative", stance: "conservative")
+    assert_equal 5.0, conservative.contingency_pct.to_f
+    assert conservative.include_provisional_sums
+
+    custom = create_first(name: "Custom", stance: "custom", contingency_pct: 12.5, include_provisional_sums: false)
+    assert_equal 12.5, custom.contingency_pct.to_f
+    assert_not custom.include_provisional_sums
+  end
+
+  test "name is required and unique per project, ignoring case" do
+    assert_not @project.cash_flows.new(name: "", forecast_stance: "balanced").valid?
+    create_first
+
+    duplicate = @project.cash_flows.new(name: "balanced", forecast_stance: "balanced")
+    assert_not duplicate.valid?
+    assert_includes duplicate.errors[:name], "has already been taken"
+
+    other = Project.create!(organization: organizations(:acme), name: "Other #{SecureRandom.hex(3)}")
+    assert other.cash_flows.new(name: "Balanced", forecast_stance: "balanced").valid?
+  end
+
+  test "a newly added cash flow is not the default" do
+    first = create_first
+    second = create_first(name: "Aggressive", stance: "aggressive")
+
+    assert_not second.default?
+    assert first.default?
+    assert_equal "Balanced", @project.default_cash_flow.name
+  end
+
+  test "making a cash flow default switches the flag to it alone" do
+    balanced = create_first
+    aggressive = create_first(name: "Aggressive", stance: "aggressive")
+
+    aggressive.make_default!
+
+    assert aggressive.reload.default?
+    assert_not balanced.reload.default?
+    assert_equal aggressive, @project.default_cash_flow
+  end
+
+  test "the last cash flow can be removed, leaving the project's plan intact" do
+    balanced = create_first
+    @project.trade_disciplines.find_by!(code: "structure").trades.create!(
+      name: "FRP", starts_on: Date.new(2027, 1, 4), finishes_on: Date.new(2027, 2, 26)
+    ).set_cost!(amount_cents: 100_000_00)
+
+    assert balanced.destroy
+
+    assert_empty @project.cash_flows.reload
+    assert_nil @project.default_cash_flow
+    assert_equal 1, @project.trades.count, "the shared plan stays on the project"
+    assert_equal 100_000_00, @project.total_cents
+  end
+
+  test "removing the default promotes the oldest remaining cash flow" do
+    balanced = create_first
+    aggressive = create_first(name: "Aggressive", stance: "aggressive")
+    conservative = create_first(name: "Conservative", stance: "conservative")
+
+    assert balanced.destroy
+
+    assert aggressive.reload.default?, "the oldest remaining becomes default"
+    assert_not conservative.reload.default?
+  end
+
+  test "removing a non-default cash flow leaves the default alone" do
+    balanced = create_first
+    aggressive = create_first(name: "Aggressive", stance: "aggressive")
+
+    assert aggressive.destroy
+    assert balanced.reload.default?
+    assert_equal 1, @project.cash_flows.count
+  end
+
+  test "saving a cash flow clears the project's stored summary" do
+    flow = create_first
+    @project.trade_disciplines.find_by!(code: "structure").trades.create!(
+      name: "FRP", starts_on: Date.new(2027, 1, 4), finishes_on: Date.new(2027, 2, 26)
+    ).set_cost!(amount_cents: 100_000_00)
+    @project.summary_data
+    assert @project.reload.summary.present?
+
+    flow.update!(forecast_stance: "conservative")
+
+    assert_equal({}, @project.reload.summary, "the projects list recomputes with the new stance")
+  end
+end

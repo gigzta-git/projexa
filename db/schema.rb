@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_01_01_000000) do
+ActiveRecord::Schema[8.1].define(version: 2026_01_04_000000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -61,6 +61,18 @@ ActiveRecord::Schema[8.1].define(version: 2026_01_01_000000) do
     t.index ["project_id"], name: "index_activities_on_project_id"
   end
 
+  create_table "activity_links", force: :cascade do |t|
+    t.bigint "trade_id", null: false
+    t.bigint "activity_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.string "origin", default: "imported", null: false
+    t.index ["activity_id"], name: "index_activity_links_on_activity_id"
+    t.index ["origin"], name: "index_activity_links_on_origin"
+    t.index ["trade_id", "activity_id"], name: "index_activity_links_on_trade_id_and_activity_id", unique: true
+    t.index ["trade_id"], name: "index_activity_links_on_trade_id"
+  end
+
   create_table "audit_events", force: :cascade do |t|
     t.string "auditable_type", null: false
     t.bigint "auditable_id", null: false
@@ -70,6 +82,20 @@ ActiveRecord::Schema[8.1].define(version: 2026_01_01_000000) do
     t.datetime "created_at", null: false
     t.index ["auditable_type", "auditable_id", "created_at"], name: "index_audit_events_on_auditable_and_created_at"
     t.index ["user_id"], name: "index_audit_events_on_user_id"
+  end
+
+  create_table "cash_flows", force: :cascade do |t|
+    t.bigint "project_id", null: false
+    t.string "name", null: false
+    t.string "forecast_stance", default: "balanced", null: false
+    t.decimal "contingency_pct", precision: 5, scale: 2, default: "2.5", null: false
+    t.boolean "include_provisional_sums", default: true, null: false
+    t.boolean "default", default: false, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["project_id", "name"], name: "index_cash_flows_on_project_id_and_name", unique: true
+    t.index ["project_id"], name: "index_cash_flows_on_one_default_per_project", unique: true, where: "\"default\""
+    t.index ["project_id"], name: "index_cash_flows_on_project_id"
   end
 
   create_table "organizations", force: :cascade do |t|
@@ -123,10 +149,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_01_01_000000) do
     t.bigint "approved_variations_cents"
     t.bigint "adjusted_contract_sum_cents"
     t.jsonb "reasons", default: [], null: false
-    t.jsonb "report", default: {}, null: false
-    t.datetime "confirmed_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.jsonb "report", default: {}, null: false
+    t.datetime "confirmed_at"
     t.index ["imported_by_id"], name: "index_payment_certificates_on_imported_by_id"
     t.index ["project_id", "number"], name: "index_payment_certificates_on_project_id_and_number", unique: true
     t.index ["project_id"], name: "index_payment_certificates_on_project_id"
@@ -221,9 +247,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_01_01_000000) do
     t.string "client_name"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
-    t.string "forecast_stance", default: "balanced", null: false
-    t.decimal "contingency_pct", precision: 5, scale: 2, default: "2.5", null: false
-    t.boolean "include_provisional_sums", default: true, null: false
     t.datetime "programme_imported_at"
     t.jsonb "summary", default: {}, null: false
     t.datetime "summary_computed_at"
@@ -387,13 +410,14 @@ ActiveRecord::Schema[8.1].define(version: 2026_01_01_000000) do
 
   create_table "trade_activities", force: :cascade do |t|
     t.bigint "trade_id", null: false
-    t.bigint "activity_id", null: false
+    t.string "name", null: false
+    t.bigint "amount_cents", default: 0, null: false
+    t.date "starts_on", null: false
+    t.date "finishes_on", null: false
+    t.string "spread", default: "even", null: false
+    t.date "occurs_on"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
-    t.string "origin", default: "imported", null: false
-    t.index ["activity_id"], name: "index_trade_activities_on_activity_id"
-    t.index ["origin"], name: "index_trade_activities_on_origin"
-    t.index ["trade_id", "activity_id"], name: "index_trade_activities_on_trade_id_and_activity_id", unique: true
     t.index ["trade_id"], name: "index_trade_activities_on_trade_id"
   end
 
@@ -440,6 +464,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_01_01_000000) do
     t.string "activity_pattern"
     t.string "spread"
     t.bigint "budget_cents"
+    t.date "occurs_on"
     t.index ["trade_discipline_id", "code"], name: "index_trades_on_trade_discipline_id_and_code", unique: true
     t.index ["trade_discipline_id", "position"], name: "index_trades_on_trade_discipline_id_and_position"
     t.index ["trade_discipline_id"], name: "index_trades_on_trade_discipline_id"
@@ -466,7 +491,23 @@ ActiveRecord::Schema[8.1].define(version: 2026_01_01_000000) do
     t.index ["username"], name: "index_users_on_username", unique: true
   end
 
+  create_table "variation_activities", force: :cascade do |t|
+    t.bigint "project_variation_id", null: false
+    t.string "name", null: false
+    t.bigint "amount_cents", default: 0, null: false
+    t.date "starts_on", null: false
+    t.date "finishes_on", null: false
+    t.string "spread", default: "even", null: false
+    t.date "occurs_on"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["project_variation_id"], name: "index_variation_activities_on_project_variation_id"
+  end
+
   add_foreign_key "activities", "projects"
+  add_foreign_key "activity_links", "activities"
+  add_foreign_key "activity_links", "trades"
+  add_foreign_key "cash_flows", "projects"
   add_foreign_key "payment_certificate_lines", "payment_certificates", on_delete: :cascade
   add_foreign_key "payment_certificate_lines", "trades", on_delete: :nullify
   add_foreign_key "payment_certificates", "projects", on_delete: :cascade
@@ -482,11 +523,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_01_01_000000) do
   add_foreign_key "project_periods", "projects"
   add_foreign_key "project_variations", "projects", on_delete: :cascade
   add_foreign_key "projects", "organizations"
-  add_foreign_key "trade_activities", "activities"
   add_foreign_key "trade_activities", "trades"
   add_foreign_key "trade_costs", "project_periods"
   add_foreign_key "trade_costs", "trades"
   add_foreign_key "trade_disciplines", "projects"
   add_foreign_key "trades", "trade_disciplines"
   add_foreign_key "users", "projects", column: "last_project_id", on_delete: :nullify
+  add_foreign_key "variation_activities", "project_variations"
 end

@@ -1,12 +1,12 @@
 <div class="space-y-6">
   <div class="flex flex-wrap items-center justify-between gap-4">
     <div class="flex items-center gap-3">
-      <%= link_to project_path(@project), class: "p-2 rounded-xl bg-surface border border-border-strong text-foreground hover:text-accent-strong transition", "aria-label": "Back" do %>
+      <%= link_to project_home_path, class: "p-2 rounded-xl bg-surface border border-border-strong text-foreground hover:text-accent-strong transition", "aria-label": "Back" do %>
         <%= icon "arrow-left", class: "w-5 h-5" %>
       <% end %>
       <div>
         <p class="text-xs font-semibold uppercase tracking-wider text-muted">
-          <%= link_to @project.name, project_path(@project), class: "hover:text-accent-strong" %> · payment certificates
+          <%= link_to @project.name, project_home_path, class: "hover:text-accent-strong" %> · payment certificates
         </p>
         <h1 class="text-2xl font-bold text-foreground tracking-tight mt-1">Payment certificates</h1>
         <p class="text-sm text-muted mt-1">

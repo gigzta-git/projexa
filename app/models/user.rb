@@ -64,6 +64,7 @@ class User < ApplicationRecord
   # An invited user has no password until they accept the invitation.
   validates :password, presence: true, on: :create, unless: :invited?
   validates :password, length: { minimum: 6 }, allow_blank: true
+  validates :password, confirmation: true, allow_blank: true
 
   # Email is optional. When present it must be unique and well-formed. Blank
   # emails are normalized to NULL (see below) so multiple users may have none.

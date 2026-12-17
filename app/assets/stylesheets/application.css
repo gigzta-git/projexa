@@ -48,6 +48,23 @@
   .import-progress-fill { width: 100%; animation: none; opacity: 0.5; }
 }
 
+/* The current calendar month gets its own warm gold column, distinct from the red
+ * locked past months and the white future months. */
+.summary-month-current {
+  background-color: #F3D68B !important;
+  box-shadow: inset 0 0 0 1px rgb(133 95 28 / 0.30);
+  color: #6B4A12 !important;
+}
+
+.summary-cell-current {
+  background-color: #FCF3DA !important;
+  box-shadow: inset 0 0 0 1px rgb(217 164 65 / 0.22);
+}
+
+.summary-cell-current:hover {
+  background-color: #FCF3DA !important;
+}
+
 /* Summary grid inline edit: the active cell is tinted while its input is open, and
  * a just-saved cell flashes then keeps a soft teal tint so you can see what changed. */
 .inline-cell-editing {
@@ -66,8 +83,34 @@
   animation: summary-cell-edited 1.4s ease-out;
 }
 
+.summary-cell-current.summary-cell-edited {
+  background-color: #E3F2EE !important;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .summary-cell-edited { animation: none; }
+}
+
+/* Past months on the Baseline grid are locked: a cool slate wash marks the elapsed
+ * months whose cells can no longer be edited inline. */
+.summary-month-past {
+  background-color: #F1C6C6 !important;
+  box-shadow: inset 0 0 0 1px rgb(166 63 59 / 0.28);
+  color: #7A2B28 !important;
+}
+
+.summary-cell-past {
+  background-color: #F8DDDD !important;
+  box-shadow: inset 0 0 0 1px rgb(166 63 59 / 0.20);
+  cursor: not-allowed;
+}
+
+.summary-cell-past:hover {
+  background-color: #F8DDDD !important;
+}
+
+.summary-cell-past svg {
+  color: #A63F3B;
 }
 
 /* Over budget: a trade whose edited monthly sum exceeds its imported/entered budget

@@ -1,0 +1,114 @@
+<div class="space-y-6">
+  <div class="flex flex-wrap items-end justify-between gap-4">
+    <div class="flex items-center gap-3">
+      <%= link_to project_home_path(open: "variations", anchor: "variations"), class: "p-2 rounded-xl bg-surface border border-border-strong text-foreground hover:text-accent-strong transition", "aria-label": "Back" do %>
+        <%= icon "arrow-left", class: "w-5 h-5" %>
+      <% end %>
+      <div>
+        <p class="text-xs font-semibold uppercase tracking-wider text-muted">
+          <%= link_to @project.name, project_home_path, class: "hover:text-accent-strong" %> ·
+          <%= link_to "Additions & variations", project_home_path(open: "variations", anchor: "variations"), class: "hover:text-accent-strong" %>
+        </p>
+        <h1 class="text-2xl font-bold text-foreground tracking-tight mt-1"><%= @variation.description %></h1>
+        <p class="text-sm text-muted mt-1">
+          <%= @variation.window_label %> · <%= @variation.effect_label %>
+        </p>
+      </div>
+    </div>
+    <div class="flex items-center gap-2">
+      <% unless Current.user.client? %>
+        <%= link_to "Edit variation", edit_project_variation_path(@project, @variation),
+              class: "px-3.5 py-2 rounded-xl text-sm font-semibold bg-surface border border-border-strong hover:border-accent/40 transition" %>
+        <%= button_to "Remove", project_variation_path(@project, @variation), method: :delete,
+              form: { data: { turbo_confirm: "Remove #{@variation.description}?" } },
+              class: "px-3 py-2 rounded-xl text-xs font-semibold text-danger-ink bg-danger/10 border border-danger/30 hover:bg-danger/20 cursor-pointer" %>
+      <% end %>
+    </div>
+  </div>
+
+  <% amount_cents = @variation.amount_cents.to_i %>
+  <% activities_total = @activities.sum(&:amount_cents) %>
+
+  <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+    <div class="p-4 rounded-2xl bg-surface border border-border">
+      <p class="text-[10px] font-bold uppercase tracking-wider text-muted">Amount</p>
+      <p class="text-xl font-bold <%= amount_cents.negative? ? 'text-danger-ink' : 'text-foreground' %> mt-1">
+        <%= amount_cents.negative? ? "−#{cash(amount_cents.abs, @project)}" : cash(amount_cents.abs, @project) %>
+      </p>
+      <p class="text-xs text-muted mt-1">
+        <%= @variation.has_activities? ? "the sum of its activities" : "spreads evenly over its window" %>
+      </p>
+    </div>
+    <div class="p-4 rounded-2xl bg-surface border border-border">
+      <p class="text-[10px] font-bold uppercase tracking-wider text-muted">Schedule</p>
+      <p class="text-sm font-semibold text-foreground mt-2">
+        <%= @variation.starts_on.strftime("%d %b %y") %> → <%= @variation.finishes_on.strftime("%d %b %y") %>
+        <span class="block text-xs font-normal text-muted">
+          <%= @project.calendar.working_days_between(@variation.starts_on, @variation.finishes_on) %> working days ·
+          <%= @variation.has_activities? ? "from its activities" : "its window" %>
+        </span>
+      </p>
+    </div>
+    <div class="p-4 rounded-2xl bg-surface border border-border">
+      <p class="text-[10px] font-bold uppercase tracking-wider text-muted">Effect on PC date</p>
+      <p class="text-sm font-semibold text-foreground mt-2">
+        <%= @variation.effect_label %>
+        <span class="block text-xs font-normal text-muted">
+          <%= @variation.effect == "extend_pc" ?
+                "moves the project's completion date out to this variation's latest finish when that is later" :
+                "leaves the project's completion date where it is" %>
+        </span>
+      </p>
+    </div>
+  </div>
+
+  <section class="rounded-2xl bg-surface border border-border shadow-sm overflow-hidden">
+    <div class="px-4 py-3 border-b border-border flex flex-wrap items-center justify-between gap-2">
+      <h2 class="text-xs font-bold uppercase tracking-wider text-foreground">Activities</h2>
+      <span class="text-xs text-muted">
+        <%= pluralize(@activities.size, "activity", plural: "activities") %>
+        <% if @activities.any? %> · <%= cash(activities_total, @project) %> total<% end %>
+      </span>
+    </div>
+
+    <% if @activities.any? %>
+      <ul class="divide-y divide-border text-sm">
+        <% @activities.each do |activity| %>
+          <li class="px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
+            <div class="min-w-0">
+              <p class="text-foreground truncate"><%= activity.name %></p>
+              <p class="text-xs text-muted">
+                <%= activity.window_label %> · <%= activity.spread_label %>
+                <% if activity.spread == "on_date" %>· on <%= activity.occurs_on_date.strftime("%d %b %y") %><% end %>
+              </p>
+            </div>
+            <div class="flex items-center gap-3">
+              <span class="font-semibold text-foreground whitespace-nowrap"><%= cash(activity.amount_cents, @project) %></span>
+              <% unless Current.user.client? %>
+                <%= link_to "Edit", edit_project_variation_activity_path(@project, @variation, activity),
+                      class: "text-xs font-semibold text-muted hover:text-foreground" %>
+                <%= button_to "Remove", project_variation_activity_path(@project, @variation, activity), method: :delete,
+                      form: { data: { turbo_confirm: "Remove #{activity.name}?" } },
+                      class: "text-[11px] font-semibold text-muted hover:text-danger-ink cursor-pointer" %>
+              <% end %>
+            </div>
+          </li>
+        <% end %>
+      </ul>
+      <p class="px-4 py-2 text-[11px] text-faint border-t border-border">
+        The variation's amount is the total of these activities and its window is their span.
+      </p>
+    <% else %>
+      <p class="px-4 py-3 text-xs text-muted">
+        No activities — this variation's amount spreads evenly across its window.
+        <% unless Current.user.client? %>Break it down by adding an activity below.<% end %>
+      </p>
+    <% end %>
+
+    <% unless Current.user.client? %>
+      <div class="p-4 border-t border-border bg-surface-2/60">
+        <%= render "admin/variation_activities/form", project: @project, variation: @variation, activity: @variation_activity %>
+      </div>
+    <% end %>
+  </section>
+</div>

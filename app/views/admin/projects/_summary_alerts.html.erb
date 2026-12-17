@@ -1,0 +1,14 @@
+<% if @over_budget_rows.present? %>
+  <div class="p-3.5 rounded-2xl border border-danger/40 bg-danger/10 text-danger-ink flex items-start gap-2.5" role="alert">
+    <%= icon "warning", class: "w-5 h-5 flex-shrink-0 mt-0.5 text-danger-ink" %>
+    <div class="text-sm space-y-1">
+      <% @over_budget_rows.each do |entry| %>
+        <p>
+          <span class="font-bold"><%= entry[:trade].name %></span> is
+          <span class="font-bold"><%= cash(entry[:over_cents], @project) %></span> over its total of
+          <%= cash(entry[:budget_cents], @project) %> — reduce another month's cash or raise the trade's total.
+        </p>
+      <% end %>
+    </div>
+  </div>
+<% end %>

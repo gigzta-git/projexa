@@ -201,16 +201,20 @@ class AdminMemberProjectAccessTest < ActionDispatch::IntegrationTest
     get project_path(@project)
     assert_response :success
     assert_select "a[href=?]", edit_project_path(@project), count: 0
-    refute_match(/Change the stance/, response.body)
+
+    get cash_flow_view_path(@project)
+    assert_response :success
+    assert_select "a[href=?]", edit_project_cash_flow_path(@project, @project.default_cash_flow),
+                  text: /Change the stance/
 
     get edit_project_path(@project)
     assert_redirected_to project_path(@project)
     assert_match(/Only an organization admin can change project settings/, flash[:alert])
 
-    patch project_path(@project), params: { project: { name: "Member renamed", forecast_stance: "aggressive" } }
+    patch project_path(@project), params: { project: { name: "Member renamed" } }
     assert_redirected_to project_path(@project)
     assert_not_equal "Member renamed", @project.reload.name
-    assert_equal "balanced", @project.forecast_stance
+    assert_equal "balanced", @project.default_cash_flow.forecast_stance
   end
 
   test "a member with access can open the import report; one without cannot" do
@@ -255,6 +259,8 @@ class AdminMemberProjectAccessTest < ActionDispatch::IntegrationTest
                           "a member with project access should not see #{label} in the bar"
     end
     assert_select "nav a[href=?]", project_trade_disciplines_path(@project), count: 0
+
+    get cash_flow_view_path(@project)
     assert_select "main a[href=?]", project_trade_disciplines_path(@project), text: "Trade disciplines", minimum: 1
   end
 

@@ -50,8 +50,16 @@ module Admin
       @trade = @project.trades.find(params[:trade_id]) if params[:trade_id].present?
     end
 
+    # Back to the trade page a trade delay came from, or the project's delays panel —
+    # inside the open cash flow view when one is remembered, else the project landing.
     def after_delay_path
-      @trade ? project_trade_path(@project, @trade) : project_path(@project)
+      return project_trade_path(@project, @trade) if @trade
+
+      if (cash_flow = remembered_cash_flow)
+        project_cash_flow_path(@project, cash_flow, open: "delays", anchor: "delays")
+      else
+        project_path(@project)
+      end
     end
 
     def delay_params

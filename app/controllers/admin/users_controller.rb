@@ -7,7 +7,7 @@ module Admin
   class UsersController < BaseController
     include Paginatable
 
-    before_action :set_user, only: %i[show edit update destroy toggle_role resend_invitation]
+    before_action :set_user, only: %i[show edit update destroy toggle_role set_password resend_invitation]
     before_action :load_project_options, only: %i[show new create edit update]
 
     # Roles an administrator may hand out. `super_admin` is seed-only and capped at
@@ -102,6 +102,31 @@ module Admin
       redirect_to admin_users_path, notice: "User '#{username}' has been deleted."
     end
 
+    # Someone with no email address cannot use the emailed password link; an
+    # administrator chooses a password for them here. Users with an email keep the
+    # emailed reset flow (or Edit user).
+    def set_password
+      unless @user.email.blank?
+        return redirect_to admin_user_path(@user),
+                           alert: "This user has an email address — they can reset their password by email, " \
+                                  "or you can change it from Edit user."
+      end
+
+      @user.changed_by_administrator = true
+      if params.dig(:user, :password).blank?
+        @user.errors.add(:password, "is required — choose a password for #{@user.username}")
+        return render_show_with_password_error
+      end
+
+      if @user.update(set_password_params)
+        audit!(@user, :updated)
+        redirect_to admin_user_path(@user),
+                    notice: "Password set for '#{@user.username}' — they can sign in with it now."
+      else
+        render_show_with_password_error
+      end
+    end
+
     # Quick toggle between an organization's admin and an ordinary member.
     def toggle_role
       if @user == Current.user
@@ -136,6 +161,15 @@ module Admin
     end
 
     private
+
+    def set_password_params
+      params.require(:user).permit(:password, :password_confirmation)
+    end
+
+    def render_show_with_password_error
+      @sessions = @user.sessions.order(created_at: :desc).limit(10)
+      render :show, status: :unprocessable_entity
+    end
 
     # The project checkboxes on the user form (and the panel on the user page):
     # only an organization admin assigns projects, and only its own projects exist

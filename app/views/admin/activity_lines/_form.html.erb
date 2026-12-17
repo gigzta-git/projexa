@@ -1,0 +1,52 @@
+<%# locals: (activity:, project:, url:, method:, help_text:) %>
+<% editing = activity.persisted? %>
+<% amount_value = activity.amount.presence || (activity.amount_cents ? format("%.2f", activity.amount_cents / 100.0) : "") %>
+<%= form_with model: activity, url: url, method: method, class: "space-y-4" do |form| %>
+  <% if activity.errors.any? %>
+    <div class="p-3 bg-danger/10 border border-danger/40 text-danger-ink rounded-xl text-xs">
+      <ul class="list-disc list-inside space-y-1">
+        <% activity.errors.full_messages.each do |message| %><li><%= message %></li><% end %>
+      </ul>
+    </div>
+  <% end %>
+
+  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
+    <div class="sm:col-span-2">
+      <%= form.label :name, "Activity", class: "form-label" %>
+      <%= form.text_field :name, required: true, placeholder: "e.g. Level 3 formwork",
+            class: "form-control w-full px-3 py-2 text-sm" %>
+    </div>
+    <div>
+      <label class="form-label" for="<%= form.field_id(:amount) %>">Cost</label>
+      <div class="relative">
+        <span class="pointer-events-none absolute inset-y-0 left-3 flex items-center text-sm font-semibold text-muted"><%= currency_symbol(project.money_currency) %></span>
+        <%= form.text_field :amount, value: amount_value, required: true, placeholder: "e.g. 250,000",
+              class: "form-control w-full pl-9 pr-10 py-2 text-sm" %>
+        <span class="pointer-events-none absolute inset-y-0 right-2.5 flex items-center text-[10px] font-bold uppercase tracking-wider text-muted"><%= project.money_currency %></span>
+      </div>
+    </div>
+    <div>
+      <%= form.label :starts_on, "Start", class: "form-label" %>
+      <%= form.date_field :starts_on, required: true, class: "form-control w-full px-3 py-2 text-sm" %>
+    </div>
+    <div>
+      <%= form.label :finishes_on, "Finish", class: "form-label" %>
+      <%= form.date_field :finishes_on, required: true, class: "form-control w-full px-3 py-2 text-sm" %>
+    </div>
+    <div>
+      <%= form.label :spread, "How it sits in time", class: "form-label" %>
+      <%= form.select :spread, ActivityLine::SPREAD_LABELS.map { |key, label| [ label, key ] }, {},
+            class: "form-control w-full px-3 py-2 text-sm" %>
+    </div>
+    <div>
+      <%= form.label :occurs_on, "Date (one amount only)", class: "form-label" %>
+      <%= form.date_field :occurs_on, class: "form-control w-full px-3 py-2 text-sm" %>
+    </div>
+  </div>
+
+  <div class="flex flex-wrap items-center gap-3">
+    <%= form.submit(editing ? "Save activity" : "Add activity",
+          class: "px-4 py-2 rounded-xl text-xs font-bold form-submit transition cursor-pointer") %>
+    <p class="form-help"><%= help_text %></p>
+  </div>
+<% end %>

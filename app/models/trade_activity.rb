@@ -1,24 +1,45 @@
 # frozen_string_literal: true
 
-# A trade's link to the programme activity (or activities) that produce it.
+# One of the costed, dated activities a trade is broken down into. The trade's total is
+# the cap: the sum of its activities can never go over it, and whatever the activities
+# leave unclaimed stays on the trade as its remainder.
 class TradeActivity < ApplicationRecord
-  ORIGINS = %w[imported manual].freeze
+  include ActivityLine
 
-  belongs_to :trade
-  belongs_to :activity
+  belongs_to :trade, inverse_of: :trade_activities
 
-  validates :origin, inclusion: { in: ORIGINS }
+  validate :within_trade_total
 
-  scope :imported, -> { where(origin: "imported") }
-  scope :manual, -> { where(origin: "manual") }
-
-  validates :activity_id, uniqueness: { scope: :trade_id }
-  validate :activity_belongs_to_trades_project
-
+  after_save :reapply_to_trade
+  after_destroy :reapply_to_trade
   after_commit :clear_project_summary
   before_destroy :remember_summary_project
 
   private
+
+  # Activities never take a trade over its total. A trade that has already been pushed
+  # over (its total lowered by hand) still allows edits that do not increase the overage.
+  def within_trade_total
+    return if trade.blank? || amount_cents.blank? || amount_cents.negative?
+
+    cap = trade.budget_cents || trade.total_cents
+    currency = trade.project.money_currency
+    others = TradeActivity.where(trade_id: trade_id).where.not(id: id).sum(:amount_cents)
+    new_sum = others + amount_cents
+    previous_sum = others + (persisted? ? amount_cents_was.to_i : 0)
+    return if new_sum <= cap || new_sum <= previous_sum
+
+    errors.add(:base, "The activities would total #{Money.new(new_sum, currency).format} — " \
+                      "#{Money.new(new_sum - cap, currency).format} more than the trade's total of " \
+                      "#{Money.new(cap, currency).format}. Reduce another activity or raise the trade's total.")
+  end
+
+  def reapply_to_trade
+    # The trade destroying its children is not an activity the user removed.
+    return if destroyed_by_association.present?
+
+    trade.reapply_activities!
+  end
 
   def clear_project_summary
     project_id = @summary_project_id || trade&.trade_discipline&.project_id
@@ -27,12 +48,5 @@ class TradeActivity < ApplicationRecord
 
   def remember_summary_project
     @summary_project_id = trade&.trade_discipline&.project_id
-  end
-
-  def activity_belongs_to_trades_project
-    return if activity.blank? || trade.blank?
-    return if activity.project_id == trade.project.id
-
-    errors.add(:activity, "belongs to another project")
   end
 end

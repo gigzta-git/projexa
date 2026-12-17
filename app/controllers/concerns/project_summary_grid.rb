@@ -12,7 +12,7 @@ module ProjectSummaryGrid
     @side = side
     @result = CashFlowForecast.new(@project).call
     @disciplines = @project.trade_disciplines.ordered.to_a
-    @trades = Trade.where(trade_discipline_id: @disciplines.map(&:id)).includes(:trade_costs)
+    @trades = Trade.where(trade_discipline_id: @disciplines.map(&:id)).includes(:trade_costs, :trade_activities)
                    .order(:position, :name).to_a
     @trades_by_discipline = @trades.group_by(&:trade_discipline_id)
     @rows_by_trade = @result.rows.index_by { |row| row.trade.id }
@@ -21,13 +21,41 @@ module ProjectSummaryGrid
     else
                 @result.months
     end
-    @variations = @side == :forecast ? @project.project_variations.ordered.to_a : []
+    @variations = @side == :forecast ? @project.project_variations.ordered.includes(:variation_activities).to_a : []
+    calendar = @project.calendar
     @variation_rows = @variations.map do |variation|
-      months = @project.calendar.months_between(variation.starts_on, variation.finishes_on)
-      parts = MoneySplitter.allocate(variation.amount_cents.to_i, Array.new(months.size, 1.0))
-      { variation: variation, series: months.zip(parts).to_h, total_cents: variation.amount_cents.to_i }
+      series = variation.month_series(calendar)
+      activity_rows = variation.has_activities? ? variation_activity_rows(variation, calendar) : []
+      { variation: variation, series: series, total_cents: series.values.sum, activity_rows: activity_rows }
     end
     @certificate_adjustment = @side == :forecast ? certificate_adjustment_series : {}
+    @side_total_cents = @side == :baseline ? @result.baseline_total_cents : @result.forecast_total_cents
+    @over_budget_rows = over_budget_rows
+  end
+
+  # Trades whose month cells (the row's Total) add up to more than the trade's total
+  # (its budget as imported or entered): the Summary highlights them and warns.
+  def over_budget_rows
+    @trades.filter_map do |trade|
+      row = @rows_by_trade[trade.id]
+      next unless row && trade.budget_cents.present?
+
+      total = @side == :baseline ? row.baseline_cents : row.forecast_cents
+      next unless total > trade.budget_cents
+
+      { trade: trade, total_cents: total, budget_cents: trade.budget_cents,
+        over_cents: total - trade.budget_cents }
+    end
+  end
+
+  # Each activity of a variation as its own signed month series, indented under the
+  # variation's row on the Summary grid.
+  def variation_activity_rows(variation, calendar)
+    sign = variation.amount_cents.to_i.negative? ? -1 : 1
+    variation.variation_activities.sort_by { |activity| [ activity.starts_on, activity.id ] }.map do |activity|
+      series = activity.monthly_amounts(calendar).transform_values { |cents| sign * cents }
+      { activity: activity, series: series, total_cents: series.values.sum }
+    end
   end
 
   # Confirmed certificates replace the trade shapes for the forecast with actuals

@@ -44,6 +44,10 @@ class AdminProjectsTest < ActionDispatch::IntegrationTest
     get project_path(project)
     assert_response :success
     assert_select "h1", text: /Kyabra/
+    assert_select "section#cash-flows"
+
+    get cash_flow_view_path(project)
+    assert_response :success
     assert_select "a[href=?]", project_trade_disciplines_path(project), text: /Trade disciplines/
   end
 
@@ -159,7 +163,7 @@ class AdminProjectsTest < ActionDispatch::IntegrationTest
     assert_redirected_to project_path(project)
     assert_equal 1, project.delays.count
 
-    get project_path(project)
+    get cash_flow_view_path(project)
     assert_response :success
     assert_select "h2", text: /Delays/
     assert_select "span", text: /Weather/
@@ -197,37 +201,34 @@ class AdminProjectsTest < ActionDispatch::IntegrationTest
   end
 end
 
-# The project-level stance: it decides the projected total at completion.
+# A project's cash flows: named views with their own stance. A new project starts
+# with a default Balanced one; the stance decides the projected total at completion.
 class AdminProjectStanceTest < ActionDispatch::IntegrationTest
   setup do
     @admin = users(:admin_user)
     sign_in_as @admin
   end
 
-  test "the stance is set on the project and fills its allowance" do
-    post projects_path, params: { project: { name: "Stance job", currency: "AUD", forecast_stance: "conservative",
-                                                   working_days: %w[1 2 3 4 5] } }
+  test "a new project starts with no cash flows until the first is created" do
+    post projects_path, params: { project: { name: "Stance job", currency: "AUD",
+                                             working_days: %w[1 2 3 4 5] } }
     project = Project.find_by!(name: "Stance job")
 
-    assert_equal "conservative", project.forecast_stance
-    assert_equal 5.0, project.contingency_pct.to_f
-    assert project.include_provisional_sums
-
-    patch project_path(project), params: { project: { forecast_stance: "aggressive", working_days: %w[1 2 3 4 5] } }
-    project.reload
-
-    assert_equal 0.0, project.contingency_pct.to_f
-    assert_not project.include_provisional_sums
+    assert_empty project.cash_flows
+    assert_nil project.default_cash_flow
+    get project_path(project)
+    assert_select "a[href=?]", new_project_cash_flow_path(project), text: "Create your first cash flow"
   end
 
   test "the project page shows the projected total with its allowance" do
-    project = Project.create!(organization: organizations(:acme), name: "Stance page",
-                              forecast_stance: "conservative")
+    project = Project.create!(organization: organizations(:acme), name: "Stance page")
+    cash_flow = ensure_cash_flow(project)
+    cash_flow.update!(forecast_stance: "conservative")
     discipline = project.trade_disciplines.find_by(code: "structure")
     trade = discipline.trades.create!(name: "FRP", starts_on: Date.new(2027, 1, 4), finishes_on: Date.new(2027, 2, 26))
     trade.set_cost!(amount_cents: 100_000_00)
 
-    get project_path(project)
+    get cash_flow_view_path(project, cash_flow)
 
     assert_response :success
     assert_select "p", text: /Projected total at completion/
@@ -239,16 +240,19 @@ class AdminProjectStanceTest < ActionDispatch::IntegrationTest
     discipline = project.trade_disciplines.find_by(code: "structure")
     discipline.trades.create!(name: "FRP", starts_on: Date.new(2027, 1, 4), finishes_on: Date.new(2027, 2, 26))
       .set_cost!(amount_cents: 50_000_00)
+    cash_flow = ensure_cash_flow(project)
 
-    patch project_path(project), params: { project: { forecast_stance: "custom", contingency_pct: 10,
-                                                           include_provisional_sums: "0", working_days: %w[1 2 3 4 5] } }
-    project.reload
+    patch project_cash_flow_path(project, cash_flow), params: {
+      cash_flow: { name: cash_flow.name, forecast_stance: "custom", contingency_pct: 10,
+                   include_provisional_sums: "0" }
+    }
+    cash_flow.reload
 
-    assert_equal "custom", project.forecast_stance
-    assert_equal 10.0, project.contingency_pct.to_f
-    assert_not project.include_provisional_sums
+    assert_equal "custom", cash_flow.forecast_stance
+    assert_equal 10.0, cash_flow.contingency_pct.to_f
+    assert_not cash_flow.include_provisional_sums
 
-    get project_path(project)
+    get cash_flow_view_path(project, cash_flow)
     assert_select "p", text: /\$55,000\.00/
   end
 end
@@ -389,7 +393,7 @@ class AdminTradeDisciplinesTest < ActionDispatch::IntegrationTest
   end
 
   test "the project page links to the trade disciplines page" do
-    get project_path(@project)
+    get cash_flow_view_path(@project)
 
     assert_response :success
     assert_select "a[href=?]", project_trade_disciplines_path(@project), text: /Trade disciplines/
@@ -466,8 +470,8 @@ class AdminTradeDisciplinesTest < ActionDispatch::IntegrationTest
   test "a trade dated from the programme shows its activity count" do
     activity = @project.activities.create!(name: "Painting", starts_on: Date.new(2027, 3, 1),
                                            finishes_on: Date.new(2027, 4, 30), outline_level: 3)
-    @paint.trade_activities.create!(activity: activity, origin: "manual")
-    @paint.apply_programme_dates!
+    @paint.activity_links.create!(activity: activity, origin: "manual")
+    @paint.apply_activity_dates!
 
     get project_trade_discipline_path(@project, @fit_out)
 
@@ -517,8 +521,8 @@ class AdminTradeShowTest < ActionDispatch::IntegrationTest
   test "linked programme activities and the recorded delays that hit it are listed" do
     activity = @project.activities.create!(name: "Painting Level 3", starts_on: Date.new(2027, 2, 1),
                                            finishes_on: Date.new(2027, 4, 30), outline_level: 3)
-    @trade.trade_activities.create!(activity: activity, origin: "manual")
-    @trade.apply_programme_dates!
+    @trade.activity_links.create!(activity: activity, origin: "manual")
+    @trade.apply_activity_dates!
     @project.delays.create!(kind: "weather", label: "Wet week", starts_on: Date.new(2027, 2, 1),
                             finishes_on: Date.new(2027, 2, 28), days_lost: 5, scope: "project")
 
@@ -578,10 +582,10 @@ class AdminTradeActivityLinkingTest < ActionDispatch::IntegrationTest
   end
 
   test "linking an activity by hand dates the trade and marks the link manual" do
-    post project_trade_activities_path(@project, @trade, activity_id: @frp3.id)
+    post project_trade_activity_links_path(@project, @trade, activity_id: @frp3.id)
 
     assert_redirected_to project_trade_path(@project, @trade)
-    link = @trade.trade_activities.find_by!(activity: @frp3)
+    link = @trade.activity_links.find_by!(activity: @frp3)
     assert_equal "manual", link.origin
     assert_equal Date.new(2027, 2, 1), @trade.reload.starts_on
     assert_equal Date.new(2027, 3, 31), @trade.finishes_on
@@ -589,15 +593,15 @@ class AdminTradeActivityLinkingTest < ActionDispatch::IntegrationTest
   end
 
   test "a second linked activity widens the span to cover both" do
-    post project_trade_activities_path(@project, @trade, activity_id: @frp3.id)
-    post project_trade_activities_path(@project, @trade, activity_id: @frp4.id)
+    post project_trade_activity_links_path(@project, @trade, activity_id: @frp3.id)
+    post project_trade_activity_links_path(@project, @trade, activity_id: @frp4.id)
 
     assert_equal Date.new(2027, 2, 1), @trade.reload.starts_on
     assert_equal Date.new(2027, 5, 20), @trade.finishes_on
   end
 
   test "a hand-curated trade is left alone by a programme re-import" do
-    post project_trade_activities_path(@project, @trade, activity_id: @frp3.id)
+    post project_trade_activity_links_path(@project, @trade, activity_id: @frp3.id)
 
     # The programme arrives later and would have matched this trade by name.
     @project.activities.create!(name: "Formwork / Jump form", starts_on: Date.new(2026, 6, 1),
@@ -609,11 +613,11 @@ class AdminTradeActivityLinkingTest < ActionDispatch::IntegrationTest
   end
 
   test "unlinking an activity recalculates the dates from what is left" do
-    post project_trade_activities_path(@project, @trade, activity_id: @frp3.id)
-    post project_trade_activities_path(@project, @trade, activity_id: @frp4.id)
-    link = @trade.trade_activities.find_by!(activity: @frp4)
+    post project_trade_activity_links_path(@project, @trade, activity_id: @frp3.id)
+    post project_trade_activity_links_path(@project, @trade, activity_id: @frp4.id)
+    link = @trade.activity_links.find_by!(activity: @frp4)
 
-    delete project_trade_activity_path(@project, @trade, link)
+    delete project_trade_activity_link_path(@project, @trade, link)
 
     assert_redirected_to project_trade_path(@project, @trade)
     assert_equal [ @frp3.id ], @trade.reload.activities.pluck(:id)
@@ -621,10 +625,10 @@ class AdminTradeActivityLinkingTest < ActionDispatch::IntegrationTest
   end
 
   test "unlinking the last activity leaves the dates as they were" do
-    post project_trade_activities_path(@project, @trade, activity_id: @frp3.id)
-    link = @trade.trade_activities.find_by!(activity: @frp3)
+    post project_trade_activity_links_path(@project, @trade, activity_id: @frp3.id)
+    link = @trade.activity_links.find_by!(activity: @frp3)
 
-    delete project_trade_activity_path(@project, @trade, link)
+    delete project_trade_activity_link_path(@project, @trade, link)
 
     assert_equal 0, @trade.reload.activities.count
     assert_equal Date.new(2027, 2, 1), @trade.starts_on, "nothing left to calculate from"
@@ -632,7 +636,7 @@ class AdminTradeActivityLinkingTest < ActionDispatch::IntegrationTest
   end
 
   test "linked activities drop out of the search results" do
-    post project_trade_activities_path(@project, @trade, activity_id: @frp3.id)
+    post project_trade_activity_links_path(@project, @trade, activity_id: @frp3.id)
 
     get project_trade_path(@project, @trade), params: { activity_query: "frp" }
 
@@ -646,7 +650,7 @@ class AdminTradeActivityLinkingTest < ActionDispatch::IntegrationTest
     foreign = other.activities.create!(name: "FRP Level 9", starts_on: Date.new(2027, 1, 4),
                                        finishes_on: Date.new(2027, 1, 29))
 
-    post project_trade_activities_path(@project, @trade, activity_id: foreign.id)
+    post project_trade_activity_links_path(@project, @trade, activity_id: foreign.id)
     assert_response :not_found
   end
 end
@@ -664,7 +668,7 @@ class AdminProjectDelaysTest < ActionDispatch::IntegrationTest
   end
 
   test "the project page has one Delays section with a kind to choose" do
-    get project_path(@project)
+    get cash_flow_view_path(@project)
 
     assert_response :success
     assert_select "h2", text: /Delays/
@@ -683,7 +687,7 @@ class AdminProjectDelaysTest < ActionDispatch::IntegrationTest
     delay = @project.delays.sole
     assert_equal "weather", delay.kind
 
-    get project_path(@project)
+    get cash_flow_view_path(@project)
     assert_select "li p", text: /March rain/
     assert_select "p", text: /5 days/
     result = CashFlowForecast.new(@project.reload).call
@@ -699,7 +703,7 @@ class AdminProjectDelaysTest < ActionDispatch::IntegrationTest
     assert_match(/Weather delay recorded: 1.5 days/, flash[:notice])
     assert_equal BigDecimal("1.5"), @project.delays.sole.days_lost
 
-    get project_path(@project)
+    get cash_flow_view_path(@project)
     assert_select "p", text: /1.5 days/
   end
 
@@ -881,7 +885,7 @@ class AdminCashFlowImportTest < ActionDispatch::IntegrationTest
     assert report.awaiting_workbook?
     assert_equal "awaiting the workbook", report.correlation_label
 
-    get project_path(@project)
+    get cash_flow_view_path(@project)
     assert_select "a[href=?]", project_imports_path(@project), text: "Imports"
 
     get project_imports_path(@project)
@@ -970,7 +974,7 @@ class AdminImportReportTest < ActionDispatch::IntegrationTest
   test "the project page links to the import report from its menu and Import section, with no strip" do
     upload
 
-    get project_path(@project)
+    get cash_flow_view_path(@project)
 
     assert_response :success
     assert_select "a[href=?]", project_imports_path(@project), text: "Imports"
@@ -1060,7 +1064,7 @@ class AdminImportReportTest < ActionDispatch::IntegrationTest
 
   test "an unlinked activity can be linked to a trade from the report page" do
     upload
-    activity = @project.activities.dated.where(summary: false).where.missing(:trade_activities).first
+    activity = @project.activities.dated.where(summary: false).where.missing(:activity_links).first
     assert activity, "the programme should leave at least one activity unlinked"
 
     post link_activity_project_imports_path(@project), params: {
@@ -1077,7 +1081,7 @@ class AdminImportReportTest < ActionDispatch::IntegrationTest
 
   test "linking an activity needs a trade" do
     upload
-    activity = @project.activities.dated.where(summary: false).where.missing(:trade_activities).first
+    activity = @project.activities.dated.where(summary: false).where.missing(:activity_links).first
 
     post link_activity_project_imports_path(@project), params: { activity_id: activity.id, trade_id: "" }
 
@@ -1105,7 +1109,7 @@ class AdminImportReportTest < ActionDispatch::IntegrationTest
     assert report.uncorrelated?
     assert_equal [ "Granite Benches" ], report.unmatched_trades
 
-    get project_path(project)
+    get cash_flow_view_path(project)
     assert_select "a[href=?]", project_imports_path(project), text: "Imports"
     refute_match(/not correlated/i, response.body)
 
@@ -1211,7 +1215,7 @@ class AdminDateDefaultsTest < ActionDispatch::IntegrationTest
   end
 
   test "the delay form opens on today's window" do
-    get project_path(@project)
+    get cash_flow_view_path(@project)
 
     assert_response :success
     assert_select "input[name='project_delay[starts_on]'][value=?]", today

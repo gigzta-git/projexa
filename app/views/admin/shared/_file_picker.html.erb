@@ -1,0 +1,11 @@
+<%# locals: (name:, accept:, button_label: "Choose file") %>
+<div class="flex flex-wrap items-center gap-3">
+  <%= file_field_tag name, accept: accept, id: "file_#{name}", class: "peer sr-only", required: false,
+        data: { file_submit_target: "input" } %>
+  <label for="file_<%= name %>"
+         class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-sm font-semibold bg-surface border border-border-strong text-foreground hover:border-accent/40 transition cursor-pointer peer-focus-visible:ring-2 peer-focus-visible:ring-teal-accent/40">
+    <%= icon "arrow-up", class: "w-4 h-4 text-muted" %>
+    <span><%= button_label %></span>
+  </label>
+  <span class="text-sm text-muted truncate max-w-full" data-file-submit-target="filename" aria-live="polite">No file chosen</span>
+</div>

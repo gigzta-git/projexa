@@ -14,7 +14,7 @@ class NavTradeStructureTest < ActionDispatch::IntegrationTest
   test "the top navigation keeps Projects only; the project page carries Trade disciplines" do
     sign_in_as @admin
 
-    get project_path(@project)
+    get cash_flow_view_path(@project)
 
     assert_response :success
     assert_select "header nav a[href=?]", projects_path, text: "Projects", count: 2

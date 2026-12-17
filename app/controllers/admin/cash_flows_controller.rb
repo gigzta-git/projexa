@@ -1,0 +1,163 @@
+# frozen_string_literal: true
+
+module Admin
+  # A project's cash flows: named views of the shared plan, each with its own
+  # forecast stance. One is the default; the last one cannot be removed. Clients see
+  # them read-only, like the rest of a project.
+  class CashFlowsController < BaseController
+    include ProjectSummaryGrid
+    include LoadsProjectView
+
+    skip_before_action :require_staff
+    before_action :require_organization
+    before_action :require_project_member_or_staff
+    before_action :set_project
+    before_action :set_cash_flow,
+                  only: %i[ show summary cash_flow edit update destroy confirm_destroy make_default setup ]
+    before_action :require_project_editor, except: %i[ show summary cash_flow ]
+
+    # The cash flow's own view: the whole project in this stance, with every detail
+    # (trades, delays, variations, imports, reports) contained in it.
+    def show
+      remember_cash_flow(@cash_flow)
+      load_project_view(@cash_flow)
+    end
+
+    # The trade × month Summary grid, scoped to this cash flow.
+    def summary
+      remember_cash_flow(@cash_flow)
+      @summary_nested = true
+      @percent = summary_percent_view?
+      load_summary(params[:side] == "baseline" ? :baseline : :forecast)
+      render "admin/projects/summary"
+    end
+
+    # The cash flow as a document: PDF for the client, CSV for a spreadsheet.
+    def cash_flow
+      remember_cash_flow(@cash_flow)
+      result = CashFlowForecast.new(@project).call
+
+      respond_to do |format|
+        format.pdf do
+          report = CashFlowReport.new(@project, cash_flow: @cash_flow)
+          send_data report.render,
+                    filename: report.filename,
+                    type: "application/pdf",
+                    disposition: "inline"
+        end
+        format.csv do
+          send_data CashFlowCsv.generate(result),
+                    filename: "#{@project.name.parameterize}-#{@cash_flow.name.parameterize}-cash-flow.csv",
+                    type: "text/csv"
+        end
+      end
+    end
+
+    def new
+      source = @project.default_cash_flow
+      @first_cash_flow = @project.cash_flows.none?
+      # The wizard runs only when the project is still empty: trades imported before
+      # mean a first cash flow just shows the existing plan.
+      @wizard = @first_cash_flow && @project.trades.none?
+      @cash_flow = @project.cash_flows.new(
+        forecast_stance: source&.forecast_stance || "balanced",
+        contingency_pct: source ? source.contingency_pct : 2.5,
+        include_provisional_sums: source ? source.include_provisional_sums : true
+      )
+    end
+
+    def create
+      @first_cash_flow = @project.cash_flows.none?
+      @wizard = @first_cash_flow && @project.trades.none?
+      @cash_flow = @project.cash_flows.new(cash_flow_params)
+      if @cash_flow.save
+        audit!(@cash_flow, :created)
+        if @wizard
+          redirect_to setup_project_cash_flow_path(@project, @cash_flow, step: "workbook"),
+                      notice: "Cash flow '#{@cash_flow.name}' created — next, import the trade list + budget."
+        else
+          redirect_to project_cash_flow_path(@project, @cash_flow),
+                      notice: "Cash flow '#{@cash_flow.name}' created — #{@cash_flow.stance_label}."
+        end
+      else
+        render :new, status: :unprocessable_entity
+      end
+    end
+
+    # One step of the guided setup for a new project's first cash flow: the workbook
+    # (trade list + budget), then the project schedule. Both can be skipped and
+    # imported later from the empty cash flow view or the Imports page.
+    def setup
+      @step = params[:step].to_s
+      unless %w[workbook schedule].include?(@step)
+        return redirect_to project_cash_flow_path(@project, @cash_flow), alert: "Unknown setup step."
+      end
+
+      remember_cash_flow(@cash_flow)
+    end
+
+    def update
+      if @cash_flow.update(cash_flow_params)
+        audit!(@cash_flow, :updated)
+        redirect_to project_cash_flow_path(@project, @cash_flow),
+                    notice: "Cash flow '#{@cash_flow.name}' updated."
+      else
+        render :edit, status: :unprocessable_entity
+      end
+    end
+
+    # Asking for the name to be typed makes deleting a deliberate act — nothing is
+    # removed until it matches.
+    def confirm_destroy
+      @confirmation = ""
+    end
+
+    def destroy
+      name = @cash_flow.name
+      was_default = @cash_flow.default?
+      @confirmation = params[:confirmation].to_s.strip
+      unless @confirmation == name
+        @confirmation_error = "Type \"#{name}\" exactly to confirm — nothing was deleted."
+        return render :confirm_destroy, status: :unprocessable_entity
+      end
+
+      @cash_flow.destroy
+      audit!(@cash_flow, :deleted)
+      remaining = @project.cash_flows.ordered.to_a
+      message = "Cash flow '#{name}' removed."
+      if remaining.empty?
+        message += " The project's plan stays — create a cash flow to view it again."
+      elsif was_default && (promoted = remaining.find(&:default?))
+        message += " '#{promoted.name}' is now the default."
+      end
+      redirect_to project_path(@project), notice: message
+    end
+
+    def make_default
+      @cash_flow.make_default!
+      audit!(@cash_flow, :updated, metadata: { "default" => true })
+      redirect_to project_cash_flow_path(@project, @cash_flow),
+                  notice: "'#{@cash_flow.name}' is now the default cash flow."
+    end
+
+    private
+
+    def require_organization
+      return if current_organization
+
+      redirect_to admin_root_path, alert: "Projects belong to an organization."
+    end
+
+    def set_project
+      @project = accessible_projects.find(params[:project_id])
+    end
+
+    def set_cash_flow
+      @cash_flow = @project.cash_flows.find(params[:id])
+    end
+
+    def cash_flow_params
+      params.require(:cash_flow).permit(:name, :forecast_stance, :contingency_pct, :include_provisional_sums)
+    end
+  end
+end

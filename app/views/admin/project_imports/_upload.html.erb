@@ -10,18 +10,16 @@
             data: { controller: "import-progress file-submit",
                     action: "submit->import-progress#submit change->file-submit#refresh",
                     import_progress_busy_label_value: "Importing…" } do |form| %>
-        <div class="flex flex-wrap items-end gap-4">
-          <div>
-            <%= form.label :workbook, "Cash flow workbook (.xlsx)", class: "form-label" %>
-            <%= form.file_field :workbook, accept: ".xlsx",
-                  class: "form-file form-help text-xs file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:text-xs cursor-pointer",
-                  data: { file_submit_target: "input" } %>
+        <div class="space-y-3">
+          <div class="space-y-2">
+            <p class="form-label">Cash flow workbook (.xlsx)</p>
+            <%= render "admin/shared/file_picker", name: :workbook, accept: ".xlsx",
+                  button_label: "Choose workbook file" %>
           </div>
-          <div>
-            <%= form.label :programme, "Programme (.pdf or .xml)", class: "form-label" %>
-            <%= form.file_field :programme, accept: ".pdf,.xml",
-                  class: "form-file form-help text-xs file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:text-xs cursor-pointer",
-                  data: { file_submit_target: "input" } %>
+          <div class="space-y-2">
+            <p class="form-label">Programme (.pdf or .xml)</p>
+            <%= render "admin/shared/file_picker", name: :programme, accept: ".pdf,.xml",
+                  button_label: "Choose programme file" %>
           </div>
           <%= form.submit "Import",
                 class: "px-4 py-2 rounded-xl text-xs font-bold form-submit transition cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed disabled:hover:bg-form-accent",
@@ -29,16 +27,7 @@
         </div>
 
         <%# Shown by import_progress_controller the moment Import is pressed. %>
-        <div class="hidden mt-3" data-import-progress-target="panel" role="status" aria-live="polite">
-          <div class="flex flex-wrap items-baseline justify-between gap-2 text-xs">
-            <span class="font-semibold text-foreground">Importing your files…</span>
-            <span class="text-muted">Projexa is reading the workbook and the programme — usually a few seconds</span>
-          </div>
-          <div class="mt-2 h-2 w-full rounded-full bg-surface-2 border border-border overflow-hidden"
-               role="progressbar" aria-label="Import in progress" aria-valuetext="Importing">
-            <div class="import-progress-fill h-full rounded-full bg-accent"></div>
-          </div>
-        </div>
+        <%= render "admin/shared/import_progress" %>
       <% end %>
 
       <p class="form-help">

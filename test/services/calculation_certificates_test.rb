@@ -379,7 +379,8 @@ class CalculationCertificatesTest < ActiveSupport::TestCase
     assert_equal (950_000_00 * 2.5 / 100).round, balanced.contingency_cents
     assert_equal 950_000_00 + balanced.contingency_cents, balanced.projected_cents
 
-    @project.update!(forecast_stance: "aggressive", contingency_pct: 0, include_provisional_sums: false)
+    ensure_cash_flow(@project).update!(forecast_stance: "aggressive", contingency_pct: 0,
+                                         include_provisional_sums: false)
     aggressive = ProjectForecast.for(@project.reload, result: forecast, side: :forecast)
     assert_equal 950_000_00, aggressive.committed_cents
     assert_equal 0, aggressive.contingency_cents

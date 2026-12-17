@@ -37,6 +37,71 @@ class SummaryInlineEditTest < ApplicationSystemTestCase
                  page.evaluate_script("document.activeElement && document.activeElement.getAttribute('title')")
   end
 
+  test "clicking a Baseline cell inside a cash flow's Summary saves the month in place" do
+    cash_flow = @project.cash_flows.create!(name: "First", forecast_stance: "balanced")
+    sign_in_as @admin
+    visit summary_project_cash_flow_path(@project, cash_flow, side: "baseline")
+
+    find("button[title='Click to edit Feb 2027']").click
+    assert_selector "input[aria-label='Formwork Feb 2027 amount']", visible: true
+    find("input[aria-label='Formwork Feb 2027 amount']").set("140000")
+    find("input[aria-label='Formwork Feb 2027 amount']").send_keys(:enter)
+
+    assert_text "$140,000.00", wait: 5
+    assert_text "$590,000.00", wait: 5
+    assert_current_path summary_project_cash_flow_path(@project, cash_flow, side: "baseline")
+    assert_equal 590_000_00, @project.trades.find_by!(name: "Formwork").reload.total_cents
+  end
+
+  test "clicking a Forecast cell edits the plan and updates the forecast in place" do
+    cash_flow = @project.cash_flows.create!(name: "First", forecast_stance: "balanced")
+    sign_in_as @admin
+    visit summary_project_cash_flow_path(@project, cash_flow)
+
+    find("button[title='Click to edit Feb 2027']").click
+    assert_selector "input[aria-label='Formwork Feb 2027 amount']", visible: true
+    find("input[aria-label='Formwork Feb 2027 amount']").set("140000")
+    find("input[aria-label='Formwork Feb 2027 amount']").send_keys(:enter)
+
+    assert_text "$140,000.00", wait: 5
+    assert_text "$590,000.00", wait: 5
+    assert_current_path summary_project_cash_flow_path(@project, cash_flow)
+    assert_equal 590_000_00, @project.trades.find_by!(name: "Formwork").reload.total_cents
+  end
+
+  test "the Summary opens scrolled to the current calendar month" do
+    wide = @project.trade_disciplines.find_by!(code: "structure").trades.create!(
+      name: "Wide trade", starts_on: Date.current.prev_month(6).beginning_of_month,
+      finishes_on: Date.current.next_month(12).end_of_month
+    )
+    wide.set_cost!(amount_cents: 130_000_00)
+    sign_in_as @admin
+    visit summary_project_path(@project, side: "baseline")
+
+    scroll_left = 0
+    60.times do
+      scroll_left = page.evaluate_script(
+        "document.querySelector('[data-controller=\"summary-scroll\"]').scrollLeft"
+      )
+      break if scroll_left > 0
+      sleep 0.05
+    end
+    assert_operator scroll_left, :>, 0, "the grid should have scrolled to the current month"
+
+    metrics = page.evaluate_script(<<~JS)
+      (() => {
+        const container = document.querySelector('[data-controller="summary-scroll"]')
+        const target = container.querySelector('[data-current-month]')
+        const pinned = Array.from(container.querySelectorAll('[data-pinned-column]'))
+          .reduce((sum, el) => sum + el.getBoundingClientRect().width, 0)
+        const delta = target.getBoundingClientRect().left - container.getBoundingClientRect().left - pinned
+        return { delta, pinned, scrollLeft: container.scrollLeft, targetText: target.textContent.trim() }
+      })()
+    JS
+    assert_in_delta 0, metrics["delta"], 2,
+                    "the current month header should sit just right of the pinned columns (#{metrics.inspect})"
+  end
+
   test "leaving a cell without changing it deselects it with no request" do
     sign_in_as @admin
     visit summary_project_path(@project, side: "baseline")

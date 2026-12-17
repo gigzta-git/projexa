@@ -142,13 +142,13 @@ class CashFlowReportTest < ActiveSupport::TestCase
     activity = @project.activities.create!(name: "Formwork", starts_on: Date.new(2027, 1, 4),
                                            finishes_on: Date.new(2027, 3, 31), position: 0)
     @trade.claim_manual_links!
-    @trade.trade_activities.create!(activity: activity, origin: "manual")
-    @trade.apply_programme_dates!
+    @trade.activity_links.create!(activity: activity, origin: "manual")
+    @trade.apply_activity_dates!
     text = report_text
     assert_includes text, "1 of 2 trades are dated from the programme; the remaining 1 keep money-derived dates."
 
-    concrete.trade_activities.create!(activity: activity, origin: "manual")
-    concrete.apply_programme_dates!
+    concrete.activity_links.create!(activity: activity, origin: "manual")
+    concrete.apply_activity_dates!
     text = report_text
     assert_includes text, "All 2 trades are dated from the programme."
   end

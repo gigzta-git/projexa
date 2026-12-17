@@ -33,7 +33,7 @@ class TradeDelaysTest < ActionDispatch::IntegrationTest
   test "delay effect options are named Extend PC Date and Hold PC Date on every delay form" do
     sign_in_as @admin
 
-    get project_path(@project)
+    get cash_flow_view_path(@project)
     assert_select "select[name='project_delay[method]'] option[value=stretch]", text: "Extend PC Date"
     assert_select "select[name='project_delay[method]'] option[value=shift]", text: "Hold PC Date"
     assert_select "select[name='project_delay[kind]'] option", count: ProjectDelay::KINDS.size
@@ -53,7 +53,7 @@ class TradeDelaysTest < ActionDispatch::IntegrationTest
     follow_redirect!
     assert_select "li", text: /Hold PC Date/
 
-    get project_path(@project)
+    get cash_flow_view_path(@project)
     assert_select "li", text: /Hold PC Date/
   end
 
@@ -129,7 +129,7 @@ class TradeDelaysTest < ActionDispatch::IntegrationTest
     }
     assert_equal 1, @project.delays.where(scope: "project").count
 
-    get project_path(@project)
+    get cash_flow_view_path(@project)
     assert_response :success
     assert_select "li", text: /Formwork/
     assert_select "li", text: /all trades/

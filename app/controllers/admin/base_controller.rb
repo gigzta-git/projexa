@@ -56,6 +56,52 @@ module Admin
       Current.user ? Current.user.accessible_projects : Project.none
     end
 
+    helper_method :project_home_path, :current_cash_flow
+
+    # Remember the cash flow a person is working inside, so detail pages and the
+    # actions they trigger come back to that cash flow's view.
+    def remember_cash_flow(cash_flow)
+      session[:cash_flow_id] = cash_flow.id if cash_flow&.persisted?
+    end
+
+    # The remembered cash flow, scoped to the project of the current page.
+    def remembered_cash_flow
+      return @remembered_cash_flow if defined?(@remembered_cash_flow)
+
+      id = session[:cash_flow_id]
+      @remembered_cash_flow = @project && id ? @project.cash_flows.find_by(id: id) : nil
+    end
+
+    def current_cash_flow
+      remembered_cash_flow || @project&.default_cash_flow
+    end
+
+    # Where "back to the project" goes: the open cash flow's view when there is one
+    # remembered, otherwise the project's cash flow list.
+    def project_home_path(open: nil, anchor: nil)
+      cash_flow = remembered_cash_flow
+      extra = {}
+      extra[:open] = open if open
+      extra[:anchor] = anchor if anchor
+      if cash_flow
+        project_cash_flow_path(@project, cash_flow, **extra)
+      else
+        project_path(@project, **extra)
+      end
+    end
+
+    # The Summary grid's cell display: Amounts or Percentage. ?cells=amount|percent
+    # sets it (and remembers it for the session); no param keeps the session choice.
+    def summary_percent_view?
+      mode = params[:cells].to_s
+      if %w[amount percent].include?(mode)
+        session[:summary_cells] = mode
+        mode == "percent"
+      else
+        session[:summary_cells] == "percent"
+      end
+    end
+
     # Only the platform super_admin.
     def require_super_admin
       return if Current.user&.super_admin?

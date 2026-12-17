@@ -28,10 +28,11 @@ class CashFlowReport
 
   DAYS_PER_MONTH = 30.4375
 
-  def initialize(project)
+  def initialize(project, cash_flow: nil)
     @project = project
     @result = CashFlowForecast.new(project).call
-    @forecast = ProjectForecast.for(project, result: @result, side: :forecast)
+    @cash_flow = cash_flow || project.default_cash_flow || CashFlow.new(forecast_stance: "balanced")
+    @forecast = ProjectForecast.for(project, result: @result, side: :forecast, cash_flow: @cash_flow)
     @certificates = project.payment_certificates.confirmed.latest_first.to_a
     @certificate = @certificates.first
     @previous_certificate = @certificates[1]
@@ -84,7 +85,7 @@ class CashFlowReport
     move_down 2
     font_size(7.5) do
       text "Currency: #{@project.money_currency}    |    Prepared #{Time.current.strftime('%d %b %Y %H:%M')}    |    " \
-           "Forecast stance: #{@project.forecast_stance} (#{format('%.1f%%', @project.contingency_pct.to_f)} allowance)", color: MUTED
+           "Forecast stance: #{@cash_flow.forecast_stance} (#{format('%.1f%%', @cash_flow.contingency_pct.to_f)} allowance)", color: MUTED
     end
     move_down 4
     stroke_color HAIRLINE
@@ -333,7 +334,7 @@ class CashFlowReport
                "#{signed_money(@variation_total_cents)}: #{details.join('; ')}#{more}."
     end
 
-    dated = @project.trades.joins(:trade_activities).distinct.count
+    dated = @project.trades.joins(:activity_links).distinct.count
     total = @project.trades.count
     if total.positive?
       if dated == total
@@ -345,7 +346,7 @@ class CashFlowReport
       end
     end
 
-    stance = @project.stance_label
+    stance = @cash_flow.stance_label
     notes << "Projected total at completion under the #{stance.downcase} stance: #{money(@forecast.projected_cents)} " \
              "(committed #{money(@forecast.committed_cents)} plus a #{format('%.1f%%', @forecast.contingency_pct.to_f)} allowance of " \
              "#{money(@forecast.contingency_cents)})."

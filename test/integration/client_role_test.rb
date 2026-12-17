@@ -21,6 +21,7 @@ class ClientRoleTest < ActionDispatch::IntegrationTest
     @precast.set_cost!(amount_cents: 34_514_071)
     @activity = @project.activities.create!(name: "Precast panels", starts_on: Date.new(2026, 11, 2),
                                             finishes_on: Date.new(2027, 3, 31), position: 1)
+    @default_flow = @project.cash_flows.create!(name: "Balanced", forecast_stance: "balanced")
 
     @client = @org.users.create!(username: "principal_client", email: "client@example.com",
                                  password: "Secret1*3*5*", password_confirmation: "Secret1*3*5*",
@@ -92,18 +93,26 @@ class ClientRoleTest < ActionDispatch::IntegrationTest
     follow_redirect!
     assert_response :success
     assert_select "h1", text: @project.name
+    # The landing lists the cash flows read-only.
+    assert_select "section#cash-flows", text: /Balanced/
+    assert_select "a[href=?]", new_project_cash_flow_path(@project), count: 0
+    assert_select "a[href=?]", edit_project_path(@project), count: 0
+
+    get cash_flow_view_path(@project)
+    assert_response :success
     # Read-only: no editing controls are rendered.
     assert_select "a[href=?]", new_project_trade_path(@project), count: 0
-    assert_select "a[href=?]", edit_project_path(@project), count: 0
+    assert_select "a[href=?]", edit_project_cash_flow_path(@project, @project.default_cash_flow), count: 0
     assert_select "form[action=?]", project_delays_path(@project), count: 0
     assert_select "form[action=?]", import_project_path(@project), count: 0
     assert_select "section#import a[href=?]", project_imports_path(@project), text: /View import report/
     # …but the forecast, delays, trade structure, certificates and reports are all there.
     assert_select "section#cash-by-month", count: 1
     assert_select "a[href=?]", project_trade_disciplines_path(@project), minimum: 1
-    assert_select "a[href=?]", summary_project_path(@project), text: "Summary"
+    assert_select "a[href=?]", summary_project_cash_flow_path(@project, @project.default_cash_flow), text: "Summary"
     assert_select "a[href=?]", project_payment_certificates_path(@project), minimum: 1
-    assert_select "a[href=?]", cash_flow_project_path(@project, format: :pdf), minimum: 1
+    assert_select "a[href=?]", document_project_cash_flow_path(@project, @project.default_cash_flow, format: :pdf),
+                  minimum: 1
 
     # With one shared project the list skips itself; with two, both are listed.
     second = @org.projects.create!(name: "Second shared #{SecureRandom.hex(3)}", currency: "AUD")
@@ -123,6 +132,8 @@ class ClientRoleTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "nav a[href=?]", projects_path, text: "Projects", count: 2 # desktop + mobile rows
     assert_select "nav a", text: "Trade disciplines", count: 0
+
+    get cash_flow_view_path(@project)
     assert_select "main a[href=?]", project_trade_disciplines_path(@project), text: "Trade disciplines", minimum: 1
     assert_select "nav a", text: "Dashboard", count: 0
     assert_select "nav a", text: "Users", count: 0
@@ -150,7 +161,9 @@ class ClientRoleTest < ActionDispatch::IntegrationTest
     assert_select "h1", text: @concrete.name
     assert_select "a", text: "Edit trade", count: 0
     assert_select "form[action=?]", project_trade_delays_path(@project, @concrete), count: 0
+    assert_select "form[action=?]", project_trade_activity_links_path(@project, @concrete), count: 0
     assert_select "form[action=?]", project_trade_activities_path(@project, @concrete), count: 0
+    assert_select "a", text: "Edit", count: 0
 
     get project_imports_path(@project)
     assert_response :success
@@ -259,7 +272,7 @@ class ClientRoleTest < ActionDispatch::IntegrationTest
 
   test "a client is refused every project-changing action" do
     sign_in_as @client
-    @project.update!(forecast_stance: "balanced")
+    @default_flow.update!(forecast_stance: "balanced")
 
     patch project_path(@project), params: { project: { name: "Renamed by client" } }
     assert_redirected_to project_path(@project)
@@ -308,8 +321,16 @@ class ClientRoleTest < ActionDispatch::IntegrationTest
     end
     assert_redirected_to project_path(@project)
 
+    assert_no_difference -> { ActivityLink.count } do
+      post project_trade_activity_links_path(@project, @concrete), params: { activity_id: @activity.id }
+    end
+    assert_redirected_to project_path(@project)
+
     assert_no_difference -> { TradeActivity.count } do
-      post project_trade_activities_path(@project, @concrete), params: { activity_id: @activity.id }
+      post project_trade_activities_path(@project, @concrete), params: {
+        trade_activity: { name: "Client activity", amount: "1,000", starts_on: "2027-01-01",
+                          finishes_on: "2027-01-31", spread: "even" }
+      }
     end
     assert_redirected_to project_path(@project)
 
@@ -319,7 +340,7 @@ class ClientRoleTest < ActionDispatch::IntegrationTest
 
     post link_activity_project_imports_path(@project), params: { activity_id: @activity.id, trade_id: @concrete.id }
     assert_redirected_to project_path(@project)
-    assert_equal 0, @concrete.trade_activities.count
+    assert_equal 0, @concrete.activity_links.count
 
     assert_no_difference -> { Trade.count } do
       post project_trades_path(@project), params: { trade: {

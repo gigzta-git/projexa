@@ -27,18 +27,14 @@ module Admin
       @summaries = @projects.index_with(&:summary_data)
     end
 
+    # The project landing page: its cash flows and the project-level actions. All
+    # project details live inside each cash flow's own view.
     def show
-      @disciplines = @project.trade_disciplines.ordered
-      @result = CashFlowForecast.new(@project).call
-      @total_cents = @project.total_cents
-      @delays = @project.delays.ordered_by_start
-      @forecast = ProjectForecast.for(@project, result: @result, side: :forecast)
-      @programme_trades = @project.trades.joins(:trade_activities).distinct.count
-      @delay = @project.delays.new(kind: "weather", scope: "project", method: "stretch", days_lost: 1,
-                                   starts_on: Date.current, finishes_on: Date.current)
-      @variations = @project.project_variations.ordered
-      @variation = @project.project_variations.new(starts_on: Date.current, finishes_on: Date.current,
-                                                   effect: "extend_pc")
+      @cash_flows = @project.cash_flows.ordered.to_a
+      result = CashFlowForecast.new(@project).call
+      @cash_flow_totals = @cash_flows.to_h do |cash_flow|
+        [ cash_flow.id, ProjectForecast.for(@project, result: result, side: :forecast, cash_flow: cash_flow).projected_cents ]
+      end
     end
 
     def new
@@ -75,17 +71,29 @@ module Admin
     # its activities until trades exist — the next workbook import dates them.
     # A file dropped in the wrong field is placed by its type rather than refused.
     def import
-      workbook, programme, moved = place_uploads(params[:workbook], params[:programme])
+      @setup_cash_flow = @project.cash_flows.find_by(id: params[:setup_cash_flow_id]) if params[:setup_cash_flow_id].present?
+      @setup_step = params[:setup_step].presence_in(%w[workbook schedule]) || "workbook" if @setup_cash_flow
+
+      if @setup_cash_flow
+        workbook = params[:workbook]
+        programme = params[:programme]
+        moved = false
+      else
+        workbook, programme, moved = place_uploads(params[:workbook], params[:programme])
+      end
 
       if workbook.blank? && programme.blank?
-        return redirect_to project_imports_path(@project),
+        if @setup_cash_flow
+          return redirect_to import_landing_path, alert: "Choose the file for this step, or skip it for now."
+        end
+        return redirect_to import_landing_path,
                            alert: "Upload the cash flow workbook (.xlsx), the programme (.pdf or .xml), or both."
       end
       if workbook.present? && !workbook_file?(workbook)
-        return redirect_to project_imports_path(@project), alert: workbook_prompt(workbook)
+        return redirect_to import_landing_path, alert: workbook_prompt(workbook)
       end
       if programme.present? && !programme_file?(programme)
-        return redirect_to project_imports_path(@project), alert: programme_prompt(programme)
+        return redirect_to import_landing_path, alert: programme_prompt(programme)
       end
 
       # Everything the import writes happens in one transaction with the project row
@@ -93,7 +101,7 @@ module Admin
       @project.with_lock { process_import(workbook, programme, moved) }
     rescue StandardError => e
       Rails.logger.warn "Import failed for project #{@project.id}: #{e.class}: #{e.message}"
-      redirect_to project_imports_path(@project), alert: "That file could not be read: #{e.message}"
+      redirect_to import_landing_path, alert: "That file could not be read: #{e.message}"
     end
 
     def process_import(workbook, programme, moved)
@@ -101,7 +109,7 @@ module Admin
       if workbook.present?
         result = TradeStructureImporter.from_xlsx(workbook.path, project: @project).result
         if result.trades.zero?
-          return redirect_to project_imports_path(@project),
+          return redirect_to import_landing_path,
                              alert: "That workbook had no trades in it — is it the cash flow workbook, with a " \
                                     "'Cash Flow' sheet?"
         end
@@ -114,7 +122,7 @@ module Admin
         result = ProgrammeImport.from_file(programme.path, project: @project.reload)
         if result.activities.zero?
           done = messages.any? ? "The cash flow was imported, but " : ""
-          return redirect_to project_imports_path(@project),
+          return redirect_to import_landing_path,
                              alert: "#{done}the programme had no tasks in it — is it the Microsoft Project " \
                                     "PDF printout or .xml export?"
         end
@@ -138,38 +146,68 @@ module Admin
       messages << "(files placed by their type)" if moved
 
       if report.uncorrelated?
-        return redirect_to project_imports_path(@project),
+        return redirect_to(@setup_cash_flow ? import_success_path : project_imports_path(@project),
                            alert: "Imported, but the programme could not be correlated with the cash flow: " \
                                   "none of the #{report.total_trades} trades matched an activity. " \
-                                  "Give a trade a match pattern (Edit trade) or link activities by hand."
+                                  "Give a trade a match pattern (Edit trade) or link activities by hand.")
       end
 
-      redirect_to project_imports_path(@project), notice: "Imported — #{messages.join(' · ')}."
+      redirect_to import_success_path, notice: "Imported — #{messages.join(' · ')}."
     end
     private :process_import
+
+    # Where a failed import returns to: the setup step during the wizard, else Imports.
+    def import_landing_path
+      if @setup_cash_flow
+        setup_project_cash_flow_path(@project, @setup_cash_flow, step: @setup_step)
+      else
+        project_imports_path(@project)
+      end
+    end
+
+    # A successful workbook step advances to the schedule step; the schedule step
+    # finishes in the cash flow view. Without the wizard both land on Imports.
+    def import_success_path
+      if @setup_cash_flow
+        if @setup_step == "workbook"
+          setup_project_cash_flow_path(@project, @setup_cash_flow, step: "schedule")
+        else
+          project_cash_flow_path(@project, @setup_cash_flow)
+        end
+      else
+        project_imports_path(@project)
+      end
+    end
 
     # The trade × month cash flow grid: trades down the side, months across the
     # top, each cell the trade's money that month. Opens on the Forecast (delayed
     # trades, variations, confirmed certificates) with a Baseline switch where the
     # monthly values can be edited inline.
     def summary
+      @cash_flow = @project.default_cash_flow || CashFlow.new(name: CashFlow::DEFAULT_NAME,
+                                                              forecast_stance: "balanced")
+      @summary_nested = false
+      @percent = summary_percent_view?
       load_summary(params[:side] == "baseline" ? :baseline : :forecast)
     end
 
     # The cash flow as a document: PDF for the client, CSV for a spreadsheet.
+    # The default cash flow's document; each cash flow has its own scoped copy.
     def cash_flow
+      @cash_flow = @project.default_cash_flow || CashFlow.new(name: CashFlow::DEFAULT_NAME,
+                                                              forecast_stance: "balanced")
       result = CashFlowForecast.new(@project).call
 
       respond_to do |format|
         format.pdf do
-          report = CashFlowReport.new(@project)
+          report = CashFlowReport.new(@project, cash_flow: @cash_flow)
           send_data report.render,
                     filename: report.filename,
                     type: "application/pdf",
                     disposition: "inline"
         end
         format.csv do
-          send_data cash_flow_csv(@project, result),
+          send_data CashFlowCsv.generate(result),
                     filename: "#{@project.name.parameterize}-cash-flow.csv",
                     type: "text/csv"
         end
@@ -216,7 +254,7 @@ module Admin
     # What the last upload did, kept so the project page can report it.
     def record_import(workbook, programme)
       trades = @project.trades.reload
-      dated_ids = TradeActivity.distinct.pluck(:trade_id)
+      dated_ids = ActivityLink.distinct.pluck(:trade_id)
       unmatched = trades.where.not(id: dated_ids).order(:name).pluck(:name)
 
       import = @project.imports.create!(
@@ -227,7 +265,7 @@ module Admin
         activities: @project.activities.count,
         dated_trades: trades.where(id: dated_ids).count,
         total_trades: trades.count,
-        unlinked_activities: programme.present? ? @project.activities.dated.where.missing(:trade_activities).count : 0,
+        unlinked_activities: programme.present? ? @project.activities.dated.where.missing(:activity_links).count : 0,
         unmatched_trades: unmatched,
         total_cents: @project.total_cents
       )
@@ -295,29 +333,8 @@ module Admin
       end
     end
 
-    def cash_flow_csv(project, result)
-      CSV.generate do |csv|
-        csv << [ "Month", "Baseline", "Forecast", "Change", "Cumulative forecast" ]
-        running = 0
-        result.months.each do |month|
-          base = result.baseline_by_month[month]
-          forecast = result.forecast_by_month[month]
-          running += forecast
-          csv << [ month.strftime("%Y-%m"), base, forecast, forecast - base, running ]
-        end
-        csv << [ "Total", result.baseline_total_cents, result.forecast_total_cents,
-                 result.delta_total_cents, running ]
-      end
-    end
-
     def project_params
-      permitted = params.require(:project).permit(:name, :client_name, :currency, :data_date, :forecast_stance,
-                                                  :contingency_pct, :include_provisional_sums, working_days: [])
-      # Choosing a stance sets its allowance; "custom" keeps the submitted numbers.
-      if (preset = Project::STANCES[permitted[:forecast_stance].to_s])
-        permitted[:contingency_pct] = preset["contingency_pct"]
-        permitted[:include_provisional_sums] = preset["include_provisional_sums"]
-      end
+      permitted = params.require(:project).permit(:name, :client_name, :currency, :data_date, working_days: [])
       permitted[:working_days] = Array(permitted[:working_days]).reject(&:blank?).map(&:to_i)
       permitted
     end

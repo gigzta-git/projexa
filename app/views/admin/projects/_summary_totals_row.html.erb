@@ -1,4 +1,5 @@
 <% baseline = @side == :baseline %>
+<% current_month = Date.current.beginning_of_month %>
 <% signed_cash = ->(cents) { cents.negative? ? "−#{cash(cents.abs, @project)}" : cash(cents, @project) } %>
 <% total_cents = baseline ? @result.baseline_total_cents : @result.forecast_total_cents %>
 <% totals_by_month = baseline ? @result.baseline_by_month : @result.forecast_by_month %>
@@ -7,12 +8,14 @@
     Total
   </td>
   <td class="sticky left-[15rem] bottom-0 z-40 w-[9.5rem] min-w-[9.5rem] bg-card-head border-t border-r border-card-border px-4 py-3 text-right text-sm font-bold text-navy whitespace-nowrap tabular-nums">
-    <%= signed_cash.call(total_cents) %>
+    <%= @percent ? percent_of(total_cents, total_cents) : signed_cash.call(total_cents) %>
   </td>
   <% @months.each do |month| %>
     <% cents = totals_by_month[month].to_i %>
-    <td class="sticky bottom-0 z-30 bg-card-head border-t border-card-border px-4 py-3 text-right text-xs font-bold text-navy whitespace-nowrap tabular-nums">
-      <%= cents.zero? ? "—" : signed_cash.call(cents) %>
+    <% past_month = month < current_month %>
+    <% current = month == current_month %>
+    <td class="sticky bottom-0 z-30 bg-card-head border-t border-card-border px-4 py-3 text-right text-xs font-bold text-navy whitespace-nowrap tabular-nums <%= past_month ? 'summary-cell-past' : ('summary-cell-current' if current) %>">
+      <%= @percent ? percent_of(cents, total_cents) : (cents.zero? ? "—" : signed_cash.call(cents)) %>
     </td>
   <% end %>
 </tr>

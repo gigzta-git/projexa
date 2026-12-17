@@ -34,9 +34,9 @@ class ProjectSummaryMatrixTest < ActionDispatch::IntegrationTest
   test "the project header links to the Summary matrix and it shows months across, trades down" do
     sign_in_as @admin
 
-    get project_path(@project)
+    get cash_flow_view_path(@project)
     assert_response :success
-    assert_select "a[href=?]", summary_project_path(@project), text: "Summary"
+    assert_select "a[href=?]", summary_project_cash_flow_path(@project, @project.default_cash_flow), text: "Summary"
 
     get summary_project_path(@project)
     assert_response :success

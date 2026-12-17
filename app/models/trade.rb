@@ -14,9 +14,12 @@ class Trade < ApplicationRecord
   # Delays recorded against this trade only (the project's whole-project and
   # discipline delays live on the project).
   has_many :project_delays, dependent: :destroy
-  # The programme activities this trade's work comes from; their span becomes its dates.
+  # The programme activities linked to this trade; their span helps date the trade.
+  has_many :activity_links, dependent: :destroy
+  has_many :activities, through: :activity_links
+  # The client's own costed, dated activities under this trade: they split its total
+  # and set its dates.
   has_many :trade_activities, dependent: :destroy
-  has_many :activities, through: :trade_activities
 
   validates :name, presence: true
   validates :origin, inclusion: { in: ORIGINS }
@@ -48,22 +51,65 @@ class Trade < ApplicationRecord
   # True when the trade's dates were set from linked programme activities.
   def programme_dated? = activities.exists?
 
+  # True when the client added costed activities of its own to this trade.
+  def own_activities?
+    trade_activities.loaded? ? trade_activities.any? : trade_activities.exists?
+  end
+
   # True when the client linked activities by hand, which an import must not undo.
-  def manually_linked? = trade_activities.manual.exists?
+  def manually_linked? = activity_links.manual.exists?
 
   # Curating a trade's links by hand hands them to the client: every link it has now
   # becomes manual, so the next programme import leaves this trade alone.
   def claim_manual_links!
-    trade_activities.update_all(origin: "manual")
+    activity_links.update_all(origin: "manual")
   end
 
-  # Takes its dates from the linked activities: earliest start, latest finish.
-  def apply_programme_dates!
-    spans = activities.dated.pluck(:starts_on, :finishes_on)
+  # Takes its dates from every dated activity on the trade — its own activities and
+  # the programme activities linked to it: earliest start, latest finish.
+  def apply_activity_dates!
+    spans = TradeActivity.where(trade_id: id).dated.pluck(:starts_on, :finishes_on)
+    spans += activities.dated.pluck(:starts_on, :finishes_on)
     return false if spans.empty?
 
     update!(starts_on: spans.map(&:first).min, finishes_on: spans.map(&:last).max)
     true
+  end
+
+  # After a trade's own activity changes: dates come from the activities, and the
+  # month-by-month money is rebuilt from them plus what they leave unclaimed.
+  def reapply_activities!
+    transaction do
+      apply_activity_dates!
+      relay_activity_costs!
+    end
+  end
+
+  # Rebuilds the trade's cash rows from its activities. Each activity's cost sits over
+  # its own months (or on its date), and whatever the activities leave of the trade's
+  # total stays on the trade itself, laid down by the trade's own spread.
+  def relay_activity_costs!
+    transaction do
+      cap = budget_cents || total_cents
+      update_columns(budget_cents: cap) if budget_cents.nil?
+      lump_date = occurs_on
+      trade_costs.destroy_all
+
+      activities = TradeActivity.where(trade_id: id).to_a
+      monthly = Hash.new(0)
+      lumps = Hash.new(0)
+      activities.each do |activity|
+        next unless activity.amount_cents.to_i.positive?
+
+        allocate_activity_costs(activity, monthly, lumps)
+      end
+
+      remainder = cap - activities.sum { |activity| activity.amount_cents.to_i }
+      lay_remainder(remainder, monthly, lumps, lump_date) if remainder.positive?
+
+      write_relayed_costs(monthly, lumps)
+    end
+    self
   end
 
   # Working days the trade currently spans.
@@ -81,22 +127,24 @@ class Trade < ApplicationRecord
   def set_cost!(amount_cents:, spread: "even", occurs_on: nil, reset_budget: true)
     spread = SPREADS.include?(spread.to_s) ? spread.to_s : "even"
     amount_cents = amount_cents.to_i
+    lands_on = occurs_on || starts_on || project.data_date || Date.current
 
     transaction do
       trade_costs.destroy_all
-      update_columns(spread: spread, budget_cents: reset_budget ? amount_cents : budget_cents)
+      update_columns(spread: spread, occurs_on: spread == "on_date" ? lands_on : nil,
+                     budget_cents: reset_budget ? amount_cents : budget_cents)
       return self if amount_cents.zero?
 
       months = spread == "on_date" ? [] : project.calendar.months_between(starts_on, finishes_on)
       if months.any?
         periods = project.periods_for!(months)
-        weights = spread == "s_curve" ? s_curve_weights(months.size) : Array.new(months.size, 1.0)
+        weights = spread == "s_curve" ? MoneySplitter.s_curve_weights(months.size) : Array.new(months.size, 1.0)
         MoneySplitter.allocate(amount_cents, weights).each_with_index do |cents, index|
           trade_costs.create!(basis: "monthly", project_period: periods[index], amount_cents: cents,
                               origin: origin)
         end
       else
-        trade_costs.create!(basis: "project_total", occurs_on: occurs_on || starts_on || project.data_date || Date.current,
+        trade_costs.create!(basis: "project_total", occurs_on: lands_on,
                             amount_cents: amount_cents, origin: origin)
       end
     end
@@ -147,6 +195,51 @@ class Trade < ApplicationRecord
 
   private
 
+  # One activity's cost: across the months it spans by its own spread, or as one
+  # amount on its date.
+  def allocate_activity_costs(activity, monthly, lumps)
+    months = activity.spread == "on_date" ? [] : project.calendar.months_between(activity.starts_on, activity.finishes_on)
+    if months.empty?
+      lumps[activity.occurs_on_date] += activity.amount_cents.to_i
+      return
+    end
+
+    weights = activity.spread == "s_curve" ? MoneySplitter.s_curve_weights(months.size) : Array.new(months.size, 1.0)
+    MoneySplitter.allocate(activity.amount_cents.to_i, weights).each_with_index do |cents, index|
+      monthly[months[index]] += cents
+    end
+  end
+
+  # The part of the trade's total its activities don't claim, laid down by the
+  # trade's own spread over its dates.
+  def lay_remainder(remainder, monthly, lumps, lump_date)
+    trade_spread = spread.presence || "even"
+    months = trade_spread == "on_date" ? [] : project.calendar.months_between(starts_on, finishes_on)
+    if months.empty?
+      lumps[lump_date || starts_on || project.data_date || Date.current] += remainder
+      return
+    end
+
+    weights = trade_spread == "s_curve" ? MoneySplitter.s_curve_weights(months.size) : Array.new(months.size, 1.0)
+    MoneySplitter.allocate(remainder, weights).each_with_index do |cents, index|
+      monthly[months[index]] += cents
+    end
+  end
+
+  # One monthly row per month (the table allows one per trade and month), one lump
+  # per date.
+  def write_relayed_costs(monthly, lumps)
+    nonzero_months = monthly.reject { |_month, cents| cents.zero? }
+    periods = nonzero_months.any? ? project.periods_for!(nonzero_months.keys).index_by(&:starts_on) : {}
+    nonzero_months.sort.each do |month, cents|
+      trade_costs.create!(basis: "monthly", project_period: periods.fetch(month), amount_cents: cents,
+                          origin: origin)
+    end
+    lumps.reject { |_date, cents| cents.zero? }.sort.each do |date, cents|
+      trade_costs.create!(basis: "project_total", occurs_on: date, amount_cents: cents, origin: origin)
+    end
+  end
+
   def clear_project_summary
     project_id = @summary_project_id || trade_discipline&.project_id
     Project.clear_summary_for!(project_id)
@@ -154,14 +247,6 @@ class Trade < ApplicationRecord
 
   def remember_summary_project
     @summary_project_id = trade_discipline&.project_id
-  end
-
-  # Share of the total each month carries on an S-curve: the cumulative smoothstep
-  # S(t) = 3t² − 2t³ sampled at the month boundaries, so the trade starts slowly,
-  # spends fastest through its middle and tails off at the finish. Sums to 1.
-  def s_curve_weights(count)
-    cumulative = ->(t) { t <= 0 ? 0.0 : t >= 1 ? 1.0 : t * t * (3 - 2 * t) }
-    Array.new(count) { |index| cumulative.call((index + 1).to_f / count) - cumulative.call(index.to_f / count) }
   end
 
   def finish_after_start

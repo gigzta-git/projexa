@@ -14,14 +14,15 @@ class ProjectForecast
     def allowance? = contingency_cents.positive?
   end
 
-  def self.for(project, result: nil, side: :forecast)
-    new(project, result: result || CashFlowForecast.new(project).call, side: side).call
+  def self.for(project, result: nil, side: :forecast, cash_flow: nil)
+    new(project, result: result || CashFlowForecast.new(project).call, side: side, cash_flow: cash_flow).call
   end
 
-  def initialize(project, result:, side:)
+  def initialize(project, result:, side:, cash_flow: nil)
     @project = project
     @result = result
     @side = side
+    @cash_flow = cash_flow || project.default_cash_flow || CashFlow.new(forecast_stance: "balanced")
   end
 
   def call
@@ -30,13 +31,13 @@ class ProjectForecast
     # and re-total the forecast beyond the per-trade rows.
     total = @side == :baseline ? @result.baseline_total_cents : @result.forecast_total_cents
     provisional = @result.rows.select { |row| provisional_sum?(row.trade) }.sum(&cents)
-    excluded = @project.include_provisional_sums ? 0 : provisional
+    excluded = @cash_flow.include_provisional_sums ? 0 : provisional
     committed = total - excluded
-    contingency = (committed * @project.contingency_pct.to_d / 100).round
+    contingency = (committed * @cash_flow.contingency_pct.to_d / 100).round
 
     Result.new(committed_cents: committed, provisional_cents: excluded,
                contingency_cents: contingency, projected_cents: committed + contingency,
-               contingency_pct: @project.contingency_pct)
+               contingency_pct: @cash_flow.contingency_pct)
   end
 
   private

@@ -1,20 +1,24 @@
 <% baseline = @side == :baseline %>
+<% current_month = Date.current.beginning_of_month %>
 <% signed_cash = ->(cents) { cents.negative? ? "−#{cash(cents.abs, @project)}" : cash(cents, @project) } %>
 <% side_series = ->(row) { row ? row.public_send(baseline ? :baseline : :forecast) : {} } %>
 <% side_total = ->(row) { row ? row.public_send(baseline ? :baseline_cents : :forecast_cents) : 0 } %>
 <% discipline_total = trades.sum { |trade| side_total.call(@rows_by_trade[trade.id]) } %>
+<% display = ->(cents) { @percent ? percent_of(cents, @side_total_cents) : (cents.zero? ? "—" : signed_cash.call(cents)) } %>
 <tr id="summary-discipline-<%= discipline.id %>">
   <td class="sticky left-0 z-20 w-[15rem] min-w-[15rem] max-w-[15rem] bg-surface-2 border-b border-r border-border px-4 py-2">
     <span class="text-xs font-bold uppercase tracking-wider text-navy"><%= discipline.name %></span>
     <span class="ml-2 text-[10px] font-semibold uppercase tracking-wider text-muted"><%= discipline.section.titleize %></span>
   </td>
   <td class="sticky left-[15rem] z-20 w-[9.5rem] min-w-[9.5rem] bg-surface-2 border-b border-r border-card-border px-4 py-2 text-right text-xs font-bold text-navy whitespace-nowrap tabular-nums">
-    <%= signed_cash.call(discipline_total) %>
+    <%= @percent ? percent_of(discipline_total, @side_total_cents) : signed_cash.call(discipline_total) %>
   </td>
   <% @months.each do |month| %>
     <% subtotal = trades.sum { |trade| side_series.call(@rows_by_trade[trade.id]).fetch(month, 0).to_i } %>
-    <td class="border-b border-border px-4 py-2 text-right text-xs font-semibold text-navy whitespace-nowrap tabular-nums">
-      <%= subtotal.zero? ? "—" : signed_cash.call(subtotal) %>
+    <% past_month = month < current_month %>
+    <% current = month == current_month %>
+    <td class="border-b border-border px-4 py-2 text-right text-xs font-semibold text-navy whitespace-nowrap tabular-nums <%= past_month ? 'summary-cell-past' : ('summary-cell-current' if current) %>">
+      <%= display.call(subtotal) %>
     </td>
   <% end %>
 </tr>

@@ -5,12 +5,19 @@ module Admin
   # spreads over and whether it holds or extends the project's PC date. Editing is
   # for admins and members; clients see the list read-only.
   class ProjectVariationsController < BaseController
+    include LoadsVariationPage
+
     skip_before_action :require_staff
     before_action :require_organization
     before_action :require_project_member_or_staff
     before_action :set_project
-    before_action :require_project_editor
-    before_action :set_variation, only: %i[ edit update destroy ]
+    before_action :set_variation, only: %i[ show edit update destroy ]
+    # Clients may read a variation's page; changing it is for editors.
+    before_action :require_project_editor, except: :show
+
+    def show
+      load_variation_page
+    end
 
     def create
       variation = @project.project_variations.new(variation_params)
@@ -31,7 +38,20 @@ module Admin
     end
 
     def update
-      @variation.assign_attributes(variation_params)
+      attributes = variation_params
+      if @variation.has_activities?
+        # The amount and window come from the activities; only the description and
+        # the PC-date effect are edited here.
+        @variation.assign_attributes(attributes.except(:starts_on, :finishes_on))
+        if @variation.save
+          redirect_to after_variation_path, notice: "Variation '#{@variation.description}' updated."
+        else
+          render :edit, status: :unprocessable_entity
+        end
+        return
+      end
+
+      @variation.assign_attributes(attributes)
       unless assign_amount(@variation)
         @amount = params.dig(:project_variation, :amount)
         render :edit, status: :unprocessable_entity
@@ -87,7 +107,7 @@ module Admin
     end
 
     def after_variation_path
-      project_path(@project, open: "variations", anchor: "variations")
+      project_home_path(open: "variations", anchor: "variations")
     end
 
     def format_amount(cents)

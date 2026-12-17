@@ -57,7 +57,7 @@ class OrganizationCurrencyTest < ActionDispatch::IntegrationTest
     trade.set_cost!(amount_cents: 1_000_000_00)
     sign_in_as @admin
 
-    get project_path(project)
+    get cash_flow_view_path(project)
     assert_response :success
     assert_select "p", text: /\u00a31,000,000\.00/
   end
@@ -71,7 +71,7 @@ class OrganizationCurrencyTest < ActionDispatch::IntegrationTest
     trade.set_cost!(amount_cents: 500_000_00)
     sign_in_as @admin
 
-    get project_path(project)
+    get cash_flow_view_path(project)
     assert_response :success
     assert_select "p", text: /\u00a3500,000\.00/
   end
