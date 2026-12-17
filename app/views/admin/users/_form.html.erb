@@ -1,6 +1,7 @@
 <% new_record = user.new_record? %>
 <div class="p-5 sm:p-6 rounded-2xl bg-surface border border-border">
-  <%= form_with model: [:admin, user], multipart: true, class: "space-y-6" do |form| %>
+  <%= form_with model: [:admin, user], multipart: true, autocomplete: "off",
+        data: { lpignore: "true" }, class: "space-y-6" do |form| %>
     <% if user.errors.any? %>
       <div class="p-4 bg-danger/10 border border-danger/40 text-danger-ink rounded-xl text-sm">
         <p class="font-bold mb-1"><%= pluralize(user.errors.count, "error") %> stopped this saving:</p>
@@ -97,14 +98,22 @@
       </div>
     <% end %>
 
-    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-      <%= render "shared/password_field", form: form, attribute: :password,
-            label: new_record ? "Password" : "New password (optional)",
-            required: new_record, autocomplete: "new-password", ignore_autofill: true,
-            placeholder: new_record ? "Minimum 6 characters" : "Leave blank to keep the current one" %>
-      <%= render "shared/password_field", form: form, attribute: :password_confirmation,
-            label: "Confirm password", required: new_record, autocomplete: "new-password", ignore_autofill: true %>
-    </div>
+    <% if new_record %>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <%= render "shared/password_field", form: form, attribute: :password,
+              label: "Password", required: true, autocomplete: "new-password", ignore_autofill: true,
+              placeholder: "Minimum 6 characters" %>
+        <%= render "shared/password_field", form: form, attribute: :password_confirmation,
+              label: "Confirm password", required: true, autocomplete: "new-password", ignore_autofill: true %>
+      </div>
+    <% else %>
+      <div class="pt-4 border-t border-border">
+        <p class="form-help">
+          To change <%= user.username %>'s password, use
+          <%= link_to "Set password on their page", admin_user_path(user), class: "font-semibold text-accent-strong hover:underline" %>.
+        </p>
+      </div>
+    <% end %>
 
     <div class="flex flex-wrap items-center gap-3 pt-2">
       <%= form.submit(new_record ? "Create user" : "Save changes",

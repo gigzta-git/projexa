@@ -115,8 +115,15 @@
 
     <%= render "shared/app_banners" %>
 
-    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-16">
-      <%= yield %>
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 <%= @project&.persisted? ? 'pt-4 pb-16' : 'pt-8 pb-16' %>">
+      <% if @project&.persisted? %>
+        <%= render "admin/shared/project_menu" %>
+        <div class="mt-6">
+          <%= yield %>
+        </div>
+      <% else %>
+        <%= yield %>
+      <% end %>
     </main>
   </div>
 </body>

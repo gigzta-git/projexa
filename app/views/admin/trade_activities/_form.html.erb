@@ -2,4 +2,5 @@
       activity: activity, project: project,
       url: activity.persisted? ? project_trade_activity_path(project, trade, activity) : project_trade_activities_path(project, trade),
       method: activity.persisted? ? :patch : :post,
-      help_text: "The activities' costs can never go over the trade's total — whatever they don't claim stays on the trade." %>
+      help_text: "The activities' costs can never go over the trade's total — whatever they don't claim stays on the trade.",
+      return_to: params[:return_to] %>

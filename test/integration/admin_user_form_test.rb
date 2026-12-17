@@ -23,8 +23,20 @@ class AdminUserFormTest < ActionDispatch::IntegrationTest
     assert_select "input[name='user[username]'][autocomplete='off']"
     assert_select "input[name='user[username]'][data-1p-ignore='true']"
     assert_select "input[name='user[username]'][data-lpignore='true']"
+    # No password inputs on the edit form: passwords are set on the user's page, so a
+    # password manager has no password field here to mistake the form for a login.
+    assert_select "input[name='user[password]']", count: 0
+    assert_select "input[name='user[password_confirmation]']", count: 0
+    assert_select "a[href=?]", admin_user_path(@target), text: /Set password on their page/
+  end
+
+  test "the new user form keeps its password fields opted out of password managers" do
+    get new_admin_user_path
+
+    assert_response :success
     assert_select "input[name='user[password]'][autocomplete='new-password']"
     assert_select "input[name='user[password]'][data-1p-ignore='true']"
+    assert_select "input[name='user[username]'][data-lpignore='true']"
   end
 
   test "the sign-in form keeps its normal autocomplete" do

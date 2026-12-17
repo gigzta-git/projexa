@@ -99,14 +99,20 @@ class ProjectSummaryMatrixTest < ActionDispatch::IntegrationTest
     assert_equal 785_000_00, result.forecast_total_cents
     assert_equal 85_000_00, variation.amount_cents
 
-    # Baseline switch: the plan as imported, no variation rows, baseline totals.
+    # Baseline switch: the same layout (months and rows) with baseline numbers; the
+    # forecast-only variation rows stay but show dashes.
     get summary_project_path(@project, side: "baseline")
     assert_response :success
-    assert_no_match(/Extra glazing/, response.body)
-    assert_select "tbody td.sticky span", text: "Additions & variations", count: 0
+    assert_select "tbody td.sticky span", text: "Additions & variations"
+    assert_select "tbody tr td.sticky p", text: "Extra glazing"
+    assert_select "thead th[data-month='2027-05-01']"
+    variation_cells = cells_for(response, "Extra glazing")
+    assert_match(/Extra glazing/, variation_cells[0])
+    assert_equal [ "—", "—", "—", "—", "—", "—" ], variation_cells[1..]
     baseline_cells = cells_for(response, "Formwork")
-    assert_equal [ "Formwork", "$600,000.00", "$150,000.00", "$150,000.00", "$150,000.00", "$150,000.00" ],
+    assert_equal [ "Formwork", "$600,000.00", "$150,000.00", "$150,000.00", "$150,000.00", "$150,000.00", "—" ],
                  baseline_cells
+    assert_select "td", text: /\+\$85,000\.00/, count: 0
     assert_select "tfoot td", text: "$700,000.00"
   end
 

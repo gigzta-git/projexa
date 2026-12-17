@@ -28,11 +28,13 @@ class PaymentCertificateReport
       "unmapped_count" => unmapped.size,
       "totals" => {
         "contract_total_cents" => @certificate.contract_total_cents,
+        "claimed_cents" => @certificate.claimed_cents,
         "assessed_cents" => @certificate.assessed_cents,
         "assessed_to_date_cents" => @certificate.assessed_to_date_cents,
         "previously_certified_cents" => @certificate.previously_certified_cents,
         "assessed_before_cents" => @certificate.assessed_to_date_cents - @certificate.assessed_cents,
         "difference_cents" => @certificate.difference_cents,
+        "assessment_adjustment_cents" => @certificate.difference_cents,
         "remaining_cents" => @certificate.remaining_cents
       }
     }

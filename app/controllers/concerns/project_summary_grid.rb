@@ -16,12 +16,11 @@ module ProjectSummaryGrid
                    .order(:position, :name).to_a
     @trades_by_discipline = @trades.group_by(&:trade_discipline_id)
     @rows_by_trade = @result.rows.index_by { |row| row.trade.id }
-    @months = if @side == :baseline
-                @result.rows.flat_map { |row| row.baseline.keys }.uniq.sort
-    else
-                @result.months
-    end
-    @variations = @side == :forecast ? @project.project_variations.ordered.includes(:variation_activities).to_a : []
+    # Both sides show the same months and the same rows (only the numbers change):
+    # the result's months already include every trade baseline/forecast month plus
+    # variation and certificate months.
+    @months = @result.months
+    @variations = @project.project_variations.ordered.includes(:variation_activities).to_a
     calendar = @project.calendar
     @variation_rows = @variations.map do |variation|
       series = variation.month_series(calendar)
@@ -29,18 +28,26 @@ module ProjectSummaryGrid
       { variation: variation, series: series, total_cents: series.values.sum, activity_rows: activity_rows }
     end
     @certificate_adjustment = @side == :forecast ? certificate_adjustment_series : {}
+    # Certificates are project facts: the summary panel and the difference flags
+    # render on both sides so switching Forecast/Baseline only changes the numbers.
+    @confirmed_certificates = @project.payment_certificates.confirmed.latest_first.to_a
+    @certificate_differences = @confirmed_certificates
+                               .reject { |cert| cert.difference_cents.zero? }
+                               .group_by { |cert| cert.payment_due_on.beginning_of_month }
     @side_total_cents = @side == :baseline ? @result.baseline_total_cents : @result.forecast_total_cents
     @over_budget_rows = over_budget_rows
   end
 
-  # Trades whose month cells (the row's Total) add up to more than the trade's total
-  # (its budget as imported or entered): the Summary highlights them and warns.
+  # Trades whose Baseline month cells add up to more than the trade's total (its budget
+  # as imported or entered): the Summary highlights them and warns. Read from the
+  # Baseline on both sides so the warning banner doesn't make the layout jump between
+  # Forecast and Baseline.
   def over_budget_rows
     @trades.filter_map do |trade|
       row = @rows_by_trade[trade.id]
       next unless row && trade.budget_cents.present?
 
-      total = @side == :baseline ? row.baseline_cents : row.forecast_cents
+      total = row.baseline_cents
       next unless total > trade.budget_cents
 
       { trade: trade, total_cents: total, budget_cents: trade.budget_cents,

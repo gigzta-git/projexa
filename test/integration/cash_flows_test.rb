@@ -206,7 +206,8 @@ class CashFlowsTest < ActionDispatch::IntegrationTest
     assert_select "p", text: /\$100,000\.00/
     assert_select "a[href=?]", summary_project_cash_flow_path(@project, aggressive), text: "Summary"
     assert_select "a[href=?]", document_project_cash_flow_path(@project, aggressive, format: :pdf)
-    assert_select "a[href=?]", document_project_cash_flow_path(@project, aggressive, format: :csv)
+    assert_select "a[href=?]", document_project_cash_flow_path(@project, aggressive, format: :csv), count: 0,
+                  message: "the CSV menu button is hidden for now; the CSV endpoint still works"
     assert_select "a[href=?]", project_path(@project), minimum: 1, message: "back to the cash flow list"
 
     get summary_project_cash_flow_path(@project, aggressive)

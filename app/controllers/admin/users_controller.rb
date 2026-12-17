@@ -102,16 +102,10 @@ module Admin
       redirect_to admin_users_path, notice: "User '#{username}' has been deleted."
     end
 
-    # Someone with no email address cannot use the emailed password link; an
-    # administrator chooses a password for them here. Users with an email keep the
-    # emailed reset flow (or Edit user).
+    # An administrator chooses a password for an existing user here — the one place
+    # passwords are set outside the Edit form, so a password manager never sees a
+    # username field beside a password field and fills the admin's own login in.
     def set_password
-      unless @user.email.blank?
-        return redirect_to admin_user_path(@user),
-                           alert: "This user has an email address — they can reset their password by email, " \
-                                  "or you can change it from Edit user."
-      end
-
       @user.changed_by_administrator = true
       if params.dig(:user, :password).blank?
         @user.errors.add(:password, "is required — choose a password for #{@user.username}")

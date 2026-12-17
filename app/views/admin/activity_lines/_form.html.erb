@@ -1,7 +1,8 @@
-<%# locals: (activity:, project:, url:, method:, help_text:) %>
+<%# locals: (activity:, project:, url:, method:, help_text:, return_to: nil) %>
 <% editing = activity.persisted? %>
 <% amount_value = activity.amount.presence || (activity.amount_cents ? format("%.2f", activity.amount_cents / 100.0) : "") %>
 <%= form_with model: activity, url: url, method: method, class: "space-y-4" do |form| %>
+  <%= hidden_field_tag :return_to, return_to if return_to.present? %>
   <% if activity.errors.any? %>
     <div class="p-3 bg-danger/10 border border-danger/40 text-danger-ink rounded-xl text-xs">
       <ul class="list-disc list-inside space-y-1">

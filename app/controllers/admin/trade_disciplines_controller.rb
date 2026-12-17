@@ -35,6 +35,8 @@ module Admin
       @pagy, @trades = pagy(@trades, page_key: "trades_page")
       @discipline_total_cents = @discipline.total_cents
       @all_trades_count = @discipline.trades.count
+      @activities_by_trade = TradeActivity.where(trade_id: @trades.map(&:id))
+                                          .order(:starts_on, :id).group_by(&:trade_id)
     end
 
     private
@@ -50,6 +52,8 @@ module Admin
       @discipline_totals = TradeCost.joins(:trade).where(trades: { trade_discipline_id: ids })
                                     .group("trades.trade_discipline_id").sum("trade_costs.amount_cents")
       @dated_trade_ids = ActivityLink.where(trade_id: trade_ids).distinct.pluck(:trade_id).to_set
+      @activities_by_trade = TradeActivity.where(trade_id: trade_ids)
+                                          .order(:starts_on, :id).group_by(&:trade_id)
     end
 
     def require_organization

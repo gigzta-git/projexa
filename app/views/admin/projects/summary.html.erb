@@ -13,35 +13,46 @@
 <% signed_cash = ->(cents) { cents.negative? ? "−#{cash(cents.abs, @project)}" : cash(cents, @project) } %>
 <% signed_plus = ->(cents) { cents.negative? ? "−#{cash(cents.abs, @project)}" : "+#{cash(cents, @project)}" } %>
 
-<div class="space-y-6">
-  <div class="flex flex-wrap items-center justify-between gap-4">
-    <div class="flex items-center gap-3">
-      <%= link_to back_path, class: "p-2 rounded-xl bg-surface border border-border-strong text-foreground hover:text-accent-strong transition", "aria-label": "Back" do %>
+<%= turbo_frame_tag "summary-page", data: { turbo_action: "advance", controller: "summary-loading" } do %>
+<div class="space-y-6" data-controller="summary-scroll">
+  <div class="grid grid-cols-1 gap-4 md:grid-cols-[minmax(0,1fr)_auto] md:items-center">
+    <div class="flex min-w-0 items-center gap-3">
+      <%= link_to back_path, data: { turbo_frame: "_top" }, class: "flex-shrink-0 p-2 rounded-xl bg-surface border border-border-strong text-foreground hover:text-accent-strong transition", "aria-label": "Back" do %>
         <%= icon "arrow-left", class: "w-5 h-5" %>
       <% end %>
-      <div>
+      <div class="min-w-0">
         <p class="text-xs font-semibold uppercase tracking-wider text-muted">
-          <%= link_to @project.name, project_path(@project), class: "hover:text-accent-strong" %> · summary
+          <%= link_to @project.name, project_path(@project), data: { turbo_frame: "_top" }, class: "hover:text-accent-strong" %> · summary
         </p>
-        <h1 class="text-2xl font-bold text-foreground tracking-tight mt-1">Summary</h1>
-        <p class="text-sm text-muted mt-1">
+        <div class="flex items-center gap-2 mt-1">
+          <h1 class="text-2xl font-bold text-foreground tracking-tight">Summary</h1>
+          <span class="summary-loading-status items-center gap-1.5" role="status" aria-live="polite">
+            <span class="inline-block h-3.5 w-3.5 animate-spin rounded-full border-2 border-border border-t-accent" aria-hidden="true"></span>
+            <span class="text-xs font-semibold text-muted whitespace-nowrap">Preparing data…</span>
+          </span>
+        </div>
+        <p class="text-sm text-muted mt-1 min-h-[2.5rem] line-clamp-2">
           <%= @cash_flow.name %> cash flow (<%= @cash_flow.stance_label %>) ·
           trade cash flow by month — <%= baseline ? "baseline plan as imported" : "forecast with delays, additions/variations and confirmed certificates" %>
           · <%= pluralize(@trades.size, "trade") %>
         </p>
       </div>
     </div>
-    <div class="flex flex-wrap items-center gap-2">
-      <div class="flex items-center gap-1.5 rounded-xl bg-surface border border-border p-1">
+    <div class="flex flex-wrap items-center gap-2 md:flex-nowrap md:justify-end" data-summary-controls>
+      <div class="flex items-center gap-1.5 rounded-xl bg-surface border border-border p-1" data-summary-group="side">
         <%= link_to "Forecast", forecast_path,
+              data: { action: "click->summary-scroll#rememberScroll", summary_toggle: "" },
               class: "px-3 py-1.5 rounded-lg text-xs font-semibold transition #{baseline ? 'text-muted hover:text-foreground' : 'bg-accent text-on-dark'}" %>
         <%= link_to "Baseline", baseline_path,
+              data: { action: "click->summary-scroll#rememberScroll", summary_toggle: "" },
               class: "px-3 py-1.5 rounded-lg text-xs font-semibold transition #{baseline ? 'bg-accent text-on-dark' : 'text-muted hover:text-foreground'}" %>
       </div>
-      <div class="flex items-center gap-1.5 rounded-xl bg-surface border border-border p-1">
+      <div class="flex items-center gap-1.5 rounded-xl bg-surface border border-border p-1" data-summary-group="mode">
         <%= link_to "Amounts", mode_path.call("amount"),
+              data: { action: "click->summary-scroll#rememberScroll", summary_toggle: "" },
               class: "px-3 py-1.5 rounded-lg text-xs font-semibold transition #{@percent ? 'text-muted hover:text-foreground' : 'bg-accent text-on-dark'}" %>
         <%= link_to "Percentage", mode_path.call("percent"),
+              data: { action: "click->summary-scroll#rememberScroll", summary_toggle: "" },
               class: "px-3 py-1.5 rounded-lg text-xs font-semibold transition #{@percent ? 'bg-accent text-on-dark' : 'text-muted hover:text-foreground'}" %>
       </div>
     </div>
@@ -51,3 +62,4 @@
     <%= render "admin/projects/summary_content" %>
   </div>
 </div>
+<% end %>

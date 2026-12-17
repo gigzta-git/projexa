@@ -11,11 +11,13 @@
 
 <%= render "admin/projects/summary_tiles" %>
 
+<%= render "admin/projects/summary_certificates" %>
+
 <% if @trades.any? || @variation_rows.any? || @certificate_adjustment.any? %>
   <div class="rounded-2xl bg-surface border border-card-border shadow-panel overflow-hidden">
     <div class="px-4 py-3 bg-card-head border-b border-card-border flex flex-wrap items-center justify-between gap-2">
       <h2 class="text-xs font-bold uppercase tracking-wider text-navy">Trade cash flow by month</h2>
-      <span class="text-xs text-navy-soft">
+      <span class="text-xs text-navy-soft min-h-[2rem]">
         <%= baseline ? "baseline as imported" : "forecast" %> · <%= @percent ? "percentages" : "amounts in #{@project.money_currency}" %> · trade &amp; total columns stay pinned
         <% if @percent %>
           · percentages of each trade's own total<% if editor %> · switch to Amounts to edit cells<% end %>
@@ -34,7 +36,7 @@
       </span>
     </div>
 
-    <div class="max-h-[70vh] overflow-auto" data-controller="summary-scroll">
+    <div class="max-h-[70vh] overflow-auto" data-summary-scroll-target="container">
       <table class="min-w-full text-sm border-separate border-spacing-0">
         <thead>
           <tr>
@@ -49,15 +51,21 @@
             <% @months.each do |month| %>
               <% past_month = month < current_month %>
               <% current = month == current_month %>
+              <% cert_diffs = @certificate_differences[month].presence if @certificate_differences.present? %>
               <th class="sticky top-0 z-30 border-b border-card-border px-4 py-2 text-right text-[10px] font-bold uppercase tracking-wider whitespace-nowrap <%= past_month ? 'summary-month-past text-navy' : (current ? 'summary-month-current' : 'bg-surface-2 text-foreground') %>"
                   title="<%= past_month ? "Past month — locked (#{month.strftime('%B %Y')})" : (current ? "Current month (#{month.strftime('%B %Y')})" : month.strftime('%B %Y')) %>"
                   data-month="<%= month.iso8601 %>"
                   <%= 'data-current-month' if current %>
                   <%= 'data-future-month' if month > current_month %>>
-                <% if past_month %>
-                  <span class="inline-flex items-center justify-end gap-1">
-                    <%= icon "lock", class: "w-3 h-3 opacity-70" %>
+                <% if past_month || cert_diffs %>
+                  <span class="inline-flex items-center justify-end gap-1 <%= 'text-warning-ink' if cert_diffs %>">
+                    <% if past_month %><%= icon "lock", class: "w-3 h-3 opacity-70" %><% end %>
                     <%= month.strftime("%b %y") %>
+                    <% if cert_diffs %>
+                      <span title="<%= cert_diffs.map { |c| "Payment Schedule No. #{c.number}: claimed #{cash(c.claimed_cents, @project)} vs assessed #{cash(c.assessed_cents, @project)} (#{cash(c.difference_cents, @project)})" }.join(' · ') %>">
+                        <%= icon "warning", class: "w-3.5 h-3.5 summary-certificate-diff-icon" %>
+                      </span>
+                    <% end %>
                   </span>
                 <% else %>
                   <%= month.strftime("%b %y") %>
@@ -83,14 +91,14 @@
                 <span class="text-xs font-bold uppercase tracking-wider text-navy">Additions &amp; variations</span>
               </td>
               <td class="sticky left-[15rem] z-20 w-[9.5rem] min-w-[9.5rem] bg-surface-2 border-b border-r border-card-border px-4 py-2 text-right text-xs font-bold text-navy whitespace-nowrap tabular-nums">
-                <%= @percent ? percent_of(variation_total, @side_total_cents) : signed_plus.call(variation_total) %>
+                <%= baseline ? "—" : (@percent ? percent_of(variation_total, @side_total_cents) : signed_plus.call(variation_total)) %>
               </td>
               <% @months.each do |month| %>
                 <% subtotal = @variation_rows.sum { |entry| entry[:series].fetch(month, 0).to_i } %>
                 <% past_month = month < current_month %>
                 <% current = month == current_month %>
                 <td class="border-b border-border px-4 py-2 text-right text-xs font-semibold text-navy whitespace-nowrap tabular-nums <%= past_month ? 'summary-cell-past' : ('summary-cell-current' if current) %>">
-                  <%= display_plus.call(subtotal) %>
+                  <%= baseline ? "—" : display_plus.call(subtotal) %>
                 </td>
               <% end %>
             </tr>
@@ -99,19 +107,19 @@
               <tr class="group">
                 <td class="sticky left-0 z-10 w-[15rem] min-w-[15rem] max-w-[15rem] bg-surface group-hover:bg-surface-2/60 border-b border-r border-border px-4 py-1.5">
                   <p class="font-medium text-foreground">
-                    <%= link_to variation.description, project_variation_path(@project, variation), class: "hover:text-accent-strong" %>
+                    <%= link_to variation.description, project_variation_path(@project, variation), data: { turbo_frame: "_top" }, class: "hover:text-accent-strong" %>
                   </p>
                   <p class="text-[10px] text-muted"><%= variation.window_label %> · <%= variation.effect_label %></p>
                 </td>
                 <td class="sticky left-[15rem] z-10 w-[9.5rem] min-w-[9.5rem] bg-surface group-hover:bg-surface-2/60 border-b border-r border-card-border px-4 py-1.5 text-right text-xs font-semibold whitespace-nowrap tabular-nums <%= entry[:total_cents].negative? ? 'text-danger-ink' : 'text-accent-strong' %>">
-                  <%= display_plus.call(entry[:total_cents]) %>
+                  <%= baseline ? "—" : display_plus.call(entry[:total_cents]) %>
                 </td>
                 <% @months.each do |month| %>
                   <% cents = entry[:series].fetch(month, 0).to_i %>
                   <% past_month = month < current_month %>
                   <% current = month == current_month %>
                   <td class="border-b border-border px-4 py-1.5 text-right text-xs whitespace-nowrap tabular-nums group-hover:bg-surface-2/40 <%= cents.negative? ? 'text-danger-ink' : (cents.zero? ? 'text-muted' : 'text-foreground') %> <%= past_month ? 'summary-cell-past' : ('summary-cell-current' if current) %>">
-                    <%= display_plus.call(cents) %>
+                    <%= baseline ? "—" : display_plus.call(cents) %>
                   </td>
                 <% end %>
               </tr>
@@ -123,14 +131,14 @@
                     <p class="text-[10px] text-muted"><%= activity.window_label %> · <%= activity.spread_label %></p>
                   </td>
                   <td class="sticky left-[15rem] z-10 w-[9.5rem] min-w-[9.5rem] bg-surface group-hover:bg-surface-2/60 border-b border-r border-card-border px-4 py-1.5 text-right text-xs font-medium whitespace-nowrap tabular-nums <%= activity_entry[:total_cents].negative? ? 'text-danger-ink' : 'text-muted' %>">
-                    <%= display_plus.call(activity_entry[:total_cents]) %>
+                    <%= baseline ? "—" : display_plus.call(activity_entry[:total_cents]) %>
                   </td>
                   <% @months.each do |month| %>
                     <% cents = activity_entry[:series].fetch(month, 0).to_i %>
                     <% past_month = month < current_month %>
                     <% current = month == current_month %>
                     <td class="border-b border-border px-4 py-1.5 text-right text-xs whitespace-nowrap tabular-nums group-hover:bg-surface-2/40 <%= cents.negative? ? 'text-danger-ink' : (cents.zero? ? 'text-muted' : 'text-foreground') %> <%= past_month ? 'summary-cell-past' : ('summary-cell-current' if current) %>">
-                      <%= display_plus.call(cents) %>
+                      <%= baseline ? "—" : display_plus.call(cents) %>
                     </td>
                   <% end %>
                 </tr>
@@ -138,21 +146,36 @@
             <% end %>
           <% end %>
 
-          <% if @certificate_adjustment.any? %>
+          <% if @confirmed_certificates.present? || @certificate_adjustment.any? || @certificate_differences.present? %>
             <% adjustment_total = @certificate_adjustment.values.sum %>
             <tr>
               <td class="sticky left-0 z-20 w-[15rem] min-w-[15rem] max-w-[15rem] bg-surface-2 border-b border-r border-border px-4 py-2">
                 <span class="text-xs font-bold uppercase tracking-wider text-navy">Payment certificates adjustment</span>
+                <% if @certificate_differences.present? %>
+                  <span class="mt-1 flex items-center gap-1 text-[10px] font-semibold text-warning-ink">
+                    <%= icon "warning", class: "w-3.5 h-3.5" %>
+                    assessment difference flagged
+                  </span>
+                <% end %>
               </td>
               <td class="sticky left-[15rem] z-20 w-[9.5rem] min-w-[9.5rem] bg-surface-2 border-b border-r border-card-border px-4 py-2 text-right text-xs font-bold text-navy whitespace-nowrap tabular-nums">
-                <%= @percent ? percent_of(adjustment_total, @side_total_cents) : signed_plus.call(adjustment_total) %>
+                <%= baseline ? "—" : (@percent ? percent_of(adjustment_total, @side_total_cents) : signed_plus.call(adjustment_total)) %>
               </td>
               <% @months.each do |month| %>
                 <% cents = @certificate_adjustment.fetch(month, 0).to_i %>
                 <% past_month = month < current_month %>
                 <% current = month == current_month %>
-                <td class="border-b border-border px-4 py-2 text-right text-xs font-semibold text-navy whitespace-nowrap tabular-nums <%= past_month ? 'summary-cell-past' : ('summary-cell-current' if current) %>">
-                  <%= display_plus.call(cents) %>
+                <% cert_diffs = @certificate_differences[month].presence if @certificate_differences.present? %>
+                <td class="border-b border-border px-4 py-2 text-right text-xs font-semibold text-navy whitespace-nowrap tabular-nums <%= cert_diffs ? 'summary-certificate-diff' : (past_month ? 'summary-cell-past' : ('summary-cell-current' if current)) %>"
+                    <% if cert_diffs %>title="<%= cert_diffs.map { |c| "Payment Schedule No. #{c.number}: claimed #{cash(c.claimed_cents, @project)} vs assessed #{cash(c.assessed_cents, @project)} — difference #{cash(c.difference_cents, @project)}" }.join(' · ') %>"<% end %>>
+                  <% if cert_diffs %>
+                    <span class="inline-flex items-center justify-end gap-1">
+                      <%= icon "warning", class: "w-3.5 h-3.5 flex-shrink-0 text-warning-ink" %>
+                      <%= baseline ? "—" : display_plus.call(cents) %>
+                    </span>
+                  <% else %>
+                    <%= baseline ? "—" : display_plus.call(cents) %>
+                  <% end %>
                 </td>
               <% end %>
             </tr>
@@ -177,6 +200,19 @@
               "Forecast applies recorded delays, spreads approved additions/variations evenly over their window months, and reflects confirmed payment certificates (the payment certificates adjustment row bridges the trade rows to the forecast total)." \
               + (editor ? " Click any trade cell to edit the underlying plan — the forecast recalculates." : "")
             end %>
+      <% end %>
+      <% if @certificate_differences.present? %>
+        <span class="block mt-1.5 text-warning-ink">
+          <span class="font-semibold">Flagged payment certificate difference:</span>
+          <% flagged = @certificate_differences.flat_map { |month, certs| certs.map { |c| [ month, c ] } }.sort_by { |month, c| [ month, c.number ] } %>
+          <% flagged.each_with_index do |(month, cert), index| %>
+            <%= " · " if index.positive? %>
+            <%= link_to "Payment Schedule No. #{cert.number}", project_payment_certificate_path(@project, cert),
+                  data: { turbo_frame: "_top" }, class: "font-semibold underline hover:text-accent-strong" %>
+            — claimed <%= cash(cert.claimed_cents, @project) %> vs assessed <%= cash(cert.assessed_cents, @project) %>,
+            difference <span class="font-semibold"><%= cash(cert.difference_cents, @project) %></span> (applied in <%= month.strftime("%b %Y") %>)
+          <% end %>
+        </span>
       <% end %>
     </p>
   </div>

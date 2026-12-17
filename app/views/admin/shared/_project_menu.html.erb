@@ -1,0 +1,54 @@
+<% cash_flow = current_cash_flow %>
+<% back_path = controller_name == "projects" && action_name == "show" ? projects_path : project_path(@project) %>
+<% title_is_h1 = controller_name == "cash_flows" && action_name == "show" %>
+<div class="sticky top-[6.9375rem] md:top-[4.0625rem] z-[45] -mx-4 sm:-mx-6 lg:-mx-8 px-4 sm:px-6 lg:px-8 py-3 bg-page/95 backdrop-blur-sm"
+     data-project-menu data-controller="sticky-below-header">
+  <div class="flex flex-wrap items-end justify-between gap-4">
+    <div class="flex items-center gap-3">
+      <%= link_to back_path,
+            class: "p-2 rounded-xl bg-surface border border-border-strong text-foreground hover:text-accent-strong transition",
+            "aria-label": "Back" do %>
+        <%= icon "arrow-left", class: "w-5 h-5" %>
+      <% end %>
+      <div>
+        <p class="text-xs font-semibold uppercase tracking-wider text-muted">
+          <%= link_to @project.name, project_path(@project), class: "hover:text-accent-strong" %> ·
+          <%= link_to "Cash flows", project_path(@project), class: "hover:text-accent-strong" %>
+        </p>
+        <% if title_is_h1 %>
+          <h1 class="text-2xl font-bold text-foreground tracking-tight mt-1"><%= cash_flow&.name || @project.name %></h1>
+        <% else %>
+          <p class="text-2xl font-bold text-foreground tracking-tight mt-1"><%= cash_flow&.name || @project.name %></p>
+        <% end %>
+        <p class="text-sm text-muted mt-1">
+          <%= @project.name %> ·
+          <% if cash_flow %>
+            <%= cash_flow.stance_label %> cash flow
+          <% else %>
+            no cash flow yet
+          <% end %>
+        </p>
+      </div>
+    </div>
+    <div class="flex flex-wrap items-center gap-2">
+      <% if cash_flow %>
+        <%= link_to "Cash flow PDF", document_project_cash_flow_path(@project, cash_flow, format: :pdf), target: "_blank",
+              class: "px-3.5 py-2 rounded-xl text-sm font-semibold bg-accent text-on-dark hover:bg-accent-dark transition" %>
+        <%= link_to "Summary", summary_project_cash_flow_path(@project, cash_flow),
+              class: "px-3.5 py-2 rounded-xl text-sm font-semibold bg-surface border border-border-strong hover:border-accent/40 transition" %>
+      <% end %>
+      <%= link_to "Trade disciplines", project_trade_disciplines_path(@project),
+            class: "px-3.5 py-2 rounded-xl text-sm font-semibold bg-surface border border-border-strong hover:border-accent/40 transition" %>
+      <%= link_to "Payment certificates", project_payment_certificates_path(@project),
+            class: "px-3.5 py-2 rounded-xl text-sm font-semibold bg-surface border border-border-strong hover:border-accent/40 transition" %>
+      <%= link_to "Imports", project_imports_path(@project),
+            class: "px-3.5 py-2 rounded-xl text-sm font-semibold bg-surface border border-border-strong hover:border-accent/40 transition" %>
+      <% unless Current.user.client? %>
+        <% if cash_flow %>
+          <%= link_to "Edit cash flow", edit_project_cash_flow_path(@project, cash_flow),
+                class: "px-3.5 py-2 rounded-xl text-sm font-semibold bg-surface border border-border-strong hover:border-accent/40 transition" %>
+        <% end %>
+      <% end %>
+    </div>
+  </div>
+</div>

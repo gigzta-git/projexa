@@ -237,9 +237,15 @@ class VariationActivitiesTest < ActionDispatch::IntegrationTest
     assert_select "td", text: /\+\$100,000\.00/
     assert_select "td", text: /\+\$60,000\.00/
 
+    # Same rows and months on Baseline, but with dashes: the baseline stays the plan.
     get summary_project_path(@project, side: "baseline")
     assert_response :success
-    assert_select "p", text: /Glazing/, count: 0, message: "the baseline stays the imported plan"
+    assert_select "td p", text: /Glazing/
+    assert_select "td p", text: /Doors/
+    assert_select "a[href=?]", project_variation_path(@project, @variation), text: "Extra facade glazing"
+    assert_select "td", text: /\+\$100,000\.00/, count: 0
+    assert_select "td", text: /\+\$60,000\.00/, count: 0
+    assert_select "thead th[data-month='2027-05-01']"
   end
 
   test "a client sees the variation and its activities read-only" do

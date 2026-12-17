@@ -100,6 +100,17 @@
         <%= cash(@certificate.assessed_cents, @project) %> in <%= @certificate.payment_due_on.strftime("%b %Y") %><% if @certificate.assessed_to_date_cents > @certificate.assessed_cents %>,
         and <%= cash(@certificate.assessed_to_date_cents - @certificate.assessed_cents, @project) %> certified before it<% end %>.
       </p>
+      <% if @certificate.difference_cents != 0 %>
+        <div class="p-3 rounded-xl bg-amber-bg border border-amber-border text-amber-ink text-sm">
+          <span class="font-semibold text-amber-text">Assessment difference:</span>
+          claimed <%= cash(@certificate.claimed_cents, @project) %> vs assessed
+          <%= cash(@certificate.assessed_cents, @project) %> —
+          <span class="font-semibold"><%= @certificate.difference_cents.negative? ? "−" : "+" %><%= cash(@certificate.difference_cents.abs, @project) %></span>.
+          The forecast takes the assessed amount as actual cash; the difference stays in the remaining
+          contract value below, so the forecast total is unchanged. This is flagged in the cashflow
+          Summary for <%= @certificate.payment_due_on.strftime("%b %Y") %>.
+        </div>
+      <% end %>
       <p>
         The remaining contract value,
         <span class="font-semibold text-navy"><%= cash(@certificate.remaining_cents, @project) %></span>,
