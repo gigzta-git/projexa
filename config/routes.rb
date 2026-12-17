@@ -136,6 +136,9 @@ Rails.application.routes.draw do
     resources :users do
       member do
         patch :toggle_role
+        # Choose a password for someone without an email address (they cannot use
+        # the emailed password link).
+        patch :set_password
         # A pending invite can be sent again: the token carries invited_at, so
         # refreshing it restarts the seven days and retires the old link.
         post :resend_invitation
