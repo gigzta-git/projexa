@@ -2,7 +2,7 @@
 <% back_path = controller_name == "projects" && action_name == "show" ? projects_path : project_path(@project) %>
 <% title_is_h1 = controller_name == "cash_flows" && action_name == "show" %>
 <div class="sticky top-[6.9375rem] md:top-[4.0625rem] z-[45] -mx-4 sm:-mx-6 lg:-mx-8 px-4 sm:px-6 lg:px-8 py-3 bg-page/95 backdrop-blur-sm"
-     data-project-menu>
+     data-project-menu data-controller="sticky-below-header">
   <div class="flex flex-wrap items-end justify-between gap-4">
     <div class="flex items-center gap-3">
       <%= link_to back_path,
