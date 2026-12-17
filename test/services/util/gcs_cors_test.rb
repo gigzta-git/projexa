@@ -80,8 +80,8 @@ module Util
     end
 
     test "the config covers every origin browsers upload from" do
-      %w[https://www.example.com https://example.com
-         http://127.0.0.1:3000 http://localhost:3000].each do |origin|
+      %w[http://127.0.0.1:3000 http://localhost:3000
+         https://projexa-zd42.onrender.com].each do |origin|
         assert_includes GcsCors.origins, origin
       end
     end
@@ -90,6 +90,8 @@ module Util
       refute_includes GcsCors.origins, "https://app.example.com",
                       "a dead origin in the rule is what made the check read as noise"
       refute_includes GcsCors.origins, "https://staging.example.com"
+      refute_includes GcsCors.origins, "https://www.example.com", "template placeholders are gone"
+      refute_includes GcsCors.origins, "https://example.com"
     end
 
     test "a deploy can add an origin without editing the file" do

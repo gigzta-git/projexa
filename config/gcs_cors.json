@@ -3,8 +3,7 @@
     "origin": [
       "http://127.0.0.1:3000",
       "http://localhost:3000",
-      "https://www.example.com",
-      "https://example.com"
+      "https://projexa-zd42.onrender.com"
     ],
     "method": [
       "GET",
