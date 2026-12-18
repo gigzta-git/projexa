@@ -62,7 +62,7 @@ gem "matrix", "~> 0.4"
 
 # Currency arithmetic and formatting for the project cash model: every amount is
 # stored in cents, and money keeps the display honest.
-gem "money", "~> 6.19"
+gem "money", "~> 7.1"
 
 group :development, :test do
   # See https://guides.rubyonrails.org/debugging_rails_applications.html#debugging-with-the-debug-gem

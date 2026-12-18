@@ -215,10 +215,12 @@ GEM
     mcp (0.8.0)
       json-schema (>= 4.1)
     mini_mime (1.1.5)
+    mini_portile2 (2.8.9)
     minitest (5.27.0)
     minitest-mock (5.27.0)
-    money (6.19.0)
-      i18n (>= 0.6.4, <= 2)
+    money (7.1.1)
+      bigdecimal
+      i18n (~> 1.9)
     msgpack (1.8.0)
     multi_json (1.19.1)
     net-http (0.9.1)
@@ -233,6 +235,9 @@ GEM
     net-smtp (0.5.2)
       net-protocol
     nio4r (2.7.5)
+    nokogiri (1.19.7)
+      mini_portile2 (~> 2.8.2)
+      racc (~> 1.4)
     nokogiri (1.19.7-aarch64-linux-gnu)
       racc (~> 1.4)
     nokogiri (1.19.7-aarch64-linux-musl)
@@ -489,7 +494,7 @@ DEPENDENCIES
   matrix (~> 0.4)
   minitest (~> 5.0)
   minitest-mock
-  money (~> 6.19)
+  money (~> 7.1)
   pagy (~> 43.2)
   pdf-reader (~> 2.13)
   pg (~> 1.1)
