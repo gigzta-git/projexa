@@ -10,3 +10,7 @@ pin_all_from "app/javascript/utils", under: "utils"
 pin "@rails/activestorage", to: "activestorage.esm.js"
 pin "custom_confirm", to: "custom_confirm.js"
 pin "@rails/actioncable", to: "actioncable.esm.js"
+
+# Charting: Chartkick with the Chart.js bundle it ships, served locally (CSP self).
+pin "chartkick", to: "chartkick.js"
+pin "Chart.bundle", to: "Chart.bundle.js"

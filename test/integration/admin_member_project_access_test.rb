@@ -171,8 +171,10 @@ class AdminMemberProjectAccessTest < ActionDispatch::IntegrationTest
     assert_select "a[href=?]", project_path(@other), count: 0
 
     get project_path(@project)
+    assert_redirected_to new_project_cash_flow_path(@project)
+    follow_redirect!
     assert_response :success
-    assert_select "h1", text: @project.name
+    assert_select "h1", text: "Create your first cash flow"
 
     get project_trade_disciplines_path(@project)
     assert_response :success
@@ -199,6 +201,7 @@ class AdminMemberProjectAccessTest < ActionDispatch::IntegrationTest
     sign_in_as @member
 
     get project_path(@project)
+    follow_redirect!
     assert_response :success
     assert_select "a[href=?]", edit_project_path(@project), count: 0
 
@@ -249,6 +252,7 @@ class AdminMemberProjectAccessTest < ActionDispatch::IntegrationTest
     sign_in_as @member
 
     get project_path(@project)
+    follow_redirect!
 
     assert_response :success
     nav = css_select("nav a")

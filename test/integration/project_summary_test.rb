@@ -192,13 +192,13 @@ class ProjectSummaryTest < ActionDispatch::IntegrationTest
 
     get projects_path
     assert_response :success
-    assert_select "tbody tr", count: 15
+    assert_select "tbody button[aria-controls^='project-cash-flows-']", count: 15
     assert_match(/Showing 1–15 of 16 projects/, response.body)
     assert_select "a", text: "Next →"
 
     get projects_path, params: { projects_page: 2 }
     assert_response :success
-    assert_select "tbody tr", count: 1
+    assert_select "tbody button[aria-controls^='project-cash-flows-']", count: 1
     assert_match(/Showing 16–16 of 16 projects/, response.body)
     assert_select "a", text: "Paged 15"
     assert_select "a", text: "Paged 00", count: 0

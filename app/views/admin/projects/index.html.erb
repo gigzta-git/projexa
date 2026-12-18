@@ -12,7 +12,7 @@
 
   <div class="rounded-2xl bg-surface border border-border shadow-sm overflow-hidden">
     <% if @projects.any? %>
-      <table class="w-full text-sm">
+      <table class="w-full text-sm" data-controller="disclosure">
         <thead class="bg-surface-2/60 text-left">
           <tr>
             <th class="px-4 py-3 text-xs font-bold uppercase tracking-wider text-foreground">Project</th>
@@ -28,10 +28,23 @@
             <% summary = @summaries[project] %>
             <% starts_on = summary["starts_on"].present? ? Date.iso8601(summary["starts_on"]) : nil %>
             <% finishes_on = summary["finishes_on"].present? ? Date.iso8601(summary["finishes_on"]) : nil %>
+            <% cash_flows = @cash_flows_by_project[project.id] || [] %>
+            <% expanded = params[:open].to_s == project.id.to_s %>
             <tr class="hover:bg-surface-2/60">
               <td class="px-4 py-3">
-                <%= link_to project.name, project_path(project), class: "font-semibold text-foreground hover:text-accent-strong" %>
-                <p class="text-xs text-muted"><%= project.client_name.presence || project.currency %></p>
+                <div class="flex items-start gap-1.5">
+                  <button type="button" data-action="click->disclosure#toggle"
+                          data-disclosure-id="<%= project.id %>"
+                          aria-expanded="<%= expanded %>" aria-controls="project-cash-flows-<%= project.id %>"
+                          aria-label="Show cash flows for <%= project.name %>"
+                          class="mt-0.5 p-0.5 -ml-1 rounded text-muted hover:text-accent-strong transition cursor-pointer">
+                    <%= icon "caret-right", class: "w-3.5 h-3.5 transition-transform #{'rotate-90' if expanded}" %>
+                  </button>
+                  <div class="min-w-0">
+                    <%= link_to project.name, project_path(project), class: "font-semibold text-foreground hover:text-accent-strong" %>
+                    <p class="text-xs text-muted"><%= project.client_name.presence || project.currency %></p>
+                  </div>
+                </div>
               </td>
               <td class="px-4 py-3 text-muted"><%= pluralize(summary["trades_count"].to_i, "trade") %></td>
               <td class="px-4 py-3 text-xs text-muted">
@@ -48,6 +61,78 @@
               </td>
               <td class="px-4 py-3 text-right">
                 <%= link_to "Open", project_path(project), class: "text-xs font-semibold text-accent-strong hover:underline" %>
+              </td>
+            </tr>
+            <tr id="project-cash-flows-<%= project.id %>" data-disclosure-target="panel"
+                data-disclosure-id="<%= project.id %>" <%= "hidden" unless expanded %> class="bg-surface-2/40">
+              <td colspan="6" class="px-4 py-3">
+                <% if cash_flows.any? %>
+                  <ul class="divide-y divide-border rounded-xl bg-surface border border-border text-sm">
+                    <% cash_flows.each do |cash_flow| %>
+                      <li class="px-3 py-2 flex flex-wrap items-center justify-between gap-3">
+                        <div class="min-w-0">
+                          <p class="font-medium text-foreground flex flex-wrap items-center gap-2">
+                            <%= link_to cash_flow.name, project_cash_flow_path(project, cash_flow), class: "hover:text-accent-strong" %>
+                            <% if cash_flow.default? %>
+                              <span class="text-[10px] font-bold uppercase tracking-wider text-teal-dark bg-teal/10 border border-teal/30 rounded px-1.5 py-0.5">default</span>
+                            <% end %>
+                          </p>
+                          <p class="text-xs text-muted"><%= cash_flow.stance_label %></p>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-3">
+                          <%= link_to "Open", project_cash_flow_path(project, cash_flow),
+                                class: "text-xs font-semibold text-accent-strong hover:underline" %>
+                          <% unless Current.user.client? %>
+                            <%= link_to "Edit", edit_project_cash_flow_path(project, cash_flow),
+                                  class: "text-[11px] font-semibold text-muted hover:text-foreground" %>
+                            <% unless cash_flow.default? %>
+                              <%= button_to "Make default", make_default_project_cash_flow_path(project, cash_flow),
+                                    method: :patch,
+                                    class: "text-[11px] font-semibold text-muted hover:text-foreground cursor-pointer" %>
+                            <% end %>
+                            <%= link_to "Remove", confirm_destroy_project_cash_flow_path(project, cash_flow),
+                                  class: "text-[11px] font-semibold text-muted hover:text-danger-ink" %>
+                          <% end %>
+                        </div>
+                      </li>
+                    <% end %>
+                  </ul>
+                  <div class="mt-2 flex flex-wrap items-center justify-between gap-3 px-1">
+                    <span class="text-xs text-muted">
+                      A cash flow is a named view of this project's plan with its own forecast stance — copy one for an aggressive or conservative case.
+                    </span>
+                    <div class="flex flex-wrap items-center gap-2">
+                      <% if Current.user.staff? %>
+                        <%= link_to "Project settings", edit_project_path(project),
+                              class: "px-3.5 py-2 rounded-xl text-xs font-semibold bg-surface border border-border-strong hover:border-accent/40 transition" %>
+                      <% end %>
+                      <% unless Current.user.client? %>
+                        <%= link_to new_project_cash_flow_path(project),
+                              class: "inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-sm font-bold bg-accent text-on-dark hover:bg-accent-dark transition shadow-sm" do %>
+                          <%= icon "plus", class: "w-4 h-4" %>
+                          New cash flow
+                        <% end %>
+                      <% end %>
+                    </div>
+                  </div>
+                <% else %>
+                  <div class="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-surface border border-border px-3 py-2.5">
+                    <span class="text-sm text-muted">No cash flows yet.</span>
+                    <div class="flex flex-wrap items-center gap-2">
+                      <% if Current.user.staff? %>
+                        <%= link_to "Project settings", edit_project_path(project),
+                              class: "px-3.5 py-2 rounded-xl text-xs font-semibold bg-surface border border-border-strong hover:border-accent/40 transition" %>
+                      <% end %>
+                      <% unless Current.user.client? %>
+                        <%= link_to new_project_cash_flow_path(project),
+                              class: "inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-sm font-bold bg-accent text-on-dark hover:bg-accent-dark transition shadow-sm" do %>
+                          <%= icon "plus", class: "w-4 h-4" %>
+                          Create your first cash flow
+                        <% end %>
+                      <% end %>
+                    </div>
+                  </div>
+                <% end %>
               </td>
             </tr>
           <% end %>

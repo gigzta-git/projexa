@@ -39,7 +39,11 @@ module Admin
 
       respond_to do |format|
         format.pdf do
-          report = CashFlowReport.new(@project, cash_flow: @cash_flow)
+          charts = Reporting::ChartRegistry.for_keys(
+            Array(params[:charts]), @project, cash_flow: @cash_flow,
+            timeframe: Reporting::Timeframe.from_params(params)
+          )
+          report = CashFlowReport.new(@project, cash_flow: @cash_flow, charts: charts)
           send_data report.render,
                     filename: report.filename,
                     type: "application/pdf",

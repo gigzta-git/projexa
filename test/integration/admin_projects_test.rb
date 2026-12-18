@@ -42,9 +42,10 @@ class AdminProjectsTest < ActionDispatch::IntegrationTest
     assert_select "a", text: /Kyabra/
 
     get project_path(project)
+    assert_redirected_to new_project_cash_flow_path(project)
+    follow_redirect!
     assert_response :success
-    assert_select "h1", text: /Kyabra/
-    assert_select "section#cash-flows"
+    assert_select "h1", text: "Create your first cash flow"
 
     get cash_flow_view_path(project)
     assert_response :success
@@ -217,7 +218,10 @@ class AdminProjectStanceTest < ActionDispatch::IntegrationTest
     assert_empty project.cash_flows
     assert_nil project.default_cash_flow
     get project_path(project)
-    assert_select "a[href=?]", new_project_cash_flow_path(project), text: "Create your first cash flow"
+    assert_redirected_to new_project_cash_flow_path(project)
+    follow_redirect!
+    assert_response :success
+    assert_select "h1", text: "Create your first cash flow"
   end
 
   test "the project page shows the projected total with its allowance" do
@@ -787,6 +791,8 @@ class AdminCashFlowImportTest < ActionDispatch::IntegrationTest
     assert_select "input[type=submit][value='Import']"
 
     get project_path(@project)
+    assert_redirected_to new_project_cash_flow_path(@project)
+    follow_redirect!
     assert_response :success
     assert_select "form[action=?]", import_project_path(@project), count: 0
     assert_select "input[type=file][name='workbook']", count: 0

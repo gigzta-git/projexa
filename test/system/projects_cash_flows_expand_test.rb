@@ -1,0 +1,55 @@
+# frozen_string_literal: true
+
+require "application_system_test_case"
+
+# A project row on the Projects list expands and collapses its cash flows in place.
+class ProjectsCashFlowsDisclosureTest < ApplicationSystemTestCase
+  setup do
+    @admin = users(:admin_user)
+    @org = organizations(:acme)
+    @project = @org.projects.create!(name: "Expand list #{SecureRandom.hex(3)}", currency: "AUD")
+    @other = @org.projects.create!(name: "Other expand list #{SecureRandom.hex(3)}", currency: "AUD")
+    @project.cash_flows.create!(name: "Baseline", forecast_stance: "balanced", default: true)
+    @project.cash_flows.create!(name: "Conservative case", forecast_stance: "conservative")
+  end
+
+  teardown do
+    @project&.destroy
+    @other&.destroy
+  end
+
+  test "expanding and collapsing a project's cash flows" do
+    sign_in_as @admin
+    visit projects_path
+
+    panel = "#project-cash-flows-#{@project.id}"
+    button = "button[aria-controls='project-cash-flows-#{@project.id}']"
+    assert_selector panel, visible: :hidden
+    assert_selector "#project-cash-flows-#{@other.id}", visible: :hidden
+
+    find(button).click
+    assert_selector panel, visible: :visible
+    assert_selector "#{panel} li", text: /Baseline/
+    assert_selector "#{panel} li", text: /Conservative case/
+    assert_selector "#{panel} li", text: /default/
+    assert_selector "#{panel} li a", text: "Open"
+    assert_selector "#{panel} li a", text: "Edit"
+    assert_selector "#project-cash-flows-#{@other.id}", visible: :hidden
+    assert_selector "#{button}[aria-expanded='true']"
+
+    find(button).click
+    assert_selector panel, visible: :hidden
+    assert_selector "#{button}[aria-expanded='false']"
+  end
+
+  test "a project with no cash flows expands to its empty note" do
+    sign_in_as @admin
+    visit projects_path
+
+    panel = "#project-cash-flows-#{@other.id}"
+    find("button[aria-controls='project-cash-flows-#{@other.id}']").click
+    assert_selector panel, visible: :visible
+    assert_selector panel, text: /No cash flows yet/
+    assert_selector "#{panel} a", text: "Create your first cash flow"
+  end
+end

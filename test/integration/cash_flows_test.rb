@@ -22,26 +22,14 @@ class CashFlowsTest < ActionDispatch::IntegrationTest
     @project.cash_flows.create!({ name: name, forecast_stance: stance }.merge(extra))
   end
 
-  test "the project landing lists its cash flows with stance and projected total" do
+  test "the project path opens the default cash flow" do
     sign_in_as @admin
 
     get project_path(@project)
-
+    assert_redirected_to project_cash_flow_path(@project, default_flow)
+    follow_redirect!
     assert_response :success
-    assert_select "h1", text: @project.name
-    assert_select "section#cash-flows h2", text: "Cash flows"
-    assert_select "section#cash-flows", text: /Balanced/
-    assert_select "section#cash-flows", text: /default/
-    assert_select "section#cash-flows", text: /Balanced · projected total \$102,500\.00/
-    assert_select "section#cash-flows a[href=?]", project_cash_flow_path(@project, default_flow), text: "Open"
-    assert_select "section#cash-flows a[href=?]", new_project_cash_flow_path(@project), text: "New cash flow"
-    assert_select "section#cash-flows a[href=?]", edit_project_cash_flow_path(@project, default_flow), text: "Edit"
-    assert_select "section#cash-flows a[href=?]", confirm_destroy_project_cash_flow_path(@project, default_flow),
-                  text: "Remove"
-    assert_select "section#cash-flows button", text: "Make default", count: 0
-    assert_select "a[href=?]", edit_project_path(@project), text: "Project settings"
-    refute_match(/Projected total at completion/, response.body,
-                 "the landing lists cash flows; details live inside each cash flow")
+    assert_select "p", text: /Projected total at completion/
   end
 
   test "a new cash flow copies the default's stance, then is named and tuned" do
@@ -71,7 +59,7 @@ class CashFlowsTest < ActionDispatch::IntegrationTest
     assert_select "p", text: /Projected total at completion · Aggressive/
     assert_select "p", text: /\$100,000\.00/
     assert_select "a[href=?]", summary_project_cash_flow_path(@project, flow), text: "Summary"
-    assert_select "a[href=?]", document_project_cash_flow_path(@project, flow, format: :pdf), text: "Cash flow PDF"
+    assert_select "a[href=?]", reporting_project_path(@project), text: "Reporting"
   end
 
   test "a cash flow is validated and errors re-render the form" do
@@ -117,11 +105,11 @@ class CashFlowsTest < ActionDispatch::IntegrationTest
     assert aggressive.reload.default?
     assert_not balanced.reload.default?
 
-    # The landing lists the promoted cash flow as default with its projected total.
     get project_path(@project)
+    assert_redirected_to project_cash_flow_path(@project, aggressive)
+    follow_redirect!
     assert_response :success
-    assert_select "section#cash-flows", text: /Aggressive · projected total \$100,000\.00/
-    assert_select "section#cash-flows", text: /default/
+    assert_select "p", text: /Projected total at completion · Aggressive/
 
     get projects_path
     summary = @project.reload.summary
@@ -178,8 +166,10 @@ class CashFlowsTest < ActionDispatch::IntegrationTest
     assert_empty @project.cash_flows.reload
 
     get project_path(@project)
+    assert_redirected_to new_project_cash_flow_path(@project)
+    follow_redirect!
     assert_response :success
-    assert_match(/No cash flows yet/, response.body)
+    assert_select "h1", text: "Create your first cash flow"
 
     # The plan is still here, so creating a cash flow again skips the setup wizard.
     get new_project_cash_flow_path(@project)
@@ -205,7 +195,9 @@ class CashFlowsTest < ActionDispatch::IntegrationTest
     assert_select "p", text: /Projected total at completion · Aggressive/
     assert_select "p", text: /\$100,000\.00/
     assert_select "a[href=?]", summary_project_cash_flow_path(@project, aggressive), text: "Summary"
-    assert_select "a[href=?]", document_project_cash_flow_path(@project, aggressive, format: :pdf)
+    assert_select "a[href=?]", reporting_project_path(@project), text: "Reporting"
+    assert_select "a[href=?]", document_project_cash_flow_path(@project, aggressive, format: :pdf), count: 0,
+                  message: "the Cash flow PDF button lives under Reporting now"
     assert_select "a[href=?]", document_project_cash_flow_path(@project, aggressive, format: :csv), count: 0,
                   message: "the CSV menu button is hidden for now; the CSV endpoint still works"
     assert_select "a[href=?]", project_path(@project), minimum: 1, message: "back to the cash flow list"
@@ -243,17 +235,12 @@ class CashFlowsTest < ActionDispatch::IntegrationTest
                   text: "Forecast"
   end
 
-  test "the landing page carries only the cash flow list, not the project details" do
+  test "the old project landing path redirects to the default cash flow" do
     sign_in_as @admin
 
     get project_path(@project)
 
-    assert_response :success
-    assert_select "section#cash-flows"
-    assert_select "section#delays", count: 0
-    assert_select "section#variations", count: 0
-    assert_select "section#import", count: 0
-    assert_select "section#cash-by-month", count: 0
+    assert_redirected_to project_cash_flow_path(@project, default_flow)
   end
 
   test "actions started inside a cash flow view return to that cash flow view" do
@@ -329,9 +316,10 @@ class CashFlowsTest < ActionDispatch::IntegrationTest
     fresh = @org.projects.create!(name: "Fresh #{SecureRandom.hex(3)}", currency: "AUD")
 
     get project_path(fresh)
+    assert_redirected_to new_project_cash_flow_path(fresh)
+    follow_redirect!
     assert_response :success
-    assert_match(/No cash flows yet/, response.body)
-    assert_select "a[href=?]", new_project_cash_flow_path(fresh), text: "Create your first cash flow"
+    assert_select "h1", text: "Create your first cash flow"
 
     get new_project_cash_flow_path(fresh)
     assert_response :success
@@ -455,14 +443,18 @@ class CashFlowsTest < ActionDispatch::IntegrationTest
     client.project_memberships.create!(project: @project)
     sign_in_as client
 
-    get project_path(@project)
+    second = @org.projects.create!(name: "Client list #{SecureRandom.hex(3)}", currency: "AUD")
+    client.project_memberships.create!(project: second)
+    get projects_path(open: @project.id)
     assert_response :success
-    assert_select "section#cash-flows", text: /Balanced/
-    assert_select "section#cash-flows", text: /Aggressive/
-    assert_select "section#cash-flows a[href=?]", new_project_cash_flow_path(@project), count: 0
-    assert_select "section#cash-flows a[href=?]", edit_project_cash_flow_path(@project, flow), count: 0
-    assert_select "section#cash-flows a[href=?]", confirm_destroy_project_cash_flow_path(@project, flow), count: 0
-    assert_select "section#cash-flows button", count: 0
+    panel = css_select("#project-cash-flows-#{@project.id}").first
+    assert_includes panel.text, "Balanced"
+    assert_includes panel.text, "Aggressive"
+    assert_select "#project-cash-flows-#{@project.id} a[href=?]", new_project_cash_flow_path(@project), count: 0
+    assert_select "#project-cash-flows-#{@project.id} a[href=?]", edit_project_cash_flow_path(@project, flow), count: 0
+    assert_select "#project-cash-flows-#{@project.id} a[href=?]", confirm_destroy_project_cash_flow_path(@project, flow), count: 0
+    assert_select "#project-cash-flows-#{@project.id} button", count: 0
+    second.destroy
 
     get project_cash_flow_path(@project, flow)
     assert_response :success

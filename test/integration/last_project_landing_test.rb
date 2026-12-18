@@ -37,6 +37,8 @@ class LastProjectLandingTest < ActionDispatch::IntegrationTest
     sign_in_as @admin
 
     get project_path(project)
+    assert_redirected_to new_project_cash_flow_path(project)
+    follow_redirect!
 
     assert_response :success
     assert_equal project.id, @admin.reload.last_project_id

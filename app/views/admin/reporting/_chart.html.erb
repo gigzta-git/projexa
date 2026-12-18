@@ -1,0 +1,60 @@
+<% chart_id = "reporting-chart-#{chart.key.to_s.dasherize}" %>
+<% chart_options = {
+     prefix: currency_symbol(@project.money_currency),
+     thousands: ",",
+     precision: 0,
+     points: false,
+     curve: false,
+     discrete: true,
+     legend: false,
+     xtitle: "Month",
+     ytitle: "Forecast cash (#{@project.money_currency})",
+     colors: [ "#168C83" ],
+     empty: "No cash flow data yet."
+   } %>
+<section id="graph-<%= chart.key.to_s.dasherize %>" data-reporting-chart="<%= chart.key %>"
+         class="rounded-2xl bg-surface border border-card-border shadow-panel overflow-hidden"
+         data-controller="reporting-chart"
+         data-reporting-chart-chart-id-value="<%= chart_id %>"
+         data-reporting-chart-data-value="<%= chart.chartkick_data.to_json %>"
+         data-reporting-chart-options-value="<%= chart_options.to_json %>"
+         data-reporting-chart-filename-value="<%= chart.filename("png") %>">
+  <div class="px-4 py-3 bg-card-head border-b border-card-border flex flex-wrap items-center justify-between gap-3">
+    <div class="min-w-0">
+      <h2 class="text-xs font-bold uppercase tracking-wider text-navy"><%= chart.title %></h2>
+      <p class="text-xs text-navy-soft mt-0.5"><%= chart.description %></p>
+    </div>
+    <% if chart.points.any? %>
+      <div class="flex flex-wrap items-center gap-2">
+        <% chart.output_definitions.each do |output| %>
+          <% if output.server? %>
+            <%= link_to output.label,
+                  reporting_output_project_path(@project, chart_key: chart.key, output: output.key, **chart.timeframe.query_params),
+                  class: "px-3.5 py-2 rounded-xl text-sm font-semibold bg-surface border border-border-strong hover:border-accent/40 transition",
+                  data: { reporting_output: output.key } %>
+          <% else %>
+            <button type="button"
+                    class="px-3.5 py-2 rounded-xl text-sm font-semibold bg-surface border border-border-strong hover:border-accent/40 transition cursor-pointer"
+                    data-action="click->reporting-chart#<%= output.client_action %>"
+                    data-reporting-output="<%= output.key %>">
+              <%= output.label %>
+            </button>
+          <% end %>
+        <% end %>
+      </div>
+    <% end %>
+  </div>
+  <div class="p-4">
+    <% if chart.points.any? %>
+      <div id="<%= chart_id %>" data-reporting-chart-target="chart" style="height: 360px; width: 100%;"></div>
+    <% elsif chart.all_points.any? %>
+      <p class="p-6 text-sm text-muted">
+        No cash flow in this timeframe — choose another timeframe or All months.
+      </p>
+    <% else %>
+      <p class="p-6 text-sm text-muted">
+        No cash flow data yet — add trades or import the cash flow workbook, and the graph will appear here.
+      </p>
+    <% end %>
+  </div>
+</section>

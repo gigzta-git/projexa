@@ -91,10 +91,9 @@ class ClientRoleTest < ActionDispatch::IntegrationTest
 
     assert_redirected_to project_path(@project)
     follow_redirect!
+    assert_redirected_to project_cash_flow_path(@project, @project.default_cash_flow)
+    follow_redirect!
     assert_response :success
-    assert_select "h1", text: @project.name
-    # The landing lists the cash flows read-only.
-    assert_select "section#cash-flows", text: /Balanced/
     assert_select "a[href=?]", new_project_cash_flow_path(@project), count: 0
     assert_select "a[href=?]", edit_project_path(@project), count: 0
 
@@ -111,8 +110,7 @@ class ClientRoleTest < ActionDispatch::IntegrationTest
     assert_select "a[href=?]", project_trade_disciplines_path(@project), minimum: 1
     assert_select "a[href=?]", summary_project_cash_flow_path(@project, @project.default_cash_flow), text: "Summary"
     assert_select "a[href=?]", project_payment_certificates_path(@project), minimum: 1
-    assert_select "a[href=?]", document_project_cash_flow_path(@project, @project.default_cash_flow, format: :pdf),
-                  minimum: 1
+    assert_select "a[href=?]", reporting_project_path(@project), text: "Reporting"
 
     # With one shared project the list skips itself; with two, both are listed.
     second = @org.projects.create!(name: "Second shared #{SecureRandom.hex(3)}", currency: "AUD")
@@ -128,6 +126,8 @@ class ClientRoleTest < ActionDispatch::IntegrationTest
   test "a client's top navigation shows Projects only" do
     sign_in_as @client
     get project_path(@project)
+    assert_redirected_to project_cash_flow_path(@project, @project.default_cash_flow)
+    follow_redirect!
 
     assert_response :success
     assert_select "nav a[href=?]", projects_path, text: "Projects", count: 2 # desktop + mobile rows
