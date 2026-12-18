@@ -46,7 +46,7 @@ gem "csv", "~> 3.3"
 
 # Read the client's Excel workbooks directly, so the trade structure import needs no
 # manual "save as CSV" step. (Brings nokogiri with it.)
-gem "roo", "~> 2.10"
+gem "roo", "~> 4.0"
 
 # Programme import: MSPDI XML (Project's own export) with Nokogiri, and text out of a
 # printed PDF for the printout contractors actually send.
