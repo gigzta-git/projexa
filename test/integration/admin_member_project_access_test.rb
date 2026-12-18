@@ -205,6 +205,7 @@ class AdminMemberProjectAccessTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "a[href=?]", edit_project_path(@project), count: 0
 
+    ensure_cash_flow(@project).update!(owner: @member)
     get cash_flow_view_path(@project)
     assert_response :success
     assert_select "a[href=?]", edit_project_cash_flow_path(@project, @project.default_cash_flow),
@@ -264,6 +265,7 @@ class AdminMemberProjectAccessTest < ActionDispatch::IntegrationTest
     end
     assert_select "nav a[href=?]", project_trade_disciplines_path(@project), count: 0
 
+    ensure_cash_flow(@project).update!(owner: @member)
     get cash_flow_view_path(@project)
     assert_select "main a[href=?]", project_trade_disciplines_path(@project), text: "Trade disciplines", minimum: 1
   end
@@ -306,12 +308,12 @@ class AdminMemberProjectAccessTest < ActionDispatch::IntegrationTest
     assert_redirected_to project_path(@project)
   end
 
-  test "a member with one shared project and no remembered project signs in straight to it" do
+  test "a member with one shared project and no remembered project signs in to the projects list" do
     share(@project)
 
     post sign_in_path, params: { email: @member.email, password: "Secret1*3*5*" }
 
-    assert_redirected_to project_path(@project)
+    assert_redirected_to projects_path
   end
 
   test "a member with several shared projects and no remembered project signs in to the projects list" do
@@ -334,13 +336,13 @@ class AdminMemberProjectAccessTest < ActionDispatch::IntegrationTest
     assert_redirected_to projects_path
   end
 
-  test "root takes a member with one shared project straight to it" do
+  test "root takes a member with one shared project to the projects list" do
     share(@project)
     sign_in_as @member
 
     get root_path
 
-    assert_redirected_to project_path(@project)
+    assert_redirected_to projects_path
   end
 
   test "root sends a member with several shared projects to the projects list" do

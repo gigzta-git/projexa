@@ -1,0 +1,49 @@
+<div class="max-w-2xl mx-auto space-y-6">
+  <div class="flex items-center gap-4 pb-4 border-b border-border">
+    <%= link_to projects_path(open: @project.id), class: "p-2 rounded-xl bg-surface border border-border-strong text-foreground hover:bg-background transition", "aria-label": "Back" do %>
+      <%= icon "arrow-left", class: "w-5 h-5" %>
+    <% end %>
+    <div>
+      <p class="text-xs font-semibold uppercase tracking-wider text-muted">
+        <%= link_to @project.name, projects_path(open: @project.id), class: "hover:text-accent-strong" %> · share cash flow
+      </p>
+      <h1 class="text-2xl font-bold text-foreground tracking-tight mt-1">Share <%= @cash_flow.name %></h1>
+      <p class="text-sm text-muted mt-1">
+        Choose who can see and work in this cash flow. People must already have access to <%= @project.name %>;
+        admins can see every cash flow.
+      </p>
+    </div>
+  </div>
+
+  <div class="p-5 sm:p-6 rounded-2xl bg-surface border border-border">
+    <%= form_with url: share_project_cash_flow_path(@project, @cash_flow), method: :patch, class: "space-y-4" do |form| %>
+      <%= hidden_field_tag "user_ids[]", "" %>
+      <% if @shareable_users.any? %>
+        <ul class="divide-y divide-border rounded-xl border border-border">
+          <% @shareable_users.each do |user| %>
+            <li class="px-3 py-2.5 flex items-center justify-between gap-3">
+              <label for="share_user_<%= user.id %>" class="flex items-center gap-3 cursor-pointer min-w-0">
+                <%= check_box_tag "user_ids[]", user.id, @shared_user_ids.include?(user.id),
+                      id: "share_user_#{user.id}", class: "form-checkbox h-4 w-4" %>
+                <span class="min-w-0">
+                  <span class="block text-sm font-medium text-foreground truncate"><%= user.username %></span>
+                  <span class="block text-xs text-muted"><%= user.role.to_s.titleize %><%= " · #{user.email}" if user.email.present? %></span>
+                </span>
+              </label>
+              <% if user.client? %><span class="text-[10px] uppercase tracking-wider text-muted">read-only</span><% end %>
+            </li>
+          <% end %>
+        </ul>
+      <% else %>
+        <p class="text-sm text-muted">
+          Nobody else has access to <%= @project.name %> yet. Share the project with people from their user page first.
+        </p>
+      <% end %>
+
+      <div class="flex flex-wrap items-center gap-3">
+        <%= form.submit "Save sharing", class: "px-4 py-2.5 rounded-xl text-sm font-bold form-submit transition cursor-pointer" %>
+        <%= link_to "Cancel", projects_path(open: @project.id), class: "form-cancel px-3 py-2 text-sm font-semibold" %>
+      </div>
+    <% end %>
+  </div>
+</div>

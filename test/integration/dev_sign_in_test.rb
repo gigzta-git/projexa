@@ -52,7 +52,7 @@ class DevSignInTest < ActionDispatch::IntegrationTest
 
     Rails.env.stub(:development?, true) do
       post dev_sign_in_path, params: { user_id: member.id }
-      assert_redirected_to project_path(project)
+      assert_redirected_to projects_path
     end
   end
 

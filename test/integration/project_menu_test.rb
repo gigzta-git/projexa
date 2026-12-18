@@ -111,6 +111,7 @@ class ProjectMenuTest < ActionDispatch::IntegrationTest
     client = @org.users.create!(username: "menu_client", email: "menu_client@example.com",
                                 password: "Secret1*3*5*", password_confirmation: "Secret1*3*5*", role: :client)
     client.project_memberships.create!(project: @project)
+    @flow.cash_flow_shares.create!(user: client)
     sign_in_as client
 
     get project_cash_flow_path(@project, @flow)

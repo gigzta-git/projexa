@@ -95,8 +95,7 @@ class ApplicationController < ActionController::Base
       if project && user.project_memberships.exists?(project_id: project.id)
         project_path(project)
       else
-        sole = user.sole_accessible_project
-        sole ? project_path(sole) : projects_path
+        projects_path
       end
     end
   end

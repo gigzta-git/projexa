@@ -27,6 +27,7 @@ class ClientRoleTest < ActionDispatch::IntegrationTest
                                  password: "Secret1*3*5*", password_confirmation: "Secret1*3*5*",
                                  role: :client)
     @client.project_memberships.create!(project: @project)
+    @default_flow.cash_flow_shares.create!(user: @client)
   end
 
   def fixture_text
@@ -89,11 +90,10 @@ class ClientRoleTest < ActionDispatch::IntegrationTest
   test "a client lands in the shared project and sees the read-only overview" do
     sign_in_as @client
 
-    assert_redirected_to project_path(@project)
-    follow_redirect!
-    assert_redirected_to project_cash_flow_path(@project, @project.default_cash_flow)
+    assert_redirected_to projects_path
     follow_redirect!
     assert_response :success
+    assert_select "a[href=?]", project_path(@project), text: @project.name
     assert_select "a[href=?]", new_project_cash_flow_path(@project), count: 0
     assert_select "a[href=?]", edit_project_path(@project), count: 0
 

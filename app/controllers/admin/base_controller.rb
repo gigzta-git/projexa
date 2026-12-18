@@ -56,7 +56,7 @@ module Admin
       Current.user ? Current.user.accessible_projects : Project.none
     end
 
-    helper_method :project_home_path, :current_cash_flow
+    helper_method :project_home_path, :current_cash_flow, :visible_cash_flows
 
     # Remember the cash flow a person is working inside, so detail pages and the
     # actions they trigger come back to that cash flow's view.
@@ -69,13 +69,19 @@ module Admin
       return @remembered_cash_flow if defined?(@remembered_cash_flow)
 
       id = session[:cash_flow_id]
-      @remembered_cash_flow = @project && id ? @project.cash_flows.find_by(id: id) : nil
+      @remembered_cash_flow = @project && id ? visible_cash_flows.find_by(id: id) : nil
+    end
+
+    def visible_cash_flows(project = @project)
+      return CashFlow.none unless project
+
+      project.cash_flows.visible_to(Current.user)
     end
 
     def current_cash_flow
       return @cash_flow if defined?(@cash_flow) && @cash_flow&.persisted?
 
-      remembered_cash_flow || @project&.default_cash_flow
+      remembered_cash_flow || visible_cash_flows.ordered.first
     end
 
     # Where "back to the project" goes: the open cash flow's view when there is one

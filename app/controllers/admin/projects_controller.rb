@@ -22,17 +22,19 @@ module Admin
       # changed since its summary was built recalculates (once).
       @summaries = @projects.index_with(&:summary_data)
       @cash_flows_by_project = CashFlow.where(project_id: @projects.map(&:id))
+                                       .visible_to(Current.user)
                                        .ordered.group_by(&:project_id)
     end
 
     # The project has no landing screen any more: open its default cash flow
     # directly, or start the new-cash-flow wizard when it has none yet.
     def show
-      if (cash_flow = @project.default_cash_flow)
-        remember_cash_flow(cash_flow)
-        redirect_to project_cash_flow_path(@project, cash_flow)
+      visible_flow = visible_cash_flows(@project).ordered.first
+      if visible_flow
+        remember_cash_flow(visible_flow)
+        redirect_to project_cash_flow_path(@project, visible_flow)
       elsif Current.user.client?
-        redirect_to projects_path, alert: "This project has no cash flow yet."
+        redirect_to projects_path, alert: "This project has no cash flow shared with you yet."
       else
         redirect_to new_project_cash_flow_path(@project)
       end
@@ -72,7 +74,9 @@ module Admin
     # its activities until trades exist — the next workbook import dates them.
     # A file dropped in the wrong field is placed by its type rather than refused.
     def import
-      @setup_cash_flow = @project.cash_flows.find_by(id: params[:setup_cash_flow_id]) if params[:setup_cash_flow_id].present?
+      if params[:setup_cash_flow_id].present?
+        @setup_cash_flow = visible_cash_flows(@project).find_by(id: params[:setup_cash_flow_id])
+      end
       @setup_step = params[:setup_step].presence_in(%w[workbook schedule]) || "workbook" if @setup_cash_flow
 
       if @setup_cash_flow
@@ -185,8 +189,8 @@ module Admin
     # trades, variations, confirmed certificates) with a Baseline switch where the
     # monthly values can be edited inline.
     def summary
-      @cash_flow = @project.default_cash_flow || CashFlow.new(name: CashFlow::DEFAULT_NAME,
-                                                              forecast_stance: "balanced")
+      @cash_flow = visible_cash_flows(@project).ordered.first || CashFlow.new(name: CashFlow::DEFAULT_NAME,
+                                                                              forecast_stance: "balanced")
       @summary_nested = false
       @percent = summary_percent_view?
       load_summary(params[:side] == "baseline" ? :baseline : :forecast)
@@ -195,8 +199,8 @@ module Admin
     # The cash flow as a document: PDF for the client, CSV for a spreadsheet.
     # The default cash flow's document; each cash flow has its own scoped copy.
     def cash_flow
-      @cash_flow = @project.default_cash_flow || CashFlow.new(name: CashFlow::DEFAULT_NAME,
-                                                              forecast_stance: "balanced")
+      @cash_flow = visible_cash_flows(@project).ordered.first || CashFlow.new(name: CashFlow::DEFAULT_NAME,
+                                                                              forecast_stance: "balanced")
       result = CashFlowForecast.new(@project).call
 
       respond_to do |format|

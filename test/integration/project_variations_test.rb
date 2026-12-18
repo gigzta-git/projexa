@@ -52,6 +52,7 @@ class ProjectVariationsTest < ActionDispatch::IntegrationTest
   test "a member adds an Extend PC Date variation and it adds to the cash flow and extends the end date" do
     member = users(:verified_user)
     member.project_memberships.create!(project: @project)
+    ensure_cash_flow(@project).update!(owner: member)
     sign_in_as member
     get cash_flow_view_path(@project)
 
@@ -175,6 +176,7 @@ class ProjectVariationsTest < ActionDispatch::IntegrationTest
     client = @org.users.create!(username: "variation_client", email: "variation_client@example.com",
                                 password: "Secret1*3*5*", password_confirmation: "Secret1*3*5*", role: :client)
     client.project_memberships.create!(project: @project)
+    ensure_cash_flow(@project).cash_flow_shares.create!(user: client)
     sign_in_as client
 
     get cash_flow_view_path(@project)
