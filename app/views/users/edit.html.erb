@@ -1,7 +1,7 @@
 <div class="max-w-xl mx-auto px-4 py-8 space-y-6">
   <div class="flex items-center justify-between pb-4 border-b border-border">
     <div class="flex items-center gap-3">
-      <%= link_to root_path, class: "p-2 rounded-xl bg-surface border border-border-strong text-foreground hover:text-accent-strong transition", data: { controller: "go-back", action: "click->go-back#back" } do %>
+      <%= link_to root_path, class: "app-button app-button--secondary app-button--icon", data: { controller: "go-back", action: "click->go-back#back" } do %>
         <%= icon "arrow-left", class: "w-5 h-5" %>
       <% end %>
       <div>
@@ -35,7 +35,7 @@
           <p class="form-help">Shown next to your name. PNG, JPEG, or WEBP.</p>
           <%= form.file_field :avatar, accept: "image/png,image/jpeg,image/webp",
                 data: { avatar_preview_target: "input", action: "avatar-preview#change" },
-                class: "form-file form-help block w-full text-xs file:mr-4 file:py-2 file:px-4 file:rounded-xl file:text-xs cursor-pointer" %>
+                class: "form-file form-help block w-full text-xs file:mr-4 cursor-pointer" %>
           <% if @user.avatar.attached? %>
             <label class="inline-flex items-center gap-2 mt-1 text-xs text-form-label hover:text-danger cursor-pointer">
               <%= form.check_box :remove_avatar, { class: "form-checkbox" }, "1", "0" %>
@@ -51,7 +51,7 @@
       </div>
 
       <div>
-        <%= form.submit "Save changes", class: "w-full min-h-[44px] py-3 px-4 rounded-xl text-base font-bold form-submit transition shadow-lg shadow-primary/10 cursor-pointer text-center" %>
+        <%= form.submit "Save changes", class: "app-button app-button--primary app-button--block" %>
       </div>
     <% end %>
   </div>
@@ -65,7 +65,7 @@
             <p class="font-medium text-foreground">Password</p>
             <p class="form-help">We'll email you a link to set a new password</p>
           </div>
-          <%= button_to "Email me a link", link_password_path, method: :post, class: "px-3 py-1.5 rounded-lg text-xs font-semibold bg-surface text-accent-strong border border-border-strong cursor-pointer" %>
+          <%= button_to "Email me a link", link_password_path, method: :post, class: "app-button app-button--secondary" %>
         </div>
       <% elsif @user.member_or_client? %>
         <div class="py-3 space-y-3">
@@ -79,7 +79,7 @@
               <div class="flex flex-wrap items-center gap-2">
                 <%= form.email_field :email, value: params[:email], placeholder: "you@example.com", required: true,
                       class: "form-control flex-1 min-w-[12rem] px-3 py-2 text-sm" %>
-                <%= form.submit "Send link", class: "px-3 py-2 rounded-lg text-xs font-semibold form-submit transition cursor-pointer" %>
+                <%= form.submit "Send link", class: "app-button app-button--primary" %>
               </div>
             </div>
             <p class="form-help">
@@ -93,7 +93,7 @@
             <p class="font-medium text-foreground">Password</p>
             <p class="text-xs text-muted">Change your sign-in password</p>
           </div>
-          <%= link_to "Change", edit_password_path, class: "px-3 py-1.5 rounded-lg text-xs font-semibold bg-surface text-accent-strong border border-border-strong" %>
+          <%= link_to "Change", edit_password_path, class: "app-button app-button--secondary" %>
         </div>
       <% end %>
 
@@ -102,7 +102,7 @@
           <p class="font-medium text-foreground">Email address</p>
           <p class="text-xs text-muted"><%= @user.email.presence || "No email set" %></p>
         </div>
-        <%= link_to "Change", edit_identity_email_path, class: "px-3 py-1.5 rounded-lg text-xs font-semibold bg-surface text-accent-strong border border-border-strong" %>
+        <%= link_to "Change", edit_identity_email_path, class: "app-button app-button--secondary" %>
       </div>
 
       <div class="py-3 flex items-center justify-between">
@@ -118,6 +118,6 @@
   </div>
 
   <div class="pt-2">
-    <%= button_to "Log out", Current.session, method: :delete, class: "w-full py-3 px-4 rounded-xl text-sm font-semibold text-danger-ink bg-danger/10 hover:bg-danger/20 border border-danger/30 cursor-pointer transition text-center" %>
+    <%= button_to "Log out", Current.session, method: :delete, class: "app-button app-button--danger app-button--block" %>
   </div>
 </div>

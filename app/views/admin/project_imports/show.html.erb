@@ -14,7 +14,7 @@
     </div>
     <% if @imports.first && @imports.first.id != @report.id %>
       <%= link_to "Latest report →", project_imports_path(@project),
-            class: "px-3.5 py-2 rounded-xl text-sm font-semibold bg-surface border border-border-strong hover:border-accent/40 transition" %>
+            class: "app-button app-button--secondary" %>
     <% end %>
   </div>
 

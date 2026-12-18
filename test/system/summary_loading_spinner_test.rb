@@ -43,7 +43,7 @@ class SummaryLoadingSpinnerTest < ApplicationSystemTestCase
     slow_down_next_fetch
     click_link "Baseline"
     assert_selector "#summary-page .summary-loading-status", visible: true, text: "Preparing data…"
-    assert_selector "[data-summary-group='side'] a.bg-accent", text: "Baseline"
+    assert_selector "[data-summary-group='side'] a.app-button--primary", text: "Baseline"
     assert_equal "static", page.evaluate_script(
       "getComputedStyle(document.querySelector('.summary-loading-status')).position"
     ), "the loading component should sit in the header, not cover the screen"
@@ -75,19 +75,19 @@ class SummaryLoadingSpinnerTest < ApplicationSystemTestCase
 
     assert_selector "#summary-page.summary-loading", visible: :all
     assert_selector ".summary-loading-status", visible: true, text: "Preparing data…"
-    assert_selector "[data-summary-group='side'] a.bg-accent", text: "Baseline"
-    assert_no_selector "[data-summary-group='side'] a.bg-accent", text: "Forecast"
+    assert_selector "[data-summary-group='side'] a.app-button--primary", text: "Baseline"
+    assert_no_selector "[data-summary-group='side'] a.app-button--primary", text: "Forecast"
 
     # Turbo clears its own busy attribute as soon as the response arrives — before
     # the large Summary HTML has been parsed and swapped into the frame.
     page.execute_script("document.querySelector('#summary-page').removeAttribute('busy')")
     assert_selector ".summary-loading-status", visible: true, text: "Preparing data…"
-    assert_selector "[data-summary-group='side'] a.bg-accent", text: "Baseline"
+    assert_selector "[data-summary-group='side'] a.app-button--primary", text: "Baseline"
 
     assert_selector "span", text: /baseline as imported/, wait: 5
     assert_no_selector ".summary-loading-status", visible: true
     assert_no_selector "#summary-page.summary-loading", visible: :all
-    assert_selector "[data-summary-group='side'] a.bg-accent", text: "Baseline"
+    assert_selector "[data-summary-group='side'] a.app-button--primary", text: "Baseline"
   ensure
     page.execute_script("window.__restoreSummaryFetch && window.__restoreSummaryFetch()") rescue nil
   end
@@ -98,14 +98,14 @@ class SummaryLoadingSpinnerTest < ApplicationSystemTestCase
 
     slow_down_next_fetch
     click_link "Baseline"
-    assert_selector "[data-summary-group='side'] a.bg-accent", text: "Baseline"
+    assert_selector "[data-summary-group='side'] a.app-button--primary", text: "Baseline"
     assert_selector ".summary-loading-status", visible: true
 
     page.execute_script("document.dispatchEvent(new CustomEvent('turbo:fetch-request-error'))")
 
     assert_no_selector ".summary-loading-status", visible: true
     assert_no_selector "#summary-page.summary-loading", visible: :all
-    assert_selector "[data-summary-group='side'] a.bg-accent", text: "Forecast"
+    assert_selector "[data-summary-group='side'] a.app-button--primary", text: "Forecast"
   ensure
     page.execute_script("window.__restoreSummaryFetch && window.__restoreSummaryFetch()") rescue nil
   end

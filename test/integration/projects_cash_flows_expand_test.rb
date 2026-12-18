@@ -38,7 +38,7 @@ class ProjectsCashFlowsExpandTest < ActionDispatch::IntegrationTest
     assert_select "#project-cash-flows-#{@project.id} form[action=?]",
                   make_default_project_cash_flow_path(@project, @secondary_flow)
     assert_select "#project-cash-flows-#{@project.id} a[href=?]",
-                  confirm_destroy_project_cash_flow_path(@project, @secondary_flow), text: "Remove"
+                  confirm_destroy_project_cash_flow_path(@project, @secondary_flow), text: "Delete cash flow"
     assert_select "#project-cash-flows-#{@project.id} a[href=?]", new_project_cash_flow_path(@project),
                   text: "New cash flow"
     assert_select "#project-cash-flows-#{@project.id} a[href=?]",
@@ -87,7 +87,7 @@ class ProjectsCashFlowsExpandTest < ActionDispatch::IntegrationTest
 
     assert_select "#project-cash-flows-#{@project.id} a[href=?]",
                   summary_project_cash_flow_path(@project, @default_flow), text: "Open"
-    assert_select "#project-cash-flows-#{@project.id} a", text: /Edit|Remove|New cash flow|Share/, count: 0
+    assert_select "#project-cash-flows-#{@project.id} a", text: /Edit|Remove|Delete|New cash flow|Share/, count: 0
     assert_select "#project-cash-flows-#{@project.id} a[href=?]", edit_project_path(@project), count: 0
     assert_select "#project-cash-flows-#{@project.id} form", count: 0
     assert_select "#project-cash-flows-#{@other.id} a[href=?]", new_project_cash_flow_path(@other), count: 0

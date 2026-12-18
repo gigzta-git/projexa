@@ -35,10 +35,10 @@
         </div>
         <div class="flex flex-wrap items-center gap-3">
           <%= submit_tag "Import trades & budget",
-                class: "px-4 py-2.5 rounded-xl text-sm font-bold form-submit transition cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed disabled:hover:bg-form-accent",
+                class: "app-button app-button--primary",
                 data: { import_progress_target: "submit", file_submit_target: "submit" } %>
           <%= link_to "Skip for now → project schedule", setup_project_cash_flow_path(@project, @cash_flow, step: "schedule"),
-                class: "form-cancel px-3 py-2 text-sm font-semibold" %>
+                class: "app-button app-button--secondary" %>
         </div>
         <%= render "admin/shared/import_progress",
               title: "Importing the trades + budget…",
@@ -65,12 +65,12 @@
         </div>
         <div class="flex flex-wrap items-center gap-3">
           <%= submit_tag "Import schedule",
-                class: "px-4 py-2.5 rounded-xl text-sm font-bold form-submit transition cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed disabled:hover:bg-form-accent",
+                class: "app-button app-button--primary",
                 data: { import_progress_target: "submit", file_submit_target: "submit" } %>
           <%= link_to "Skip for now → open cash flow", project_cash_flow_path(@project, @cash_flow),
-                class: "form-cancel px-3 py-2 text-sm font-semibold" %>
+                class: "app-button app-button--secondary" %>
           <%= link_to "← Back to trades & budget", setup_project_cash_flow_path(@project, @cash_flow, step: "workbook"),
-                class: "form-cancel px-3 py-2 text-sm font-semibold" %>
+                class: "app-button app-button--secondary" %>
         </div>
         <%= render "admin/shared/import_progress",
               title: "Importing the project schedule…",

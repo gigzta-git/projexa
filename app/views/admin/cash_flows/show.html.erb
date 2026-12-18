@@ -33,10 +33,10 @@
         <% unless Current.user.client? %>
           <%= link_to has_workbook ? "Replace trades & budget" : "Import trades & budget",
                 setup_project_cash_flow_path(@project, @cash_flow, step: "workbook"),
-                class: "px-3.5 py-2 rounded-xl text-sm font-semibold bg-accent text-on-dark hover:bg-accent-dark transition" %>
+                class: "app-button app-button--primary" %>
           <%= link_to has_programme ? "Replace schedule" : "Import project schedule",
                 setup_project_cash_flow_path(@project, @cash_flow, step: "schedule"),
-                class: "px-3.5 py-2 rounded-xl text-sm font-semibold bg-surface border border-border-strong hover:border-accent/40 transition" %>
+                class: "app-button app-button--secondary" %>
           <%= link_to "Imports page →", project_imports_path(@project), class: "text-xs font-semibold text-accent-strong hover:underline" %>
         <% end %>
       </div>
@@ -175,7 +175,7 @@
             <%= form.text_field :label, placeholder: "e.g. March rain", class: "form-control w-full px-3 py-2 text-sm" %>
           </div>
           <%= form.submit "Record delay",
-                class: "px-4 py-2 rounded-xl text-xs font-bold form-submit transition cursor-pointer" %>
+                class: "app-button app-button--primary" %>
         </div>
       <% end %>
     </div>
@@ -279,7 +279,7 @@
         </p>
         <%= link_to(Current.user.client? ? "View import report →" : "Open Imports →",
               project_imports_path(@project),
-              class: "px-3.5 py-2 rounded-xl text-sm font-semibold bg-surface border border-border-strong hover:border-accent/40 transition whitespace-nowrap") %>
+              class: "app-button app-button--secondary") %>
       </div>
     </div>
   </section>

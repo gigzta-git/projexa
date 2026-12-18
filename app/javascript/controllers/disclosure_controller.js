@@ -2,9 +2,15 @@ import { Controller } from "@hotwired/stimulus"
 
 // Expands a detail row underneath a table row (currently a trade's activities).
 // The row stays in the table and is just hidden/shown, so column widths and
-// surrounding markup don't move.
+// surrounding markup don't move. When a persist key is supplied, the open rows
+// are remembered for the browser session, so returning to the list restores them.
 export default class extends Controller {
   static targets = ["panel"]
+  static values = { persistKey: String }
+
+  connect() {
+    this.restore()
+  }
 
   toggle(event) {
     const button = event.currentTarget
@@ -13,6 +19,11 @@ export default class extends Controller {
     if (!panel) return
 
     const opening = panel.hidden
+    this.apply(button, panel, opening)
+    this.save()
+  }
+
+  apply(button, panel, opening) {
     panel.hidden = !opening
     button.setAttribute("aria-expanded", String(opening))
     const openLabel = button.dataset.disclosureLabelOpen
@@ -22,5 +33,46 @@ export default class extends Controller {
     }
     const icon = button.querySelector("svg")
     if (icon) icon.classList.toggle("rotate-90", opening)
+  }
+
+  restore() {
+    if (!this.hasPersistKeyValue) return
+    const openIds = this.storedIds()
+    if (!openIds) return
+    this.buttons.forEach((button) => {
+      const panel = this.panelTargets.find((candidate) => candidate.dataset.disclosureId === button.dataset.disclosureId)
+      if (panel) this.apply(button, panel, openIds.includes(String(button.dataset.disclosureId)))
+    })
+  }
+
+  save() {
+    if (!this.hasPersistKeyValue) return
+    const openIds = this.buttons
+      .filter((button) => button.getAttribute("aria-expanded") === "true")
+      .map((button) => String(button.dataset.disclosureId))
+    try {
+      sessionStorage.setItem(this.storageKey, JSON.stringify(openIds))
+    } catch (_error) {
+      // Storage can be unavailable (private mode); expansion still works for this page view.
+    }
+  }
+
+  storedIds() {
+    try {
+      const raw = sessionStorage.getItem(this.storageKey)
+      if (raw === null) return null
+      const parsed = JSON.parse(raw)
+      return Array.isArray(parsed) ? parsed.map(String) : null
+    } catch (_error) {
+      return null
+    }
+  }
+
+  get storageKey() {
+    return `projexa:${this.persistKeyValue}`
+  }
+
+  get buttons() {
+    return Array.from(this.element.querySelectorAll("button[data-disclosure-id]"))
   }
 }

@@ -78,7 +78,14 @@
     <% activity_total = baseline ? entry.baseline_cents : entry.forecast_cents %>
     <tr class="group" data-trade-activity-row="<%= activity.id %>">
       <td class="sticky left-0 z-10 w-[15rem] min-w-[15rem] max-w-[15rem] bg-surface group-hover:bg-surface-2/60 border-b border-r border-border px-4 py-1.5 pl-9">
-        <p class="text-xs text-foreground truncate"><%= activity.name %></p>
+        <p class="text-xs text-foreground truncate">
+          <% if Current.user.client? %>
+            <%= activity.name %>
+          <% else %>
+            <%= link_to activity.name, edit_project_trade_activity_path(@project, trade, activity),
+                  class: "hover:text-accent-strong" %>
+          <% end %>
+        </p>
         <p class="text-[10px] text-muted"><%= activity.window_label %> · <%= activity.spread_label %></p>
       </td>
       <td class="sticky left-[15rem] z-10 w-[9.5rem] min-w-[9.5rem] bg-surface group-hover:bg-surface-2/60 border-b border-r border-card-border px-4 py-1.5 text-right text-xs text-muted whitespace-nowrap tabular-nums">

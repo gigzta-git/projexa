@@ -48,11 +48,11 @@
           <div>
             <%= form.label :document, "Payment schedule (PDF)", class: "form-label" %>
             <%= form.file_field :document, accept: ".pdf", required: true,
-                  class: "form-file form-help text-xs file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:text-xs cursor-pointer",
+                  class: "form-file form-help text-xs file:mr-3 cursor-pointer",
                   data: { file_submit_target: "input" } %>
           </div>
           <%= form.submit "Import payment schedule",
-                class: "px-4 py-2 rounded-xl text-xs font-bold form-submit transition cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed disabled:hover:bg-form-accent",
+                class: "app-button app-button--primary",
                 data: { import_progress_target: "submit", file_submit_target: "submit" } %>
         </div>
         <%= render "admin/shared/import_progress",

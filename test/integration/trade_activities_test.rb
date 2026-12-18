@@ -28,6 +28,7 @@ class TradeActivitiesTest < ActionDispatch::IntegrationTest
     get project_trade_path(@project, @trade)
 
     assert_response :success
+    assert_select "a[href=?][aria-label='Back to trade disciplines']", project_trade_disciplines_path(@project)
     assert_select "h2", text: "Activities"
     assert_select "p", text: /No activities yet/
     assert_select "form[action=?]", project_trade_activities_path(@project, @trade)
@@ -35,6 +36,22 @@ class TradeActivitiesTest < ActionDispatch::IntegrationTest
     assert_select "input[name='trade_activity[starts_on]'][value=?]", "2027-01-04"
     assert_select "input[name='trade_activity[finishes_on]'][value=?]", "2027-03-31"
     assert_select "select[name='trade_activity[spread]'] option[selected][value='even']"
+  end
+
+  test "activity names on the trade page and expanded trade lists link to the activity" do
+    activity = @trade.trade_activities.create!(name: "Test activity", amount_cents: 100_000_00,
+                                               starts_on: Date.new(2027, 1, 4), finishes_on: Date.new(2027, 2, 28),
+                                               spread: "even")
+
+    expected = edit_project_trade_activity_path(@project, @trade, activity)
+
+    get project_trade_path(@project, @trade)
+    assert_select "a[href=?]", expected, text: /Test activity/
+
+    get project_trade_disciplines_path(@project)
+    link = css_select("a").find { |anchor| anchor.text.include?("Test activity") }
+    assert link, "expected the expanded trade list to link the activity name"
+    assert_includes link["href"], expected
   end
 
   test "adding an activity splits the trade's cash inside its total" do
@@ -88,6 +105,8 @@ class TradeActivitiesTest < ActionDispatch::IntegrationTest
 
     get edit_project_trade_activity_path(@project, @trade, activity)
     assert_response :success
+    assert_select "a[aria-label='Back'][data-controller='go-back'][data-action='click->go-back#back'][href=?]",
+                  project_trade_path(@project, @trade)
     assert_select "input[name='trade_activity[amount]'][value=?]", "240000.00"
 
     patch project_trade_activity_path(@project, @trade, activity),

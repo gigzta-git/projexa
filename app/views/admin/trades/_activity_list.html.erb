@@ -4,11 +4,21 @@
     <% activities.each do |activity| %>
       <li class="px-3 py-2 flex flex-wrap items-center justify-between gap-3">
         <div class="min-w-0">
-          <p class="font-medium text-ink truncate"><%= activity.name %></p>
-          <p class="text-xs text-ink-secondary">
-            <%= activity.window_label %> · <%= activity.spread_label %>
-            <% if activity.spread == "on_date" %> · on <%= activity.occurs_on_date.strftime("%d %b %y") %><% end %>
-          </p>
+          <% if Current.user.client? %>
+            <p class="font-medium text-ink truncate"><%= activity.name %></p>
+            <p class="text-xs text-ink-secondary">
+              <%= activity.window_label %> · <%= activity.spread_label %>
+              <% if activity.spread == "on_date" %> · on <%= activity.occurs_on_date.strftime("%d %b %y") %><% end %>
+            </p>
+          <% else %>
+            <%= link_to edit_project_trade_activity_path(project, trade, activity, return_to: return_to), class: "block group" do %>
+              <p class="font-medium text-ink truncate group-hover:text-teal-link"><%= activity.name %></p>
+              <p class="text-xs text-ink-secondary">
+                <%= activity.window_label %> · <%= activity.spread_label %>
+                <% if activity.spread == "on_date" %> · on <%= activity.occurs_on_date.strftime("%d %b %y") %><% end %>
+              </p>
+            <% end %>
+          <% end %>
         </div>
         <div class="flex items-center gap-3">
           <span class="font-medium text-ink whitespace-nowrap"><%= cash(activity.amount_cents, project) %></span>

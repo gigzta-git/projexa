@@ -1,7 +1,7 @@
 <div class="max-w-3xl mx-auto space-y-6">
   <div class="flex items-center justify-between gap-4 pb-4 border-b border-border">
     <div class="flex items-center gap-4">
-      <%= link_to admin_user_path(@user), class: "p-2 rounded-xl bg-surface border border-border-strong text-foreground hover:bg-background transition" do %>
+      <%= link_to admin_user_path(@user), class: "app-button app-button--secondary app-button--icon" do %>
         <%= icon "arrow-left", class: "w-5 h-5" %>
       <% end %>
       <div>
@@ -10,7 +10,7 @@
       </div>
     </div>
     <%= link_to "View profile", admin_user_path(@user),
-          class: "px-3.5 py-2 rounded-xl text-xs font-semibold bg-surface border border-border-strong text-foreground hover:bg-background transition" %>
+          class: "app-button app-button--secondary" %>
   </div>
 
   <%= render "form", user: @user %>

@@ -1,4 +1,4 @@
-<div class="space-y-6" data-controller="expand-all">
+<div class="space-y-6" data-controller="expand-all" data-expand-all-persist-key-value="trade-disciplines-<%= @project.id %>">
   <div class="flex flex-wrap items-end justify-between gap-4">
     <div class="flex items-center gap-3">
       <div>
@@ -18,10 +18,10 @@
         <%= form.search_field :query, value: params[:query], placeholder: "Discipline or trade name",
               class: "form-control h-10 w-64 px-3.5 text-sm" %>
       </div>
-      <%= form.submit "Search", class: "h-10 px-3.5 rounded-xl text-sm font-semibold form-submit transition cursor-pointer" %>
+      <%= form.submit "Search", class: "app-button app-button--primary" %>
       <% if params[:query].present? %>
         <%= link_to "Clear", project_trade_disciplines_path(@project),
-              class: "form-cancel inline-flex h-10 items-center px-2 text-xs font-semibold" %>
+              class: "app-button app-button--secondary" %>
       <% end %>
     <% end %>
   </div>
@@ -35,7 +35,7 @@
         </span>
         <button type="button" data-expand-all-target="button" data-action="click->expand-all#toggle"
                 aria-expanded="false"
-                class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-surface border-[1.5px] border-line-strong text-ink hover:border-teal-accent hover:text-teal-link transition cursor-pointer">
+                class="app-button app-button--secondary">
           Expand all
         </button>
       </div>
@@ -43,7 +43,7 @@
     <% if @disciplines.any? %>
       <% @disciplines.each do |discipline| %>
         <% trades = @trades_by_discipline[discipline.id] || [] %>
-        <details class="group border-b border-line-mid last:border-b-0" <%= "open" if params[:query].present? %>>
+        <details class="group border-b border-line-mid last:border-b-0" data-discipline-id="<%= discipline.id %>" <%= "open" if params[:query].present? %>>
           <summary class="px-4 py-2.5 bg-surface-group hover:bg-[#dbe2ee] group-open:bg-surface-group-open group-open:hover:bg-[#cbe5dd] group-open:border-l-4 group-open:border-l-teal-accent group-open:pl-3 group-open:border-b group-open:border-b-line-mid focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-accent/40 flex flex-wrap items-center justify-between gap-3 cursor-pointer list-none [&::-webkit-details-marker]:hidden">
             <span class="flex items-center gap-2 min-w-0">
               <%= icon "caret-right", class: "w-3.5 h-3.5 flex-shrink-0 text-ink-secondary group-open:text-teal-link transition-transform group-open:rotate-90" %>
@@ -68,7 +68,7 @@
           <% end %>
 
           <% if trades.any? %>
-            <table class="w-full text-sm" data-controller="disclosure">
+            <table class="w-full text-sm" data-controller="disclosure" data-disclosure-persist-key-value="trade-discipline-trades-<%= @project.id %>">
               <tbody class="divide-y divide-line-soft">
                 <% trades.each do |trade| %>
                   <% activities = @activities_by_trade[trade.id] || [] %>

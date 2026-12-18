@@ -50,7 +50,7 @@ class ReportingTest < ActionDispatch::IntegrationTest
                   "[data-reporting-chart-chart-id-value=?]", "reporting-chart-monthly-cash-flow-forecast"
     assert_select "[data-reporting-chart='monthly_cash_flow_forecast'][data-reporting-chart-filename-value=?]",
                   "#{@project.name.parameterize}-monthly-cash-flow-forecast.png"
-    assert_select "#reporting-timeframe [data-timeframe-preset='all'].bg-accent", text: "All months"
+    assert_select "#reporting-timeframe [data-timeframe-preset='all'].app-button--primary", text: "All months"
     assert_select "#reporting-timeframe a[data-timeframe-preset='fy']", text: "Current financial year"
     assert_select "#reporting-timeframe a[data-timeframe-preset='next_12']", text: "Next 12 months"
     assert_select "#reporting-timeframe form input[name='from'][type='month']"
@@ -94,7 +94,7 @@ class ReportingTest < ActionDispatch::IntegrationTest
     get reporting_project_path(@project, range: "fy")
     assert_response :success
 
-    assert_select "#reporting-timeframe [data-timeframe-preset='fy'].bg-accent", text: "Current financial year"
+    assert_select "#reporting-timeframe [data-timeframe-preset='fy'].app-button--primary", text: "Current financial year"
     assert_match(/Current financial year \(Jul \d\d - Jun \d\d\)/, css_select("#reporting-timeframe").first.text)
     fy_end = Date.current.month >= 7 ? Date.current.year + 1 : Date.current.year
     assert_select "#reporting-timeframe input[name='from'][value=?]", "#{fy_end - 1}-07"

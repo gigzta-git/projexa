@@ -146,6 +146,8 @@ class VariationActivitiesTest < ActionDispatch::IntegrationTest
 
     get edit_project_variation_activity_path(@project, @variation, activity)
     assert_response :success
+    assert_select "a[aria-label='Back'][data-controller='go-back'][data-action='click->go-back#back'][href=?]",
+                  project_variation_path(@project, @variation)
     assert_select "input[name='variation_activity[amount]'][value=?]", "40000.00"
 
     patch project_variation_activity_path(@project, @variation, activity),

@@ -12,9 +12,9 @@ class TradeActivityExpandTest < ApplicationSystemTestCase
     @trade = @discipline.trades.create!(name: "Formwork", starts_on: Date.new(2027, 1, 4),
                                        finishes_on: Date.new(2027, 3, 31))
     @trade.set_cost!(amount_cents: 600_000_00, spread: "even")
-    @trade.trade_activities.create!(name: "Levels 1-2", amount_cents: 240_000_00,
-                                    starts_on: Date.new(2027, 1, 4), finishes_on: Date.new(2027, 2, 28),
-                                    spread: "even")
+    @activity = @trade.trade_activities.create!(name: "Levels 1-2", amount_cents: 240_000_00,
+                                                starts_on: Date.new(2027, 1, 4), finishes_on: Date.new(2027, 2, 28),
+                                                spread: "even")
   end
 
   teardown do
@@ -54,5 +54,30 @@ class TradeActivityExpandTest < ApplicationSystemTestCase
     find(button).click
     assert_selector panel, visible: :visible
     assert_selector "#{panel} li", text: /Levels 1-2/
+    activity_path = edit_project_trade_activity_path(@project, @trade, @activity)
+    assert_selector "#{panel} li a[href^='#{activity_path}']", text: "Levels 1-2"
+  end
+
+  test "returning to Trade disciplines remembers the expanded discipline and trade activities" do
+    sign_in_as @admin
+    visit project_trade_disciplines_path(@project)
+
+    details_selector = "details[data-discipline-id='#{@discipline.id}']"
+    panel = "#trade-activities-#{@trade.id}"
+    button = "button[aria-controls='#{panel.delete_prefix('#')}']"
+
+    assert_no_selector "#{details_selector}[open]"
+    find("#{details_selector} summary").click
+    assert_selector "#{details_selector}[open]"
+    find(button).click
+    assert_selector panel, visible: :visible
+
+    click_link "Formwork"
+    assert_link "Back to trade disciplines", href: project_trade_disciplines_path(@project)
+    click_link "Back to trade disciplines"
+
+    assert_selector "#{details_selector}[open]"
+    assert_selector panel, visible: :visible
+    assert_selector "#{button}[aria-expanded='true']"
   end
 end

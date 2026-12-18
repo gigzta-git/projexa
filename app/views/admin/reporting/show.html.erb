@@ -41,7 +41,7 @@
                 </div>
               <% end %>
               <%= link_to report[:action], report[:path], target: "_blank", rel: "noopener",
-                    class: "px-4 py-2 rounded-xl text-sm font-semibold bg-accent text-on-dark hover:bg-accent-dark transition whitespace-nowrap",
+                    class: "app-button app-button--primary",
                     data: { reporting_pdf_target: "link", reporting_pdf_base_href: report[:path],
                             action: "click->reporting-pdf#update" } %>
             </div>
