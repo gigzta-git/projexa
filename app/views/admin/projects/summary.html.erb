@@ -34,8 +34,8 @@
         </p>
       </div>
     </div>
-    <div class="flex flex-wrap items-center gap-2 md:flex-nowrap md:justify-end" data-summary-controls>
-      <div class="flex items-center gap-2" data-summary-group="side" role="group" aria-label="Forecast side">
+    <div class="grid w-full grid-cols-1 gap-2 md:flex md:w-auto md:flex-nowrap md:items-center md:justify-end" data-summary-controls>
+      <div class="grid grid-cols-2 gap-2 md:flex md:items-center" data-summary-group="side" role="group" aria-label="Forecast side">
         <%= link_to "Forecast", forecast_path,
               data: { action: "click->summary-scroll#rememberScroll", summary_toggle: "" },
               aria: { current: baseline ? nil : "true" },
@@ -45,7 +45,7 @@
               aria: { current: baseline ? "true" : nil },
               class: "app-button #{baseline ? 'app-button--primary' : 'app-button--secondary'}" %>
       </div>
-      <div class="flex items-center gap-2" data-summary-group="mode" role="group" aria-label="Cell display">
+      <div class="grid grid-cols-2 gap-2 md:flex md:items-center" data-summary-group="mode" role="group" aria-label="Cell display">
         <%= link_to "Amounts", mode_path.call("amount"),
               data: { action: "click->summary-scroll#rememberScroll", summary_toggle: "" },
               aria: { current: @percent ? nil : "true" },

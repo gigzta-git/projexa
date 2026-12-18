@@ -4,10 +4,10 @@
 <% total_cents = baseline ? @result.baseline_total_cents : @result.forecast_total_cents %>
 <% totals_by_month = baseline ? @result.baseline_by_month : @result.forecast_by_month %>
 <tr id="summary-totals">
-  <td class="sticky left-0 bottom-0 z-40 w-[15rem] min-w-[15rem] max-w-[15rem] bg-card-head border-t border-r border-card-border px-4 py-3 text-xs font-bold uppercase tracking-wider text-navy">
+  <td class="sticky left-0 summary-pinned bottom-0 z-40 w-[15rem] min-w-[15rem] max-w-[15rem] bg-card-head border-t border-r border-card-border px-4 py-3 text-xs font-bold uppercase tracking-wider text-navy">
     Total
   </td>
-  <td class="sticky left-[15rem] bottom-0 z-40 w-[9.5rem] min-w-[9.5rem] bg-card-head border-t border-r border-card-border px-4 py-3 text-right text-sm font-bold text-navy whitespace-nowrap tabular-nums">
+  <td class="sticky left-[15rem] summary-pinned bottom-0 z-40 w-[9.5rem] min-w-[9.5rem] bg-card-head border-t border-r border-card-border px-4 py-3 text-right text-sm font-bold text-navy whitespace-nowrap tabular-nums">
     <%= @percent ? percent_of(total_cents, total_cents) : signed_cash.call(total_cents) %>
   </td>
   <% @months.each do |month| %>

@@ -78,6 +78,7 @@ export default class extends Controller {
   }
 
   pinnedWidth(container) {
+    if (window.matchMedia("(max-width: 767px)").matches) return 0
     return Array.from(container.querySelectorAll("[data-pinned-column]"))
       .reduce((width, cell) => width + cell.getBoundingClientRect().width, 0)
   }

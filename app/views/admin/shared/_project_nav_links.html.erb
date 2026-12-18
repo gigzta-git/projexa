@@ -1,0 +1,31 @@
+<%# locals: (link_class:) %>
+<% cash_flow = current_cash_flow %>
+<% on_cash_flow_view = controller_name == "cash_flows" && action_name == "show" %>
+<% on_summary_view = (controller_name == "projects" && action_name == "summary") ||
+                     (controller_name == "cash_flows" && action_name == "summary") %>
+<% reporting_active = controller_name == "reporting" %>
+<% trade_active = %w[trade_disciplines trades trade_activities].include?(controller_name) %>
+<% certificates_active = controller_name == "payment_certificates" %>
+<% imports_active = controller_name == "project_imports" %>
+<% edit_cash_flow_active = controller_name == "cash_flows" &&
+                            %w[edit new setup confirm_destroy].include?(action_name) %>
+<% if cash_flow %>
+  <%= link_to "Summary", summary_project_cash_flow_path(@project, cash_flow),
+        class: link_class.call(on_summary_view) %>
+  <%= link_to "Cash flow", project_cash_flow_path(@project, cash_flow),
+        class: link_class.call(on_cash_flow_view) %>
+<% end %>
+<%= link_to "Trade disciplines", project_trade_disciplines_path(@project),
+      class: link_class.call(trade_active) %>
+<%= link_to "Payment certificates", project_payment_certificates_path(@project),
+      class: link_class.call(certificates_active) %>
+<%= link_to "Reporting", reporting_project_path(@project),
+      class: link_class.call(reporting_active) %>
+<%= link_to "Imports", project_imports_path(@project),
+      class: link_class.call(imports_active) %>
+<% unless Current.user.client? %>
+  <% if cash_flow %>
+    <%= link_to "Edit cash flow", edit_project_cash_flow_path(@project, cash_flow),
+          class: link_class.call(edit_cash_flow_active) %>
+  <% end %>
+<% end %>

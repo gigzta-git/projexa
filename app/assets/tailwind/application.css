@@ -485,6 +485,50 @@
         font-size: var(--data-size-hero);
     }
 
+    /* Summary grid: the Trade/Total columns stop pinning on mobile so the
+       whole table scrolls horizontally and the month columns stay reachable. */
+    @media (max-width: 767px) {
+        #summary-content .summary-pinned {
+            position: static !important;
+            left: auto !important;
+        }
+    }
+
+    /* Trade discipline tables: on mobile each trade becomes a stacked block
+       so names, dates and money wrap instead of running off the screen. */
+    @media (max-width: 767px) {
+        .trade-list-table,
+        .trade-list-table tbody,
+        .trade-list-table tr,
+        .trade-list-table td {
+            display: block;
+            width: 100%;
+        }
+
+        .trade-list-table thead {
+            display: none;
+        }
+
+        .trade-list-table tr {
+            padding: 0.75rem 1rem;
+        }
+
+        .trade-list-table tr[hidden] {
+            display: none;
+        }
+
+        .trade-list-table td {
+            padding: 0;
+            border: 0 !important;
+            text-align: left !important;
+            white-space: normal !important;
+        }
+
+        .trade-list-table td + td {
+            margin-top: 0.25rem;
+        }
+    }
+
     /* Activity line form: reflow fields from the card's own width so the
        date, money and spread fields never squeeze each other. */
     .activity-form {

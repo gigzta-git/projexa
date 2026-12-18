@@ -12,7 +12,8 @@
 
   <div class="rounded-2xl bg-surface border border-border shadow-sm overflow-hidden">
     <% if @projects.any? %>
-      <table class="w-full text-sm" data-controller="disclosure">
+      <div class="overflow-x-auto">
+      <table class="w-full min-w-[900px] text-sm" data-controller="disclosure">
         <thead class="bg-surface-2/60 text-left">
           <tr>
             <th class="project-table-header px-4 py-3">Project</th>
@@ -73,7 +74,7 @@
                 <% if cash_flows.any? %>
                   <ul class="divide-y divide-border rounded-xl bg-surface border border-border text-sm">
                     <% cash_flows.each do |cash_flow| %>
-                      <li class="px-3 py-2 flex flex-wrap items-center justify-between gap-3">
+                      <li class="px-3 py-2 flex flex-col items-start gap-3 md:flex-row md:flex-wrap md:items-center md:justify-between">
                         <div class="min-w-0">
                           <p class="font-medium text-foreground flex flex-wrap items-center gap-2">
                             <%= link_to cash_flow.name, summary_project_cash_flow_path(project, cash_flow), class: "hover:text-accent-strong" %>
@@ -91,41 +92,51 @@
                             <% if cash_flow.shareable_by?(Current.user) && !cash_flow.default? %>
                               <%= button_to make_default_project_cash_flow_path(project, cash_flow),
                                     method: :patch,
-                                    class: "app-button app-button--secondary" do %>
+                                    class: "app-button app-button--secondary w-10 px-0 md:w-auto md:px-4",
+                                    title: "Make default #{cash_flow.name}",
+                                    aria: { label: "Make default #{cash_flow.name}" } do %>
                                 <%= icon "star", class: "w-3.5 h-3.5" %>
-                                Make default
+                                <span class="hidden md:inline">Make default</span>
                               <% end %>
                             <% end %>
                           </div>
                         </div>
                         <div class="flex flex-wrap items-center gap-2">
                           <%= link_to summary_project_cash_flow_path(project, cash_flow),
-                                class: "app-button app-button--primary" do %>
+                                class: "app-button app-button--primary w-10 px-0 md:w-auto md:px-4",
+                                title: "Open #{cash_flow.name}",
+                                aria: { label: "Open #{cash_flow.name}" } do %>
                             <%= icon "eye", class: "w-3.5 h-3.5" %>
-                            Open
+                            <span class="hidden md:inline">Open</span>
                           <% end %>
                           <% if cash_flow.shareable_by?(Current.user) %>
                             <%= link_to share_project_cash_flow_path(project, cash_flow),
-                                  class: "app-button app-button--secondary" do %>
+                                  class: "app-button app-button--secondary w-10 px-0 md:w-auto md:px-4",
+                                  title: "Share #{cash_flow.name}",
+                                  aria: { label: "Share #{cash_flow.name}" } do %>
                               <%= icon "share-network", class: "w-3.5 h-3.5" %>
-                              Share
+                              <span class="hidden md:inline">Share</span>
                             <% end %>
                             <%= link_to edit_project_cash_flow_path(project, cash_flow),
-                                  class: "app-button app-button--secondary" do %>
+                                  class: "app-button app-button--secondary w-10 px-0 md:w-auto md:px-4",
+                                  title: "Edit #{cash_flow.name}",
+                                  aria: { label: "Edit #{cash_flow.name}" } do %>
                               <%= icon "pencil", class: "w-3.5 h-3.5" %>
-                              Edit
+                              <span class="hidden md:inline">Edit</span>
                             <% end %>
                             <%= link_to confirm_destroy_project_cash_flow_path(project, cash_flow),
-                                  class: "app-button app-button--danger" do %>
+                                  class: "app-button app-button--danger w-10 px-0 md:w-auto md:px-4",
+                                  title: "Delete #{cash_flow.name}",
+                                  aria: { label: "Delete #{cash_flow.name}" } do %>
                               <%= icon "trash", class: "w-3.5 h-3.5" %>
-                              Delete cash flow
+                              <span class="hidden md:inline">Delete cash flow</span>
                             <% end %>
                           <% end %>
                         </div>
                       </li>
                     <% end %>
                   </ul>
-                  <div class="mt-2 flex flex-wrap items-center justify-between gap-3 px-1">
+                  <div class="mt-2 flex flex-col items-start gap-3 px-1 md:flex-row md:flex-wrap md:items-center md:justify-between">
                     <span class="text-xs text-muted">
                       A cash flow is a named view of this project's plan with its own forecast stance — copy one for an aggressive or conservative case.
                     </span>
@@ -172,6 +183,7 @@
           <% end %>
         </tbody>
       </table>
+      </div>
     <% else %>
       <div class="p-8 text-center">
         <p class="text-sm text-muted">
