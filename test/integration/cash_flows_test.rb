@@ -26,10 +26,10 @@ class CashFlowsTest < ActionDispatch::IntegrationTest
     sign_in_as @admin
 
     get project_path(@project)
-    assert_redirected_to project_cash_flow_path(@project, default_flow)
+    assert_redirected_to summary_project_cash_flow_path(@project, default_flow)
     follow_redirect!
     assert_response :success
-    assert_select "p", text: /Projected total at completion/
+    assert_select "#summary-tiles"
   end
 
   test "a new cash flow copies the default's stance, then is named and tuned" do
@@ -48,16 +48,15 @@ class CashFlowsTest < ActionDispatch::IntegrationTest
       }
     end
     flow = @project.cash_flows.find_by!(name: "Aggressive")
-    assert_redirected_to project_cash_flow_path(@project, flow)
+    assert_redirected_to summary_project_cash_flow_path(@project, flow)
     assert_equal 0.0, flow.contingency_pct.to_f
     assert_not flow.include_provisional_sums
     assert_not flow.default?
 
+    assert_redirected_to summary_project_cash_flow_path(@project, flow)
     follow_redirect!
     assert_response :success
-    assert_select "h1", text: "Aggressive"
-    assert_select "p", text: /Projected total at completion · Aggressive/
-    assert_select "p", text: /\$100,000\.00/
+    assert_select "#summary-tiles"
     assert_select "a[href=?]", summary_project_cash_flow_path(@project, flow), text: "Summary"
     assert_select "a[href=?]", reporting_project_path(@project), text: "Reporting"
   end
@@ -83,7 +82,7 @@ class CashFlowsTest < ActionDispatch::IntegrationTest
     patch project_cash_flow_path(@project, flow), params: {
       cash_flow: { name: "Conservative", forecast_stance: "conservative" }
     }
-    assert_redirected_to project_cash_flow_path(@project, flow)
+    assert_redirected_to summary_project_cash_flow_path(@project, flow)
     flow.reload
     assert_equal "Conservative", flow.name
     assert_equal "conservative", flow.forecast_stance
@@ -100,16 +99,13 @@ class CashFlowsTest < ActionDispatch::IntegrationTest
     assert_equal "Balanced", @project.reload.summary["stance_label"]
 
     patch make_default_project_cash_flow_path(@project, aggressive)
-    assert_redirected_to project_cash_flow_path(@project, aggressive)
+    assert_redirected_to summary_project_cash_flow_path(@project, aggressive)
     assert_match(/now the default cash flow/, flash[:notice])
     assert aggressive.reload.default?
     assert_not balanced.reload.default?
 
     get project_path(@project)
-    assert_redirected_to project_cash_flow_path(@project, aggressive)
-    follow_redirect!
-    assert_response :success
-    assert_select "p", text: /Projected total at completion · Aggressive/
+    assert_redirected_to summary_project_cash_flow_path(@project, aggressive)
 
     get projects_path
     summary = @project.reload.summary
@@ -178,7 +174,7 @@ class CashFlowsTest < ActionDispatch::IntegrationTest
     post project_cash_flows_path(@project), params: { cash_flow: { name: "Again", forecast_stance: "balanced" } }
     flow = CashFlow.where(project_id: @project.id).sole
     assert flow.default?
-    assert_redirected_to project_cash_flow_path(@project, flow)
+    assert_redirected_to summary_project_cash_flow_path(@project, flow)
     get project_cash_flow_path(@project, flow)
     assert_response :success
     assert_select "section#get-started", count: 0
@@ -235,12 +231,12 @@ class CashFlowsTest < ActionDispatch::IntegrationTest
                   text: "Forecast"
   end
 
-  test "the old project landing path redirects to the default cash flow" do
+  test "the old project landing path redirects to the default cash flow summary" do
     sign_in_as @admin
 
     get project_path(@project)
 
-    assert_redirected_to project_cash_flow_path(@project, default_flow)
+    assert_redirected_to summary_project_cash_flow_path(@project, default_flow)
   end
 
   test "actions started inside a cash flow view return to that cash flow view" do
@@ -378,7 +374,7 @@ class CashFlowsTest < ActionDispatch::IntegrationTest
       programme: Rack::Test::UploadedFile.new(Rails.root.join("test/fixtures/files/programme.xml"), "text/xml",
                                              original_filename: "programme.xml")
     }
-    assert_redirected_to project_cash_flow_path(fresh, flow)
+    assert_redirected_to summary_project_cash_flow_path(fresh, flow)
     assert_equal 5, fresh.activities.count
 
     get project_cash_flow_path(fresh, flow)
@@ -432,7 +428,7 @@ class CashFlowsTest < ActionDispatch::IntegrationTest
 
     post project_cash_flows_path(@project), params: { cash_flow: { name: "Conservative", forecast_stance: "conservative" } }
     flow = @project.cash_flows.find_by!(name: "Conservative")
-    assert_redirected_to project_cash_flow_path(@project, flow)
+    assert_redirected_to summary_project_cash_flow_path(@project, flow)
     assert_match(/created — Conservative/, flash[:notice])
   end
 

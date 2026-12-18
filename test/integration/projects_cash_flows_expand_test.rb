@@ -32,7 +32,7 @@ class ProjectsCashFlowsExpandTest < ActionDispatch::IntegrationTest
     assert_includes panel.text, "Balanced"
     assert_includes panel.text, "Aggressive"
     assert_select "#project-cash-flows-#{@project.id} a[href=?]",
-                  project_cash_flow_path(@project, @default_flow), text: "Open"
+                  summary_project_cash_flow_path(@project, @default_flow), text: "Open"
     assert_select "#project-cash-flows-#{@project.id} a[href=?]",
                   edit_project_cash_flow_path(@project, @secondary_flow), text: "Edit"
     assert_select "#project-cash-flows-#{@project.id} form[action=?]",
@@ -86,7 +86,7 @@ class ProjectsCashFlowsExpandTest < ActionDispatch::IntegrationTest
     assert_response :success
 
     assert_select "#project-cash-flows-#{@project.id} a[href=?]",
-                  project_cash_flow_path(@project, @default_flow), text: "Open"
+                  summary_project_cash_flow_path(@project, @default_flow), text: "Open"
     assert_select "#project-cash-flows-#{@project.id} a", text: /Edit|Remove|New cash flow|Share/, count: 0
     assert_select "#project-cash-flows-#{@project.id} a[href=?]", edit_project_path(@project), count: 0
     assert_select "#project-cash-flows-#{@project.id} form", count: 0

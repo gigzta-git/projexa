@@ -71,7 +71,14 @@
       </div>
       <div class="p-4 space-y-3">
         <div>
-          <p class="text-sm font-bold text-navy break-words"><%= report.workbook_filename %></p>
+          <p class="text-sm font-bold text-navy break-words">
+            <% if report.workbook.attached? %>
+              <%= link_to report.workbook_filename, rails_storage_proxy_path(report.workbook), target: "_blank", rel: "noopener",
+                    class: "text-teal-dark hover:underline" %>
+            <% else %>
+              <%= report.workbook_filename %>
+            <% end %>
+          </p>
           <p class="text-xs text-navy-soft mt-0.5">
             Imported <%= report.created_at.strftime("%d %b %y %H:%M") %><% if report.imported_by %> by <%= report.imported_by.username %><% end %>
           </p>
@@ -98,7 +105,14 @@
       </div>
       <div class="p-4 space-y-3">
         <div>
-          <p class="text-sm font-bold text-navy break-words"><%= report.programme_filename %></p>
+          <p class="text-sm font-bold text-navy break-words">
+            <% if report.programme.attached? %>
+              <%= link_to report.programme_filename, rails_storage_proxy_path(report.programme), target: "_blank", rel: "noopener",
+                    class: "text-teal-dark hover:underline" %>
+            <% else %>
+              <%= report.programme_filename %>
+            <% end %>
+          </p>
           <p class="text-xs text-navy-soft mt-0.5">
             Imported <%= report.created_at.strftime("%d %b %y %H:%M") %><% if report.imported_by %> by <%= report.imported_by.username %><% end %>
           </p>

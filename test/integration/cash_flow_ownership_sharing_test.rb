@@ -52,7 +52,7 @@ class CashFlowOwnershipSharingTest < ActionDispatch::IntegrationTest
     get projects_path(open: @project.id)
     assert_response :success
     panel = css_select("#project-cash-flows-#{@project.id}").first
-    assert_includes panel.text, "No cash flows yet."
+    assert_includes panel.text, "No cash flows shared with you yet."
     assert_not_includes panel.text, "Admin private"
     get project_path(@project)
     assert_redirected_to new_project_cash_flow_path(@project)
@@ -62,7 +62,8 @@ class CashFlowOwnershipSharingTest < ActionDispatch::IntegrationTest
     end
     jarrad_flow = @project.cash_flows.find_by!(name: "Jarrad own")
     assert_equal @jarrad, jarrad_flow.owner
-    assert_not jarrad_flow.default?, "the admin's existing first flow stays the project default"
+    assert jarrad_flow.default?, "each owner's first flow is their own default"
+    assert admin_flow.reload.default?, "the admin's flow stays the admin's default"
 
     sign_in_as @admin
     get projects_path(open: @project.id)
@@ -90,7 +91,7 @@ class CashFlowOwnershipSharingTest < ActionDispatch::IntegrationTest
     sign_in_as @other_member
     get projects_path(open: @project.id)
     assert_response :success
-    assert_includes css_select("#project-cash-flows-#{@project.id}").first.text, "No cash flows yet."
+    assert_includes css_select("#project-cash-flows-#{@project.id}").first.text, "No cash flows shared with you yet."
     get project_cash_flow_path(@project, jarrad_flow)
     assert_response :not_found
   end
@@ -111,22 +112,52 @@ class CashFlowOwnershipSharingTest < ActionDispatch::IntegrationTest
     assert_redirected_to projects_path(open: @project.id)
     assert_equal [ @other_member.id, @client.id ].sort, flow.cash_flow_shares.pluck(:user_id).sort
 
-    # The shared member sees it in their list and can open it.
+    # The owner sees full management actions on their own row.
+    get projects_path(open: @project.id)
+    assert_response :success
+    assert_select "#project-cash-flows-#{@project.id} a[href=?]", share_project_cash_flow_path(@project, flow),
+                  text: "Share"
+    assert_select "#project-cash-flows-#{@project.id} a[href=?]", edit_project_cash_flow_path(@project, flow),
+                  text: "Edit"
+
+    # The shared member sees it in their list, can open it, but gets no management actions.
     sign_in_as @other_member
     get projects_path(open: @project.id)
     assert_response :success
     assert_includes css_select("#project-cash-flows-#{@project.id}").first.text, "Jarrad shared"
     assert_select "#project-cash-flows-#{@project.id} a[href=?]", share_project_cash_flow_path(@project, flow), count: 0
+    assert_select "#project-cash-flows-#{@project.id} a[href=?]", edit_project_cash_flow_path(@project, flow), count: 0
+    assert_select "#project-cash-flows-#{@project.id} a[href=?]", confirm_destroy_project_cash_flow_path(@project, flow), count: 0
+    assert_select "#project-cash-flows-#{@project.id} form[action=?]", make_default_project_cash_flow_path(@project, flow), count: 0
     get project_cash_flow_path(@project, flow)
     assert_response :success
 
-    # A shared non-owner cannot change the sharing.
+    # A shared non-owner cannot change the sharing or manage the cash flow itself.
     get share_project_cash_flow_path(@project, flow)
     assert_redirected_to project_cash_flow_path(@project, flow)
     assert_match(/Only the cash flow's owner or an admin can share it/, flash[:alert])
     patch share_project_cash_flow_path(@project, flow), params: { user_ids: [ "" ] }
     assert_redirected_to project_cash_flow_path(@project, flow)
     assert_equal 2, flow.cash_flow_shares.count
+
+    get edit_project_cash_flow_path(@project, flow)
+    assert_redirected_to project_cash_flow_path(@project, flow)
+    assert_match(/Only the cash flow's owner or an admin can change it/, flash[:alert])
+
+    patch project_cash_flow_path(@project, flow), params: { cash_flow: { name: "Hijacked" } }
+    assert_redirected_to project_cash_flow_path(@project, flow)
+    assert_equal "Jarrad shared", flow.reload.name
+
+    get confirm_destroy_project_cash_flow_path(@project, flow)
+    assert_redirected_to project_cash_flow_path(@project, flow)
+
+    assert_no_difference -> { CashFlow.count } do
+      delete project_cash_flow_path(@project, flow), params: { confirmation: flow.name }
+    end
+    assert_redirected_to project_cash_flow_path(@project, flow)
+
+    patch make_default_project_cash_flow_path(@project, flow)
+    assert_redirected_to project_cash_flow_path(@project, flow)
 
     # The shared client can read it but cannot manage sharing.
     sign_in_as @client
@@ -145,6 +176,54 @@ class CashFlowOwnershipSharingTest < ActionDispatch::IntegrationTest
     patch share_project_cash_flow_path(@project, flow), params: { user_ids: [ "", @other_member.id ] }
     assert_redirected_to projects_path(open: @project.id)
     assert_equal [ @other_member.id ], flow.cash_flow_shares.pluck(:user_id)
+  end
+
+  test "the projects list projects each person's own default flow, not a hidden one" do
+    sign_in_as @jarrad
+    trade = @project.trade_disciplines.find_by!(code: "structure").trades.create!(
+      name: "Formwork", starts_on: Date.new(2027, 1, 4), finishes_on: Date.new(2027, 2, 26)
+    )
+    trade.set_cost!(amount_cents: 300_000_00)
+
+    sign_in_as @admin
+    admin_flow = @project.cash_flows.create!(name: "Admin private", forecast_stance: "aggressive", owner: @admin)
+    get projects_path
+    assert_response :success
+    assert_match(/\$300,000\.00/, response.body)
+    assert_match(/AGGRESSIVE/i, response.body)
+    assert_no_match(/\$315,000\.00/, response.body)
+
+    member_flow = @project.cash_flows.create!(name: "Member conservative", forecast_stance: "conservative",
+                                              owner: @jarrad)
+    assert admin_flow.reload.default?
+    assert member_flow.default?
+
+    sign_in_as @jarrad
+    get projects_path
+    assert_response :success
+    assert_match(/\$315,000\.00/, response.body, "the member sees their own flow's allowance")
+    assert_no_match(/Admin private/, response.body)
+    assert_select "#project-cash-flows-#{@project.id}", text: /Member conservative/
+    assert_select "#project-cash-flows-#{@project.id}", text: /Admin private/, count: 0
+  end
+
+  test "legacy project summary and PDF routes do not expose a hidden admin cash flow" do
+    sign_in_as @admin
+    admin_flow = @project.cash_flows.create!(name: "Admin private", forecast_stance: "aggressive", owner: @admin)
+    @project.cash_flows.create!(name: "Admin second", forecast_stance: "aggressive", owner: @admin)
+    assert_equal admin_flow, @project.default_cash_flow
+
+    sign_in_as @other_member
+    get summary_project_path(@project)
+    assert_response :success
+    assert_not_includes response.body, "Admin private"
+    assert_not_includes response.body, "Admin second"
+
+    get cash_flow_project_path(@project, format: :pdf)
+    assert_response :success
+    pdf = PDF::Reader.new(StringIO.new(response.body)).pages.map(&:text).join("\n")
+    assert_not_includes pdf, "Admin private"
+    assert_not_includes pdf, "Admin second"
   end
 
   test "removing a person's project access removes their cash flow shares" do

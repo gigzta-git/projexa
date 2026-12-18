@@ -29,6 +29,7 @@ class CashFlow < ApplicationRecord
   validates :name, presence: true, uniqueness: { scope: :project_id, case_sensitive: false }
   validates :forecast_stance, inclusion: { in: STANCES.keys }
   validates :contingency_pct, numericality: { greater_than_or_equal_to: 0, less_than_or_equal_to: 100 }
+  validate :owner_belongs_to_project_organization
 
   scope :ordered, -> { order(default: :desc, id: :asc) }
 
@@ -72,11 +73,11 @@ class CashFlow < ApplicationRecord
     project.members.where(role: %w[member client]).where.not(id: owner_id).order(:username)
   end
 
-  # Makes this the project's default cash flow (the one the projects list and plain
-  # project links show).
+  # Makes this the default cash flow for its owner (the one their project links
+  # and list view prefer).
   def make_default!
     transaction do
-      CashFlow.where(project_id: project_id).where.not(id: id).update_all(default: false)
+      CashFlow.where(project_id: project_id, owner_id: owner_id).where.not(id: id).update_all(default: false)
       update!(default: true)
     end
     self
@@ -85,8 +86,15 @@ class CashFlow < ApplicationRecord
   private
 
   def assign_owner
-    self.owner ||= Current.user || project&.organization&.users&.find_by(role: :admin) ||
+    self.owner ||= project&.organization&.users&.find_by(role: :admin) ||
                    project&.organization&.users&.order(:id)&.first
+  end
+
+  def owner_belongs_to_project_organization
+    return if owner.blank? || project.blank?
+    return if owner.organization_id.present? && owner.organization_id == project.organization_id
+
+    errors.add(:owner, "must belong to the project's organization")
   end
 
   # Choosing a stance fills its two settings; "custom" keeps whatever is there.
@@ -99,15 +107,15 @@ class CashFlow < ApplicationRecord
   end
 
   def mark_first_as_default
-    self.default = true unless CashFlow.where(project_id: project_id).exists?
+    self.default = true unless CashFlow.where(project_id: project_id, owner_id: owner_id).exists?
   end
 
-  # Removing the default leaves the oldest remaining cash flow as the default.
+  # Removing an owner's default leaves their oldest remaining cash flow as default.
   def promote_replacement_default
     return unless default?
     return if destroyed_by_association.present?
 
-    CashFlow.where(project_id: project_id).order(:id).first&.update!(default: true)
+    CashFlow.where(project_id: project_id, owner_id: owner_id).order(:id).first&.update!(default: true)
   end
 
   def clear_project_summary

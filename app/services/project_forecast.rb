@@ -18,6 +18,23 @@ class ProjectForecast
     new(project, result: result || CashFlowForecast.new(project).call, side: side, cash_flow: cash_flow).call
   end
 
+  # The provisional-sum trade money before any stance excludes it.
+  def self.provisional_sum_cents(result, side: :forecast)
+    cents = ->(row) { side == :baseline ? row.baseline_cents : row.forecast_cents }
+    result.rows.select { |row| row.trade.trade_discipline.code == Project::PROVISIONAL_SUM_CODE }.sum(&cents)
+  end
+
+  # Rebuilds the projected total for a cash flow from the projects list's stored
+  # summary, without running the full forecast again.
+  def self.projected_from_summary(summary, cash_flow = nil)
+    flow = cash_flow || CashFlow.new(forecast_stance: "balanced")
+    total = summary["forecast_total_cents"].to_i
+    provisional = summary["provisional_sum_cents"].to_i
+    excluded = flow.include_provisional_sums ? 0 : provisional
+    committed = total - excluded
+    committed + (committed * flow.contingency_pct.to_d / 100).round
+  end
+
   def initialize(project, result:, side:, cash_flow: nil)
     @project = project
     @result = result
@@ -30,7 +47,7 @@ class ProjectForecast
     # The forecast total comes from the result itself: payment certificates re-shape
     # and re-total the forecast beyond the per-trade rows.
     total = @side == :baseline ? @result.baseline_total_cents : @result.forecast_total_cents
-    provisional = @result.rows.select { |row| provisional_sum?(row.trade) }.sum(&cents)
+    provisional = self.class.provisional_sum_cents(@result, side: @side)
     excluded = @cash_flow.include_provisional_sums ? 0 : provisional
     committed = total - excluded
     contingency = (committed * @cash_flow.contingency_pct.to_d / 100).round

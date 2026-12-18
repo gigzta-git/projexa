@@ -39,6 +39,8 @@ class ReportingTest < ActionDispatch::IntegrationTest
 
     assert_select "#graphs [data-reporting-chart='monthly_cash_flow_forecast']"
     assert_select "#graph-monthly-cash-flow-forecast h2", text: "Monthly Cash Flow Forecast"
+    assert_select "[data-reporting-chart] div[role='img'][aria-label=?]",
+                  "Monthly Cash Flow Forecast: All months"
     assert_select "[data-reporting-chart='monthly_cash_flow_forecast'] a[href=?]",
                   reporting_output_project_path(@project, chart_key: "monthly_cash_flow_forecast", output: "pdf"),
                   text: "Download PDF"
@@ -66,6 +68,8 @@ class ReportingTest < ActionDispatch::IntegrationTest
     assert_response :success
 
     assert_match(/Custom range \(Feb 27 - Mar 27\)/, css_select("#reporting-timeframe").first.text)
+    assert_select "[data-reporting-chart] div[role='img'][aria-label=?]",
+                  "Monthly Cash Flow Forecast: Custom range (Feb 27 - Mar 27)"
     assert_select "#reporting-timeframe input[name='from'][value='2027-02']"
     assert_select "#reporting-timeframe input[name='to'][value='2027-03']"
     data = JSON.parse(css_select("[data-reporting-chart]").first["data-reporting-chart-data-value"])

@@ -4,8 +4,9 @@ import "Chart.bundle"
 import "controllers"
 
 // Chartkick destroys every chart on any Turbo render (including frame renders),
-// which would wipe a graph just drawn inside an updated Reporting frame. The
-// reporting_chart controller owns each chart's lifecycle instead.
+// which would wipe a graph just drawn inside an updated Reporting frame. Every
+// Chartkick chart must be drawn through the reporting-chart Stimulus controller,
+// which owns its lifecycle (add a type value for chart types other than LineChart).
 window.Chartkick?.configure({ autoDestroy: false })
 import "@rails/activestorage"
 import "custom_confirm"

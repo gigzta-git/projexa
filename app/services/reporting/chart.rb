@@ -17,12 +17,19 @@ module Reporting
       attr_reader :key, :title, :description, :outputs
     end
 
-    attr_reader :project, :cash_flow, :timeframe
+    attr_reader :project, :cash_flow, :timeframe, :result
 
-    def initialize(project, cash_flow: nil, timeframe: nil)
+    def initialize(project, cash_flow: nil, timeframe: nil, result: nil)
       @project = project
       @cash_flow = cash_flow
       @timeframe = timeframe || Reporting::Timeframe.new
+      @result = result
+    end
+
+    # The shared forecast result for this page/download when one was supplied, or
+    # one computed on demand for a chart used on its own.
+    def forecast_result
+      @forecast_result ||= result || CashFlowForecast.new(project).call
     end
 
     def key = self.class.key

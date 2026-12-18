@@ -13,11 +13,10 @@ module Reporting
 
       def all_points
         @all_points ||= begin
-          result = CashFlowForecast.new(project).call
-          result.months.sort.map do |month|
+          forecast_result.months.sort.map do |month|
             Point.new(label: month.strftime("%b %y"),
                       month: month,
-                      cents: result.forecast_by_month[month].to_i)
+                      cents: forecast_result.forecast_by_month[month].to_i)
           end
         end
       end

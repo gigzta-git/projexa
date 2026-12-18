@@ -126,7 +126,7 @@ class ClientRoleTest < ActionDispatch::IntegrationTest
   test "a client's top navigation shows Projects only" do
     sign_in_as @client
     get project_path(@project)
-    assert_redirected_to project_cash_flow_path(@project, @project.default_cash_flow)
+    assert_redirected_to summary_project_cash_flow_path(@project, @project.default_cash_flow)
     follow_redirect!
 
     assert_response :success

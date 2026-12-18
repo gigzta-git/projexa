@@ -80,6 +80,11 @@ module Admin
 
     def load_imports
       @imports = @project.imports.latest_first.includes(:imported_by).to_a
+      # The files currently in use come from the latest import carrying each kind,
+      # which may be different imports when the workbook and programme were uploaded
+      # in separate steps (e.g. the first-cash-flow setup wizard).
+      @workbook_import = @imports.find { |import| import.workbook_filename.present? }
+      @programme_import = @imports.find { |import| import.programme_filename.present? }
     end
 
     # Where a fix sends the client back to: the report they were reading.

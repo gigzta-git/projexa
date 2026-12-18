@@ -15,6 +15,11 @@ export default class extends Controller {
     const opening = panel.hidden
     panel.hidden = !opening
     button.setAttribute("aria-expanded", String(opening))
+    const openLabel = button.dataset.disclosureLabelOpen
+    const closedLabel = button.dataset.disclosureLabelClosed
+    if (openLabel && closedLabel) {
+      button.setAttribute("aria-label", opening ? openLabel : closedLabel)
+    }
     const icon = button.querySelector("svg")
     if (icon) icon.classList.toggle("rotate-90", opening)
   }

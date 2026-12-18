@@ -28,10 +28,10 @@ class CashFlowReport
 
   DAYS_PER_MONTH = 30.4375
 
-  def initialize(project, cash_flow: nil, charts: [])
+  def initialize(project, cash_flow: nil, charts: [], result: nil)
     @project = project
     @included_charts = Array(charts)
-    @result = CashFlowForecast.new(project).call
+    @result = result || CashFlowForecast.new(project).call
     @cash_flow = cash_flow || project.default_cash_flow || CashFlow.new(forecast_stance: "balanced")
     @forecast = ProjectForecast.for(project, result: @result, side: :forecast, cash_flow: @cash_flow)
     @certificates = project.payment_certificates.confirmed.latest_first.to_a
@@ -73,13 +73,13 @@ class CashFlowReport
     monthly_forecast
     appendix
     page_width = bounds.width
-    included_charts
+    append_charts
     footer(page_width)
   end
 
   # Optional Reporting graphs (already filtered to the chosen timeframe) appended
   # as landscape pages after the report's appendix.
-  def included_charts
+  def append_charts
     @included_charts.each do |chart|
       Reporting::PdfChartReport.new(chart, document: document, new_page: true, footer: false)
     end

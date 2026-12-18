@@ -54,6 +54,8 @@ class CashFlowSharingTest < ApplicationSystemTestCase
     within "#project-cash-flows-#{@project.id}" do
       click_link "Open"
     end
-    assert_selector "h1", text: "Owner plan"
+    assert_current_path summary_project_cash_flow_path(@project, flow), ignore_query: true
+    assert_selector "h1", text: "Summary"
+    assert_selector "[data-project-header]", text: /Owner plan/
   end
 end
