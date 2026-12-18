@@ -1,0 +1,71 @@
+<div class="space-y-6">
+  <div class="flex flex-wrap items-end justify-between gap-4">
+    <div class="flex items-center gap-3">
+      <%= link_to project_home_path, class: "p-2 rounded-xl bg-surface border border-border-strong text-foreground hover:text-accent-strong transition", "aria-label": "Back" do %>
+        <%= icon "arrow-left", class: "w-5 h-5" %>
+      <% end %>
+      <div>
+        <p class="text-xs font-semibold uppercase tracking-wider text-muted">
+          <%= link_to @project.name, project_home_path, class: "hover:text-accent-strong" %> · reporting
+        </p>
+        <h1 class="text-2xl font-bold text-foreground tracking-tight mt-1">Reporting</h1>
+        <p class="text-sm text-muted mt-1">
+          Reports and graphs for <%= @cash_flow ? "#{@cash_flow.name} cash flow (#{@cash_flow.stance_label})" : "this project" %>
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <section id="reports" class="rounded-2xl bg-surface border border-card-border shadow-panel overflow-hidden" data-controller="reporting-pdf">
+    <div class="px-4 py-3 bg-card-head border-b border-card-border flex flex-wrap items-center justify-between gap-2">
+      <h2 class="text-xs font-bold uppercase tracking-wider text-navy">Reports</h2>
+      <span class="text-xs text-navy-soft">project documents ready to share</span>
+    </div>
+    <% if @reports.any? %>
+      <ul class="divide-y divide-border">
+        <% @reports.each do |report| %>
+          <li class="p-4 flex flex-wrap items-center justify-between gap-4" data-reporting-report="<%= report[:key] %>">
+            <div class="min-w-0">
+              <p class="text-sm font-semibold text-foreground"><%= report[:title] %></p>
+              <p class="text-xs text-muted mt-0.5"><%= report[:description] %></p>
+              <p class="text-xs text-muted mt-0.5"><%= report[:hint] %></p>
+            </div>
+            <div class="flex flex-col items-end gap-2">
+              <% if @charts.any? %>
+                <div class="flex flex-wrap items-center justify-end gap-x-4 gap-y-1">
+                  <% @charts.each do |chart| %>
+                    <label class="inline-flex items-center gap-2 text-xs text-muted cursor-pointer">
+                      <%= check_box_tag "reporting_graph_#{chart.key}", chart.key, false,
+                            class: "h-4 w-4 rounded border-border-strong text-accent focus:ring-accent",
+                            data: { reporting_pdf_target: "chart", action: "change->reporting-pdf#update" } %>
+                      <span>Include <%= chart.title %> graph (current timeframe)</span>
+                    </label>
+                  <% end %>
+                </div>
+              <% end %>
+              <%= link_to report[:action], report[:path], target: "_blank", rel: "noopener",
+                    class: "px-4 py-2 rounded-xl text-sm font-semibold bg-accent text-on-dark hover:bg-accent-dark transition whitespace-nowrap",
+                    data: { reporting_pdf_target: "link", reporting_pdf_base_href: report[:path],
+                            action: "click->reporting-pdf#update" } %>
+            </div>
+          </li>
+        <% end %>
+      </ul>
+    <% else %>
+      <p class="p-4 text-sm text-muted">
+        No cash flow yet — create a cash flow to generate its PDF report.
+      </p>
+    <% end %>
+  </section>
+
+  <%= turbo_frame_tag "reporting-graphs", data: { turbo_action: "advance" } do %>
+    <section id="graphs" class="space-y-4">
+      <%= render "admin/reporting/timeframe", timeframe: @timeframe %>
+      <div class="space-y-6">
+        <% @charts.each do |chart| %>
+          <%= render "admin/reporting/chart", chart: chart %>
+        <% end %>
+      </div>
+    </section>
+  <% end %>
+</div>

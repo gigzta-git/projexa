@@ -17,23 +17,24 @@ module Admin
 
     def index
       scope = accessible_projects.order(:name)
-      # Someone with just one project does not need a list of one — open it.
-      first_two = scope.limit(2).to_a
-      return redirect_to project_path(first_two.first) if first_two.one?
-
       @pagy, @projects = pagy(scope, page_key: "projects_page")
       # The list reads each project's stored summary; only a project whose facts
       # changed since its summary was built recalculates (once).
       @summaries = @projects.index_with(&:summary_data)
+      @cash_flows_by_project = CashFlow.where(project_id: @projects.map(&:id))
+                                       .ordered.group_by(&:project_id)
     end
 
-    # The project landing page: its cash flows and the project-level actions. All
-    # project details live inside each cash flow's own view.
+    # The project has no landing screen any more: open its default cash flow
+    # directly, or start the new-cash-flow wizard when it has none yet.
     def show
-      @cash_flows = @project.cash_flows.ordered.to_a
-      result = CashFlowForecast.new(@project).call
-      @cash_flow_totals = @cash_flows.to_h do |cash_flow|
-        [ cash_flow.id, ProjectForecast.for(@project, result: result, side: :forecast, cash_flow: cash_flow).projected_cents ]
+      if (cash_flow = @project.default_cash_flow)
+        remember_cash_flow(cash_flow)
+        redirect_to project_cash_flow_path(@project, cash_flow)
+      elsif Current.user.client?
+        redirect_to projects_path, alert: "This project has no cash flow yet."
+      else
+        redirect_to new_project_cash_flow_path(@project)
       end
     end
 

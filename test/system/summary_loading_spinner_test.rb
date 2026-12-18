@@ -47,9 +47,15 @@ class SummaryLoadingSpinnerTest < ApplicationSystemTestCase
     assert_equal "static", page.evaluate_script(
       "getComputedStyle(document.querySelector('.summary-loading-status')).position"
     ), "the loading component should sit in the header, not cover the screen"
-    assert_operator page.evaluate_script(
-      "Number(getComputedStyle(document.querySelector('#summary-content')).opacity)"
-    ), :<, 1, "the grid dims gently while the new side loads"
+    opacity = 1
+    40.times do
+      opacity = page.evaluate_script(
+        "Number(getComputedStyle(document.querySelector('#summary-content')).opacity)"
+      )
+      break if opacity < 1
+      sleep 0.02
+    end
+    assert_operator opacity, :<, 1, "the grid dims gently while the new side loads"
     assert_equal "none", page.evaluate_script(
       "getComputedStyle(document.querySelector('[data-summary-controls]')).pointerEvents"
     )

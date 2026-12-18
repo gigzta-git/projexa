@@ -1,5 +1,5 @@
 <% cash_flow = current_cash_flow %>
-<% back_path = controller_name == "projects" && action_name == "show" ? projects_path : project_path(@project) %>
+<% back_path = projects_path(open: @project.id) %>
 <% title_is_h1 = controller_name == "cash_flows" && action_name == "show" %>
 <div class="sticky top-[6.9375rem] md:top-[4.0625rem] z-[45] -mx-4 sm:-mx-6 lg:-mx-8 px-4 sm:px-6 lg:px-8 py-3 bg-page/95 backdrop-blur-sm"
      data-project-menu data-controller="sticky-below-header">
@@ -13,7 +13,7 @@
       <div>
         <p class="text-xs font-semibold uppercase tracking-wider text-muted">
           <%= link_to @project.name, project_path(@project), class: "hover:text-accent-strong" %> ·
-          <%= link_to "Cash flows", project_path(@project), class: "hover:text-accent-strong" %>
+          <%= link_to "Cash flows", projects_path(open: @project.id), class: "hover:text-accent-strong" %>
         </p>
         <% if title_is_h1 %>
           <h1 class="text-2xl font-bold text-foreground tracking-tight mt-1"><%= cash_flow&.name || @project.name %></h1>
@@ -31,9 +31,9 @@
       </div>
     </div>
     <div class="flex flex-wrap items-center gap-2">
+      <%= link_to "Reporting", reporting_project_path(@project),
+            class: "px-3.5 py-2 rounded-xl text-sm font-semibold bg-accent text-on-dark hover:bg-accent-dark transition" %>
       <% if cash_flow %>
-        <%= link_to "Cash flow PDF", document_project_cash_flow_path(@project, cash_flow, format: :pdf), target: "_blank",
-              class: "px-3.5 py-2 rounded-xl text-sm font-semibold bg-accent text-on-dark hover:bg-accent-dark transition" %>
         <%= link_to "Summary", summary_project_cash_flow_path(@project, cash_flow),
               class: "px-3.5 py-2 rounded-xl text-sm font-semibold bg-surface border border-border-strong hover:border-accent/40 transition" %>
       <% end %>

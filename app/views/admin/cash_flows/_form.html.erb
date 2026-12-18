@@ -41,7 +41,7 @@
     <div class="flex flex-wrap items-center gap-3">
       <%= form.submit(cash_flow.persisted? ? "Save cash flow" : "Create cash flow",
             class: "px-4 py-2.5 rounded-xl text-sm font-bold form-submit transition cursor-pointer") %>
-      <%= link_to "Cancel", cash_flow.persisted? ? project_cash_flow_path(project, cash_flow) : project_path(project),
+      <%= link_to "Cancel", cash_flow.persisted? ? project_cash_flow_path(project, cash_flow) : projects_path(open: project.id),
             class: "form-cancel px-3 py-2 text-sm font-semibold" %>
     </div>
   <% end %>

@@ -16,7 +16,8 @@ class LastProjectLandingTest < ApplicationSystemTestCase
   test "signing in comes back to the project you were last working in" do
     sign_in_as(@admin)
     visit project_path(@project)
-    assert_selector "h1", text: "Landing Project"
+    assert_current_path new_project_cash_flow_path(@project), ignore_query: true
+    assert_selector "h1", text: "Create your first cash flow"
 
     find("button[title='Sign out']").click
     assert_current_path sign_in_path, wait: 10
@@ -25,18 +26,19 @@ class LastProjectLandingTest < ApplicationSystemTestCase
     fill_in "Password", with: "Secret1*3*5*"
     click_button "Sign in"
 
-    assert_current_path project_path(@project), ignore_query: true
-    assert_selector "h1", text: "Landing Project"
+    assert_current_path new_project_cash_flow_path(@project), ignore_query: true
+    assert_selector "h1", text: "Create your first cash flow"
   end
 
   test "hitting the root after working in a project opens that project" do
     sign_in_as(@admin)
     visit project_path(@project)
-    assert_selector "h1", text: "Landing Project"
+    assert_current_path new_project_cash_flow_path(@project), ignore_query: true
+    assert_selector "h1", text: "Create your first cash flow"
 
     visit root_path
 
-    assert_current_path project_path(@project), ignore_query: true
-    assert_selector "h1", text: "Landing Project"
+    assert_current_path new_project_cash_flow_path(@project), ignore_query: true
+    assert_selector "h1", text: "Create your first cash flow"
   end
 end

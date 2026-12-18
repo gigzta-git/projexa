@@ -67,7 +67,7 @@ class ProjectMenuStickyTest < ApplicationSystemTestCase
       positions = menu_positions
       assert_operator positions["scrollY"], :>, 0, "the test page should have scrolled"
       assert_in_delta positions["headerBottom"], positions["menuTop"], 2.5
-      assert_selector "[data-project-menu]", text: "Cash flow PDF", visible: true
+      assert_selector "[data-project-menu]", text: "Reporting", visible: true
     end
   end
 

@@ -27,8 +27,8 @@ class ProjectMenuTest < ActionDispatch::IntegrationTest
     sign_in_as @admin
 
     paths = [
-      project_path(@project),
       project_cash_flow_path(@project, @flow),
+      reporting_project_path(@project),
       summary_project_cash_flow_path(@project, @flow),
       project_trade_disciplines_path(@project),
       project_trade_discipline_path(@project, @structure),
@@ -51,9 +51,9 @@ class ProjectMenuTest < ActionDispatch::IntegrationTest
       assert_select "main [data-project-menu]", count: 1
       menu = css_select("[data-project-menu]").first
       assert_includes menu.text, @flow.name
+      assert_select "[data-project-menu] a[href=?]", reporting_project_path(@project), text: "Reporting"
       assert_select "[data-project-menu] a[href=?]", summary_project_cash_flow_path(@project, @flow), text: "Summary"
-      assert_select "[data-project-menu] a[href=?]", document_project_cash_flow_path(@project, @flow, format: :pdf),
-                    text: "Cash flow PDF"
+      assert_select "[data-project-menu] a[href=?]", document_project_cash_flow_path(@project, @flow, format: :pdf), count: 0
       assert_select "[data-project-menu] a[href=?]", project_trade_disciplines_path(@project), text: "Trade disciplines"
       assert_select "[data-project-menu] a[href=?]", project_payment_certificates_path(@project), text: "Payment certificates"
       assert_select "[data-project-menu] a[href=?]", project_imports_path(@project), text: "Imports"
@@ -115,6 +115,7 @@ class ProjectMenuTest < ActionDispatch::IntegrationTest
 
     get project_cash_flow_path(@project, @flow)
     assert_response :success
+    assert_select "[data-project-menu] a", text: "Reporting"
     assert_select "[data-project-menu] a", text: "Summary"
     assert_select "[data-project-menu] a", text: "Trade disciplines"
     assert_select "[data-project-menu] a", text: "Add trade", count: 0
@@ -127,10 +128,12 @@ class ProjectMenuTest < ActionDispatch::IntegrationTest
     @project.cash_flows.delete_all
 
     get project_path(@project)
-
+    assert_redirected_to new_project_cash_flow_path(@project)
+    follow_redirect!
     assert_response :success
     assert_select "[data-project-menu]"
     assert_match(/no cash flow yet/, css_select("[data-project-menu]").first.text)
+    assert_select "[data-project-menu] a[href=?]", reporting_project_path(@project), text: "Reporting"
     assert_select "[data-project-menu] a", text: "Summary", count: 0
     assert_select "[data-project-menu] a", text: "Cash flow PDF", count: 0
     assert_select "[data-project-menu] a", text: "CSV", count: 0

@@ -1,0 +1,34 @@
+<section id="reporting-timeframe" class="rounded-2xl bg-surface border border-card-border shadow-panel p-4">
+  <div class="space-y-3">
+    <div>
+      <h2 class="text-xs font-bold uppercase tracking-wider text-navy">Timeframe</h2>
+      <p class="text-xs text-navy-soft mt-1 min-h-[1rem]">
+        <%= timeframe.display_label %> · applies to every graph and its downloads
+      </p>
+    </div>
+    <div class="flex flex-wrap items-end gap-3" data-reporting-timeframe-controls>
+      <div class="flex flex-wrap items-center gap-1.5 rounded-xl bg-surface border border-border p-1" role="group" aria-label="Timeframe presets">
+        <% Reporting::Timeframe::PRESETS.each do |key, label| %>
+          <% path = key == "all" ? reporting_project_path(@project) : reporting_project_path(@project, range: key) %>
+          <%= link_to label, path,
+                class: "px-3 py-1.5 rounded-lg text-xs font-semibold transition #{timeframe.preset == key ? 'bg-accent text-on-dark' : 'text-muted hover:text-foreground'}",
+                data: { timeframe_preset: key } %>
+        <% end %>
+      </div>
+      <%= form_with url: reporting_project_path(@project), method: :get, class: "flex flex-wrap items-end gap-2",
+            data: { turbo_frame: "reporting-graphs" } do |form| %>
+        <div>
+          <%= form.label :from, "From month", class: "form-label" %>
+          <%= form.month_field :from, value: timeframe.from_month&.strftime("%Y-%m"),
+                class: "form-control w-60 flex-shrink-0 px-3 py-2 text-sm" %>
+        </div>
+        <div>
+          <%= form.label :to, "To month", class: "form-label" %>
+          <%= form.month_field :to, value: timeframe.to_month&.strftime("%Y-%m"),
+                class: "form-control w-60 flex-shrink-0 px-3 py-2 text-sm" %>
+        </div>
+        <%= form.submit "Apply", name: nil, class: "px-3.5 py-2 rounded-xl text-sm font-semibold form-submit transition cursor-pointer" %>
+      <% end %>
+    </div>
+  </div>
+</section>

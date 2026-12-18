@@ -104,3 +104,5 @@ gem "rack-timeout"
 # Production error emails: an exception that reaches the user also reaches the
 # person who can fix it, through the SMTP the app already uses.
 gem "exception_notification"
+
+gem "chartkick", "~> 5.3"

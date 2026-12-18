@@ -1,6 +1,6 @@
 <div class="max-w-2xl mx-auto space-y-6">
   <div class="flex items-center gap-4 pb-4 border-b border-border">
-    <%= link_to project_path(@project), class: "p-2 rounded-xl bg-surface border border-border-strong text-foreground hover:bg-background transition", "aria-label": "Back" do %>
+    <%= link_to projects_path(open: @project.id), class: "p-2 rounded-xl bg-surface border border-border-strong text-foreground hover:bg-background transition", "aria-label": "Back" do %>
       <%= icon "arrow-left", class: "w-5 h-5" %>
     <% end %>
     <div>
@@ -44,7 +44,7 @@
       </div>
       <div class="flex flex-wrap items-center gap-3">
         <%= form.submit "Delete cash flow", class: "px-4 py-2.5 rounded-xl text-sm font-bold text-on-dark bg-danger hover:bg-danger/90 transition cursor-pointer" %>
-        <%= link_to "Cancel", project_path(@project), class: "form-cancel px-3 py-2 text-sm font-semibold" %>
+        <%= link_to "Cancel", projects_path(open: @project.id), class: "form-cancel px-3 py-2 text-sm font-semibold" %>
       </div>
     <% end %>
   </div>
