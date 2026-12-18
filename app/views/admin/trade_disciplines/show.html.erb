@@ -15,11 +15,11 @@
       </div>
     </div>
     <div class="flex flex-wrap items-end gap-2">
-      <%= form_with url: project_trade_discipline_path(@project, @discipline), method: :get, class: "flex items-end gap-2" do |form| %>
-        <div>
+      <%= form_with url: project_trade_discipline_path(@project, @discipline), method: :get, class: "flex w-full flex-wrap items-end gap-2 sm:w-auto" do |form| %>
+        <div class="min-w-0 flex-1 sm:flex-none">
           <%= form.label :query, "Search trades", class: "form-label" %>
           <%= form.search_field :query, value: params[:query], placeholder: "Trade name",
-                class: "form-control h-10 w-56 px-3.5 text-sm" %>
+                class: "form-control h-10 w-full px-3.5 text-sm sm:w-56" %>
         </div>
         <%= form.submit "Search", class: "app-button app-button--primary" %>
         <% if params[:query].present? %>
@@ -49,7 +49,7 @@
         <tbody class="divide-y divide-border">
           <% @trades.each do |trade| %>
             <% activities = @activities_by_trade[trade.id] || [] %>
-            <tr class="hover:bg-surface-2/60">
+            <tr class="bg-surface-group-open/60 hover:bg-surface-group-open">
               <td class="px-4 py-2">
                 <div class="flex items-start gap-1">
                   <% if activities.any? %>
