@@ -86,4 +86,39 @@ class ProjectsCashFlowsDisclosureTest < ApplicationSystemTestCase
     assert_selector panel, text: /No cash flows yet/
     assert_selector "#{panel} a", text: "Create your first cash flow"
   end
+
+  test "cash flow row actions use icon-only buttons on mobile" do
+    sign_in_as @admin
+
+    resize_to(390, 800) do
+      visit projects_path(open: @project.id)
+      panel = "#project-cash-flows-#{@project.id}"
+
+      open_button = "#{panel} li a[aria-label='Open Baseline']"
+      assert_selector open_button, visible: :visible
+      assert_selector "#{open_button} span", text: "Open", visible: :hidden
+      assert_selector "#{open_button} svg", visible: :visible
+      assert_selector "#{panel} li a[aria-label='Share Baseline']", visible: :visible
+      assert_selector "#{panel} li a[aria-label='Edit Conservative case']", visible: :visible
+      assert_selector "#{panel} li a[aria-label='Delete Conservative case']", visible: :visible
+
+      right_edges = page.evaluate_script(<<~JS)
+        (() => {
+          const links = [...document.querySelectorAll("#{panel} li a, #{panel} li button")]
+          return links.map((el) => el.getBoundingClientRect().right)
+        })()
+      JS
+      assert right_edges.all? { |edge| edge <= 390 }, "all mobile row actions should fit in the viewport: #{right_edges.inspect}"
+    end
+  end
+
+  private
+
+  def resize_to(width, height)
+    original = page.current_window.size
+    page.current_window.resize_to(width, height)
+    yield
+  ensure
+    page.current_window.resize_to(*original) if original
+  end
 end

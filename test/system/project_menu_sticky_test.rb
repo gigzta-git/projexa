@@ -2,8 +2,8 @@
 
 require "application_system_test_case"
 
-# The shared project menu bar stays pinned under the top app header while any
-# project screen scrolls, on desktop and mobile.
+# On desktop the project menu bar stays pinned under the top app header while a
+# project screen scrolls; on mobile the header stays pinned with the menu control.
 class ProjectMenuStickyTest < ApplicationSystemTestCase
   setup do
     @admin = users(:admin_user)
@@ -27,7 +27,7 @@ class ProjectMenuStickyTest < ApplicationSystemTestCase
         const header = document.querySelector("header").getBoundingClientRect()
         const menu = document.querySelector("[data-project-menu]").getBoundingClientRect()
         const projectHeader = document.querySelector("[data-project-header]").getBoundingClientRect()
-        return { headerBottom: header.bottom, menuTop: menu.top, projectHeaderTop: projectHeader.top, scrollY: window.scrollY }
+        return { headerTop: header.top, headerBottom: header.bottom, menuTop: menu.top, projectHeaderTop: projectHeader.top, scrollY: window.scrollY }
       })()
     JS
   end
@@ -54,9 +54,10 @@ class ProjectMenuStickyTest < ApplicationSystemTestCase
       sleep 0.1
       positions = menu_positions
       assert_operator positions["scrollY"], :>, 0, "the test page should have scrolled"
-      assert_in_delta positions["headerBottom"], positions["menuTop"], 2.5,
-                      "mobile: the project menu should stay pinned under the top header and its nav row"
-      assert_selector "[data-project-menu]", visible: true
+      assert_in_delta 0, positions["headerTop"], 2.5,
+                      "mobile: the main header should stay pinned at the top"
+      assert_selector "button[aria-label='Open menu']", visible: true
+      assert_no_selector "[data-project-menu]", visible: true
     end
   end
 

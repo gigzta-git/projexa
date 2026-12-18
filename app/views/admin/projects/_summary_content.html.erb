@@ -40,11 +40,11 @@
       <table class="min-w-full text-sm border-separate border-spacing-0">
         <thead>
           <tr>
-            <th class="sticky left-0 top-0 z-40 w-[15rem] min-w-[15rem] max-w-[15rem] bg-surface-2 border-b border-r border-card-border px-4 py-2 text-left text-[10px] font-bold uppercase tracking-wider text-foreground"
+            <th class="sticky left-0 summary-pinned top-0 z-40 w-[15rem] min-w-[15rem] max-w-[15rem] bg-surface-2 border-b border-r border-card-border px-4 py-2 text-left text-[10px] font-bold uppercase tracking-wider text-foreground"
                 data-pinned-column>
               Trade
             </th>
-            <th class="sticky left-[15rem] top-0 z-40 w-[9.5rem] min-w-[9.5rem] bg-surface-2 border-b border-r border-card-border px-4 py-2 text-right text-[10px] font-bold uppercase tracking-wider text-foreground whitespace-nowrap"
+            <th class="sticky left-[15rem] summary-pinned top-0 z-40 w-[9.5rem] min-w-[9.5rem] bg-surface-2 border-b border-r border-card-border px-4 py-2 text-right text-[10px] font-bold uppercase tracking-wider text-foreground whitespace-nowrap"
                 data-pinned-column>
               Total
             </th>
@@ -87,10 +87,10 @@
           <% if @variation_rows.any? %>
             <% variation_total = @variation_rows.sum { |entry| entry[:total_cents] } %>
             <tr>
-              <td class="sticky left-0 z-20 w-[15rem] min-w-[15rem] max-w-[15rem] bg-surface-2 border-b border-r border-border px-4 py-2">
+              <td class="sticky left-0 summary-pinned z-20 w-[15rem] min-w-[15rem] max-w-[15rem] bg-surface-2 border-b border-r border-border px-4 py-2">
                 <span class="text-xs font-bold uppercase tracking-wider text-navy">Additions &amp; variations</span>
               </td>
-              <td class="sticky left-[15rem] z-20 w-[9.5rem] min-w-[9.5rem] bg-surface-2 border-b border-r border-card-border px-4 py-2 text-right text-xs font-bold text-navy whitespace-nowrap tabular-nums">
+              <td class="sticky left-[15rem] summary-pinned z-20 w-[9.5rem] min-w-[9.5rem] bg-surface-2 border-b border-r border-card-border px-4 py-2 text-right text-xs font-bold text-navy whitespace-nowrap tabular-nums">
                 <%= baseline ? "—" : (@percent ? percent_of(variation_total, @side_total_cents) : signed_plus.call(variation_total)) %>
               </td>
               <% @months.each do |month| %>
@@ -105,13 +105,13 @@
             <% @variation_rows.each do |entry| %>
               <% variation = entry[:variation] %>
               <tr class="group">
-                <td class="sticky left-0 z-10 w-[15rem] min-w-[15rem] max-w-[15rem] bg-surface group-hover:bg-surface-2/60 border-b border-r border-border px-4 py-1.5">
+                <td class="sticky left-0 summary-pinned z-10 w-[15rem] min-w-[15rem] max-w-[15rem] bg-surface group-hover:bg-surface-2/60 border-b border-r border-border px-4 py-1.5">
                   <p class="font-medium text-foreground">
                     <%= link_to variation.description, project_variation_path(@project, variation), data: { turbo_frame: "_top" }, class: "hover:text-accent-strong" %>
                   </p>
                   <p class="text-[10px] text-muted"><%= variation.window_label %> · <%= variation.effect_label %></p>
                 </td>
-                <td class="sticky left-[15rem] z-10 w-[9.5rem] min-w-[9.5rem] bg-surface group-hover:bg-surface-2/60 border-b border-r border-card-border px-4 py-1.5 text-right text-xs font-semibold whitespace-nowrap tabular-nums <%= entry[:total_cents].negative? ? 'text-danger-ink' : 'text-accent-strong' %>">
+                <td class="sticky left-[15rem] summary-pinned z-10 w-[9.5rem] min-w-[9.5rem] bg-surface group-hover:bg-surface-2/60 border-b border-r border-card-border px-4 py-1.5 text-right text-xs font-semibold whitespace-nowrap tabular-nums <%= entry[:total_cents].negative? ? 'text-danger-ink' : 'text-accent-strong' %>">
                   <%= baseline ? "—" : display_plus.call(entry[:total_cents]) %>
                 </td>
                 <% @months.each do |month| %>
@@ -126,7 +126,7 @@
               <% entry[:activity_rows].each do |activity_entry| %>
                 <% activity = activity_entry[:activity] %>
                 <tr class="group">
-                  <td class="sticky left-0 z-10 w-[15rem] min-w-[15rem] max-w-[15rem] bg-surface group-hover:bg-surface-2/60 border-b border-r border-border px-4 py-1.5 pl-9">
+                  <td class="sticky left-0 summary-pinned z-10 w-[15rem] min-w-[15rem] max-w-[15rem] bg-surface group-hover:bg-surface-2/60 border-b border-r border-border px-4 py-1.5 pl-9">
                     <p class="text-xs text-foreground truncate">
                       <% if Current.user.client? %>
                         <%= activity.name %>
@@ -137,7 +137,7 @@
                     </p>
                     <p class="text-[10px] text-muted"><%= activity.window_label %> · <%= activity.spread_label %></p>
                   </td>
-                  <td class="sticky left-[15rem] z-10 w-[9.5rem] min-w-[9.5rem] bg-surface group-hover:bg-surface-2/60 border-b border-r border-card-border px-4 py-1.5 text-right text-xs font-medium whitespace-nowrap tabular-nums <%= activity_entry[:total_cents].negative? ? 'text-danger-ink' : 'text-muted' %>">
+                  <td class="sticky left-[15rem] summary-pinned z-10 w-[9.5rem] min-w-[9.5rem] bg-surface group-hover:bg-surface-2/60 border-b border-r border-card-border px-4 py-1.5 text-right text-xs font-medium whitespace-nowrap tabular-nums <%= activity_entry[:total_cents].negative? ? 'text-danger-ink' : 'text-muted' %>">
                     <%= baseline ? "—" : display_plus.call(activity_entry[:total_cents]) %>
                   </td>
                   <% @months.each do |month| %>
@@ -156,7 +156,7 @@
           <% if @confirmed_certificates.present? || @certificate_adjustment.any? || @certificate_differences.present? %>
             <% adjustment_total = @certificate_adjustment.values.sum %>
             <tr>
-              <td class="sticky left-0 z-20 w-[15rem] min-w-[15rem] max-w-[15rem] bg-surface-2 border-b border-r border-border px-4 py-2">
+              <td class="sticky left-0 summary-pinned z-20 w-[15rem] min-w-[15rem] max-w-[15rem] bg-surface-2 border-b border-r border-border px-4 py-2">
                 <span class="text-xs font-bold uppercase tracking-wider text-navy">Payment certificates adjustment</span>
                 <% if @certificate_differences.present? %>
                   <span class="mt-1 flex items-center gap-1 text-[10px] font-semibold text-warning-ink">
@@ -165,7 +165,7 @@
                   </span>
                 <% end %>
               </td>
-              <td class="sticky left-[15rem] z-20 w-[9.5rem] min-w-[9.5rem] bg-surface-2 border-b border-r border-card-border px-4 py-2 text-right text-xs font-bold text-navy whitespace-nowrap tabular-nums">
+              <td class="sticky left-[15rem] summary-pinned z-20 w-[9.5rem] min-w-[9.5rem] bg-surface-2 border-b border-r border-card-border px-4 py-2 text-right text-xs font-bold text-navy whitespace-nowrap tabular-nums">
                 <%= baseline ? "—" : (@percent ? percent_of(adjustment_total, @side_total_cents) : signed_plus.call(adjustment_total)) %>
               </td>
               <% @months.each do |month| %>

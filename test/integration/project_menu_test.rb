@@ -50,6 +50,12 @@ class ProjectMenuTest < ActionDispatch::IntegrationTest
       assert_response :success, "expected #{path} to render"
       assert_select "main [data-project-menu]", count: 1
       assert_select "main [data-project-header]", text: /#{Regexp.escape(@flow.name)}/
+      assert_select "header button[aria-label='Open menu'][aria-controls='app-menu-panel']"
+      assert_select "header #app-menu-panel[data-nav-drawer-target='panel']"
+      assert_select "header [data-nav-drawer-target='backdrop']"
+      assert_select "header [data-app-project-links] a[href=?]", reporting_project_path(@project), text: "Reporting"
+      main_nav = css_select("#app-menu-panel nav[aria-label='Mobile navigation'] a").map { |a| a.text.strip }
+      assert_equal "Projects", main_nav.first
       assert_select "[data-project-menu] a[href=?]", reporting_project_path(@project), text: "Reporting"
       assert_select "[data-project-menu] a[href=?]", summary_project_cash_flow_path(@project, @flow), text: "Summary"
       assert_select "[data-project-menu] a[href=?]", document_project_cash_flow_path(@project, @flow, format: :pdf), count: 0
@@ -95,7 +101,7 @@ class ProjectMenuTest < ActionDispatch::IntegrationTest
 
     get summary_project_cash_flow_path(@project, @flow)
     assert_response :success
-    buttons = css_select("[data-project-menu] > div > a").map(&:text)
+    buttons = css_select("[data-project-menu-links] > a").map(&:text)
     assert_equal [ "Summary", "Cash flow", "Trade disciplines", "Payment certificates", "Reporting", "Imports", "Edit cash flow" ], buttons
     assert_select "[data-project-menu] a.app-button--primary", text: "Summary", count: 1
     assert_select "[data-project-menu] a.app-button--primary", count: 1

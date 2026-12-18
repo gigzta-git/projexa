@@ -21,10 +21,36 @@
 
 <body class="h-full bg-page text-foreground font-sans">
   <div class="min-h-full flex flex-col">
-    <header class="sticky top-0 z-40 bg-primary/95 backdrop-blur-sm border-b border-primary-soft">
+  <% projects_active = %w[projects trade_disciplines trades project_delays].include?(controller_name) %>
+  <% main_nav_items = [] %>
+  <% if Current.user.staff? || Current.user.project_access? %>
+    <% main_nav_items << { label: "Projects", path: projects_path, active: projects_active } %>
+  <% end %>
+  <% if Current.user.staff? %>
+    <% main_nav_items << { label: "Dashboard", path: admin_dashboard_path, active: current_page?(admin_dashboard_path) } %>
+    <% main_nav_items << { label: "Users", path: admin_users_path, active: controller_name == "users" } %>
+    <% main_nav_items << { label: "Activity", path: admin_activity_index_path, active: controller_name == "activity" } %>
+  <% end %>
+  <% if Current.user.super_admin? %>
+    <% main_nav_items << { label: "Organizations", path: admin_organizations_path, active: controller_name == "organizations" } %>
+  <% end %>
+  <% if Current.user.admin? %>
+    <% main_nav_items << { label: "Settings", path: edit_admin_organization_settings_path, active: controller_name == "organization_settings" } %>
+  <% end %>
+
+    <header class="sticky top-0 z-40 bg-primary/95 border-b border-primary-soft" data-controller="nav-drawer">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div class="flex items-center justify-between h-16 gap-3">
           <div class="flex items-center gap-4 min-w-0">
+            <button type="button"
+                    class="app-button app-button--secondary app-button--icon lg:hidden"
+                    aria-label="Open menu"
+                    aria-controls="app-menu-panel"
+                    aria-expanded="false"
+                    data-nav-drawer-target="toggle"
+                    data-action="click->nav-drawer#open">
+              <%= icon "list", class: "w-5 h-5" %>
+            </button>
             <%= link_to(Current.user.staff? ? admin_dashboard_path : projects_path,
                   class: "flex items-center gap-2.5 font-bold text-lg text-on-dark hover:text-accent transition min-w-0") do %>
               <%= org_brand_tag(current_organization, classes: "w-8 h-8 text-sm flex-shrink-0") %>
@@ -33,30 +59,10 @@
               </span>
             <% end %>
 
-            <nav class="hidden md:flex items-center gap-1">
-              <% if Current.user.staff? %>
-                <%= link_to "Dashboard", admin_dashboard_path,
-                      class: "top-nav-item #{current_page?(admin_dashboard_path) ? 'top-nav-item-active' : ''}" %>
-              <% end %>
-              <%# A member or client given a project works inside Projects; Trade disciplines is
-                  reached from the project header, so it is not duplicated in the top bar. %>
-              <% if Current.user.staff? || Current.user.project_access? %>
-                <%= link_to "Projects", projects_path,
-                      class: "top-nav-item #{%w[projects trade_disciplines trades project_delays].include?(controller_name) ? 'top-nav-item-active' : ''}" %>
-              <% end %>
-              <% if Current.user.staff? %>
-                <%= link_to "Users", admin_users_path,
-                      class: "top-nav-item #{controller_name == 'users' ? 'top-nav-item-active' : ''}" %>
-                <%= link_to "Activity", admin_activity_index_path,
-                      class: "top-nav-item #{controller_name == 'activity' ? 'top-nav-item-active' : ''}" %>
-              <% end %>
-              <% if Current.user.super_admin? %>
-                <%= link_to "Organizations", admin_organizations_path,
-                      class: "top-nav-item #{controller_name == 'organizations' ? 'top-nav-item-active' : ''}" %>
-              <% end %>
-              <% if Current.user.admin? %>
-                <%= link_to "Settings", edit_admin_organization_settings_path,
-                      class: "top-nav-item #{controller_name == 'organization_settings' ? 'top-nav-item-active' : ''}" %>
+            <nav class="hidden lg:flex items-center gap-1" aria-label="Main navigation">
+              <% main_nav_items.each do |item| %>
+                <%= link_to item[:label], item[:path],
+                      class: "top-nav-item #{item[:active] ? 'top-nav-item-active' : ''}" %>
               <% end %>
             </nav>
           </div>
@@ -77,32 +83,38 @@
             <% end %>
           </div>
         </div>
+      </div>
 
-        <%# Small screens: the nav moves to its own row rather than a drawer. %>
-        <nav class="md:hidden flex items-center gap-1 overflow-x-auto pb-2 -mx-1 px-1">
-          <% if Current.user.staff? %>
-            <%= link_to "Dashboard", admin_dashboard_path,
-                  class: "top-nav-item whitespace-nowrap #{current_page?(admin_dashboard_path) ? 'top-nav-item-active' : ''}" %>
+      <div class="fixed inset-0 z-[60] hidden bg-primary/50 opacity-0 transition-opacity duration-200 lg:hidden"
+           aria-hidden="true"
+           data-nav-drawer-target="backdrop"
+           data-action="click->nav-drawer#closeOnBackdrop"></div>
+      <div id="app-menu-panel" role="dialog" aria-modal="true" aria-label="Menu"
+           class="fixed inset-y-0 left-0 z-[70] flex w-80 max-w-[85vw] -translate-x-full invisible flex-col overflow-y-auto bg-primary text-on-dark shadow-2xl transition-transform duration-200 ease-out lg:hidden"
+           data-nav-drawer-target="panel">
+        <div class="flex items-center justify-between gap-3 border-b border-primary-soft px-4 py-3">
+          <span class="min-w-0 truncate text-sm font-bold text-on-dark"><%= current_organization&.name || "Projexa" %></span>
+          <button type="button" class="top-nav-item" aria-label="Close menu" data-action="click->nav-drawer#close">
+            <%= icon "x", class: "w-5 h-5" %>
+          </button>
+        </div>
+        <div class="flex-1 space-y-5 overflow-y-auto p-4">
+          <nav aria-label="Mobile navigation" class="flex flex-col gap-1">
+            <% main_nav_items.each do |item| %>
+              <%= link_to item[:label], item[:path],
+                    class: "top-nav-item w-full #{item[:active] ? 'top-nav-item-active' : ''}" %>
+            <% end %>
+          </nav>
+          <% if @project&.persisted? %>
+            <div role="navigation" aria-label="Project navigation" class="border-t border-primary-soft pt-4">
+              <p class="px-1 pb-2 text-[10px] font-bold uppercase tracking-wider text-on-dark/60">Project</p>
+              <div class="flex flex-col gap-1" data-app-project-links>
+                <%= render "admin/shared/project_nav_links",
+                      link_class: ->(active) { "top-nav-item w-full #{active ? 'top-nav-item-active' : ''}" } %>
+              </div>
+            </div>
           <% end %>
-          <% if Current.user.staff? || Current.user.project_access? %>
-            <%= link_to "Projects", projects_path,
-                  class: "top-nav-item whitespace-nowrap #{%w[projects trade_disciplines trades project_delays].include?(controller_name) ? 'top-nav-item-active' : ''}" %>
-          <% end %>
-          <% if Current.user.staff? %>
-            <%= link_to "Users", admin_users_path,
-                  class: "top-nav-item whitespace-nowrap #{controller_name == 'users' ? 'top-nav-item-active' : ''}" %>
-            <%= link_to "Activity", admin_activity_index_path,
-                  class: "top-nav-item whitespace-nowrap #{controller_name == 'activity' ? 'top-nav-item-active' : ''}" %>
-          <% end %>
-          <% if Current.user.super_admin? %>
-            <%= link_to "Organizations", admin_organizations_path,
-                  class: "top-nav-item whitespace-nowrap #{controller_name == 'organizations' ? 'top-nav-item-active' : ''}" %>
-          <% end %>
-          <% if Current.user.admin? %>
-            <%= link_to "Settings", edit_admin_organization_settings_path,
-                  class: "top-nav-item whitespace-nowrap #{controller_name == 'organization_settings' ? 'top-nav-item-active' : ''}" %>
-          <% end %>
-        </nav>
+        </div>
       </div>
     </header>
 

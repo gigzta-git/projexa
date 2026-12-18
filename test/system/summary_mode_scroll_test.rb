@@ -46,6 +46,31 @@ class SummaryModeScrollTest < ApplicationSystemTestCase
     flunk "the grid never scrolled to the current month"
   end
 
+  test "the summary grid scrolls horizontally on mobile with the columns no longer pinned" do
+    sign_in_as @admin
+
+    resize_to(390, 800) do
+      visit summary_project_cash_flow_path(@project, @cash_flow)
+
+      metrics = page.evaluate_script(<<~JS)
+        (() => {
+          const container = document.querySelector('[data-summary-scroll-target="container"]')
+          const pinned = container.querySelector('[data-pinned-column]')
+          return {
+            clientWidth: container.clientWidth,
+            scrollWidth: container.scrollWidth,
+            overflowX: getComputedStyle(container).overflowX,
+            pinnedPosition: getComputedStyle(pinned).position
+          }
+        })()
+      JS
+
+      assert_equal "auto", metrics["overflowX"]
+      assert_operator metrics["scrollWidth"], :>, metrics["clientWidth"]
+      assert_equal "static", metrics["pinnedPosition"]
+    end
+  end
+
   test "switching Amounts and Percentage keeps the current month in the same place" do
     sign_in_as @admin
     visit summary_project_cash_flow_path(@project, @cash_flow)
@@ -64,5 +89,15 @@ class SummaryModeScrollTest < ApplicationSystemTestCase
     amounts = current_month_metrics
     assert_in_delta 0, amounts["delta"], 2,
                     "Amounts should stay anchored on #{opened['text']} (#{amounts.inspect})"
+  end
+
+  private
+
+  def resize_to(width, height)
+    original = page.current_window.size
+    page.current_window.resize_to(width, height)
+    yield
+  ensure
+    page.current_window.resize_to(*original) if original
   end
 end
