@@ -52,22 +52,38 @@ class AdminProjectsTest < ActionDispatch::IntegrationTest
     assert_select "a[href=?]", project_trade_disciplines_path(project), text: /Trade disciplines/
   end
 
-  test "the projects list opens the project straight away when there is only one" do
+  test "the projects list always renders even when there is only one project" do
     project = create_project
 
     get projects_path
 
-    assert_redirected_to project_path(project)
+    assert_response :success
+    assert_select "a[href=?]", project_path(project), text: project.name
+    assert_select "button[aria-controls=?]", "project-cash-flows-#{project.id}"
   end
 
-  test "the projects list opens the project straight away for a member with one shared project" do
+  test "a member with one shared project sees the projects list and can start a new cash flow" do
     project = create_project
     project.project_memberships.create!(user: users(:verified_user))
     sign_in_as users(:verified_user)
 
     get projects_path
 
-    assert_redirected_to project_path(project)
+    assert_response :success
+    assert_select "a[href=?]", project_path(project), text: project.name
+    assert_select "#project-cash-flows-#{project.id} a[href=?]", new_project_cash_flow_path(project),
+                  text: "Create your first cash flow"
+    assert_select "#project-cash-flows-#{project.id} a[href=?]", edit_project_path(project), count: 0
+
+    get new_project_cash_flow_path(project)
+    assert_response :success
+
+    assert_difference -> { project.cash_flows.count }, 1 do
+      post project_cash_flows_path(project), params: { cash_flow: { name: "Member flow", forecast_stance: "balanced" } }
+    end
+    flow = project.cash_flows.find_by!(name: "Member flow")
+    assert flow.default?
+    assert_redirected_to setup_project_cash_flow_path(project, flow, step: "workbook")
   end
 
   test "adding a trade spreads its total across the months it spans" do

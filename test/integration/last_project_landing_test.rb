@@ -61,12 +61,12 @@ class LastProjectLandingTest < ActionDispatch::IntegrationTest
 
   test "the projects list does not choose a project" do
     project = create_project
-    create_project(name: "Second job")
     sign_in_as @admin
 
     get projects_path
 
     assert_response :success
+    assert_select "a[href=?]", project_path(project), text: project.name
     assert_nil @admin.reload.last_project_id
     assert project.persisted?
   end

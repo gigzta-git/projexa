@@ -17,13 +17,6 @@ module Admin
 
     def index
       scope = accessible_projects.order(:name)
-      # Someone with just one project does not need a list of one — open it, when
-      # there is a cash flow (or an editor who can create one) to open.
-      first_two = scope.limit(2).to_a
-      if first_two.one? && (first_two.first.default_cash_flow || !Current.user.client?)
-        return redirect_to project_path(first_two.first)
-      end
-
       @pagy, @projects = pagy(scope, page_key: "projects_page")
       # The list reads each project's stored summary; only a project whose facts
       # changed since its summary was built recalculates (once).
