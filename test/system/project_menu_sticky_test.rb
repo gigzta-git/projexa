@@ -26,7 +26,8 @@ class ProjectMenuStickyTest < ApplicationSystemTestCase
       (() => {
         const header = document.querySelector("header").getBoundingClientRect()
         const menu = document.querySelector("[data-project-menu]").getBoundingClientRect()
-        return { headerBottom: header.bottom, menuTop: menu.top, scrollY: window.scrollY }
+        const projectHeader = document.querySelector("[data-project-header]").getBoundingClientRect()
+        return { headerBottom: header.bottom, menuTop: menu.top, projectHeaderTop: projectHeader.top, scrollY: window.scrollY }
       })()
     JS
   end
@@ -42,6 +43,8 @@ class ProjectMenuStickyTest < ApplicationSystemTestCase
       assert_operator positions["scrollY"], :>, 0, "the test page should have scrolled"
       assert_in_delta positions["headerBottom"], positions["menuTop"], 2.5,
                       "desktop: the project menu should stay pinned under the top header"
+      assert_operator positions["projectHeaderTop"], :<, 0,
+                      "the project header text should scroll away above the pinned menu"
       assert_selector "[data-project-menu]", visible: true
     end
 

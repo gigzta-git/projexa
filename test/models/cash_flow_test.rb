@@ -112,6 +112,36 @@ class CashFlowTest < ActiveSupport::TestCase
     assert_equal 1, @project.cash_flows.count
   end
 
+  test "defaults and make_default are per owner" do
+    admin = users(:admin_user)
+    member = users(:verified_user)
+    member.project_memberships.create!(project: @project)
+
+    admin_flow = @project.cash_flows.create!(name: "Admin default", forecast_stance: "balanced", owner: admin)
+    member_flow = @project.cash_flows.create!(name: "Member default", forecast_stance: "conservative", owner: member)
+    member_second = @project.cash_flows.create!(name: "Member second", forecast_stance: "aggressive", owner: member)
+
+    assert admin_flow.default?
+    assert member_flow.default?
+    assert_not member_second.default?
+
+    member_second.make_default!
+    assert member_second.reload.default?
+    assert_not member_flow.reload.default?
+    assert admin_flow.reload.default?, "another owner's default is untouched"
+
+    assert member_second.destroy
+    assert member_flow.reload.default?, "removing an owner's default promotes their oldest remaining flow"
+    assert admin_flow.reload.default?, "another owner's default is untouched"
+  end
+
+  test "the owner must belong to the project's organization" do
+    flow = @project.cash_flows.new(name: "Foreign owned", forecast_stance: "balanced",
+                                   owner: users(:other_user))
+    assert_not flow.valid?
+    assert_includes flow.errors[:owner], "must belong to the project's organization"
+  end
+
   test "saving a cash flow clears the project's stored summary" do
     flow = create_first
     @project.trade_disciplines.find_by!(code: "structure").trades.create!(

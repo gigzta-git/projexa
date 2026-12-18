@@ -13,13 +13,16 @@ module Admin
     def show
       remember_cash_flow(@cash_flow) if @cash_flow
       @timeframe = Reporting::Timeframe.from_params(params)
+      @result = CashFlowForecast.new(@project).call
       @reports = reports
-      @charts = Reporting::ChartRegistry.all(@project, cash_flow: @cash_flow, timeframe: @timeframe)
+      @charts = Reporting::ChartRegistry.all(@project, cash_flow: @cash_flow, timeframe: @timeframe, result: @result)
     end
 
     def output
       timeframe = Reporting::Timeframe.from_params(params)
-      chart = Reporting::ChartRegistry.find(params[:chart_key], @project, cash_flow: @cash_flow, timeframe: timeframe)
+      result = CashFlowForecast.new(@project).call
+      chart = Reporting::ChartRegistry.find(params[:chart_key], @project, cash_flow: @cash_flow,
+                                                                       timeframe: timeframe, result: result)
       output = Reporting::OutputRegistry.fetch(params[:output])
       unless chart && output&.server? && chart.output_formats.include?(output.key)
         raise ActiveRecord::RecordNotFound, "Unknown report output"

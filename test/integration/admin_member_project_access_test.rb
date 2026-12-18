@@ -212,11 +212,11 @@ class AdminMemberProjectAccessTest < ActionDispatch::IntegrationTest
                   text: /Change the stance/
 
     get edit_project_path(@project)
-    assert_redirected_to project_path(@project)
+    assert_redirected_to project_cash_flow_path(@project, @project.default_cash_flow)
     assert_match(/Only an organization admin can change project settings/, flash[:alert])
 
     patch project_path(@project), params: { project: { name: "Member renamed" } }
-    assert_redirected_to project_path(@project)
+    assert_redirected_to project_cash_flow_path(@project, @project.default_cash_flow)
     assert_not_equal "Member renamed", @project.reload.name
     assert_equal "balanced", @project.default_cash_flow.forecast_stance
   end

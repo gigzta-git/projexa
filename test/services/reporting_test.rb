@@ -102,6 +102,20 @@ class ReportingChartsTest < ActiveSupport::TestCase
     assert_not_includes text, "Monthly Cash Flow Forecast"
   end
 
+  test "charts and the report reuse a supplied forecast result" do
+    result = CashFlowForecast.new(@project.reload).call
+    CashFlowForecast.stub(:new, ->(*) { raise "forecast should not be recomputed" }) do
+      c = Reporting::ChartRegistry.find("monthly_cash_flow_forecast", @project, cash_flow: @cash_flow, result: result)
+      assert_equal [ 100_000_00, 100_000_00, 100_000_00 ], c.points.map(&:cents)
+
+      pdf = Reporting::PdfChartReport.new(c).render
+      assert pdf.start_with?("%PDF")
+
+      report = CashFlowReport.new(@project, cash_flow: @cash_flow, charts: [ c ], result: result)
+      assert report.render.start_with?("%PDF")
+    end
+  end
+
   test "an empty project still produces a readable graph PDF" do
     empty = Project.create!(organization: organizations(:acme), name: "Empty report job", currency: "AUD")
     c = Reporting::ChartRegistry.find("monthly_cash_flow_forecast", empty)

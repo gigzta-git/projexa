@@ -16,6 +16,7 @@
          class="rounded-2xl bg-surface border border-card-border shadow-panel overflow-hidden"
          data-controller="reporting-chart"
          data-reporting-chart-chart-id-value="<%= chart_id %>"
+         data-reporting-chart-type-value="LineChart"
          data-reporting-chart-data-value="<%= chart.chartkick_data.to_json %>"
          data-reporting-chart-options-value="<%= chart_options.to_json %>"
          data-reporting-chart-filename-value="<%= chart.filename("png") %>">
@@ -46,7 +47,9 @@
   </div>
   <div class="p-4">
     <% if chart.points.any? %>
-      <div id="<%= chart_id %>" data-reporting-chart-target="chart" style="height: 360px; width: 100%;"></div>
+      <div id="<%= chart_id %>" data-reporting-chart-target="chart" role="img"
+           aria-label="<%= chart.title %>: <%= chart.timeframe.display_label %>"
+           style="height: 360px; width: 100%;"></div>
     <% elsif chart.all_points.any? %>
       <p class="p-6 text-sm text-muted">
         No cash flow in this timeframe — choose another timeframe or All months.

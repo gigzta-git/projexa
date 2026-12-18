@@ -56,7 +56,7 @@ class Project < ApplicationRecord
   # The cash flow plain project links, the Summary default and the projects list
   # show — the one marked default, falling back to the oldest.
   def default_cash_flow
-    cash_flows.find_by(default: true) || cash_flows.order(:id).first
+    cash_flows.where(default: true).order(:id).first || cash_flows.order(:id).first
   end
 
   # Days lost to recorded delays, across every event.
@@ -100,7 +100,7 @@ class Project < ApplicationRecord
   after_commit :clear_summary!, on: :update
 
   def summary_data
-    return summary if summary.present? && summary_computed_at.present?
+    return summary if summary.present? && summary.key?("provisional_sum_cents") && summary_computed_at.present?
 
     refresh_summary!
   end
@@ -115,6 +115,7 @@ class Project < ApplicationRecord
       "baseline_total_cents" => result.baseline_total_cents,
       "forecast_total_cents" => result.forecast_total_cents,
       "committed_cents" => forecast.committed_cents,
+      "provisional_sum_cents" => ProjectForecast.provisional_sum_cents(result),
       "projected_cents" => forecast.projected_cents,
       "starts_on" => starts_on&.iso8601,
       "finishes_on" => finishes_on&.iso8601,

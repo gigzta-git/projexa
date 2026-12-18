@@ -1,0 +1,38 @@
+<%# locals: (project:, workbook_import:, programme_import:) %>
+<section id="cash-flow-files" class="rounded-2xl bg-surface border border-card-border shadow-panel overflow-hidden">
+  <div class="px-4 py-3 bg-card-head border-b border-card-border flex flex-wrap items-center justify-between gap-2">
+    <h2 class="text-xs font-bold uppercase tracking-wider text-navy">Files used to create this cash flow</h2>
+    <span class="text-xs text-navy-soft">the latest workbook and programme behind this plan</span>
+  </div>
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 p-4">
+    <% [ [ "Cash flow workbook", workbook_import, :workbook ], [ "Programme", programme_import, :programme ] ].each do |label, import, attachment| %>
+      <% filename = import && (attachment == :workbook ? import.workbook_filename : import.programme_filename) %>
+      <% file = import&.public_send(attachment) %>
+      <div class="rounded-xl bg-background border border-border p-4 space-y-2" data-source-file="<%= attachment %>">
+        <div class="flex items-center justify-between gap-2">
+          <p class="text-[10px] font-bold uppercase tracking-wider text-navy-soft"><%= label %></p>
+          <% if filename.present? %>
+            <span class="text-[10px] font-bold uppercase tracking-wider text-navy-soft">
+              <%= filename.to_s.split(".").last.to_s.downcase %>
+            </span>
+          <% end %>
+        </div>
+        <% if filename.present? %>
+          <p class="text-sm font-bold text-navy break-words">
+            <% if file&.attached? %>
+              <%= link_to filename, rails_storage_proxy_path(file), target: "_blank", rel: "noopener",
+                    class: "text-teal-dark hover:underline" %>
+            <% else %>
+              <%= filename %>
+            <% end %>
+          </p>
+          <p class="text-xs text-navy-soft">
+            Imported <%= import.created_at.strftime("%d %b %y %H:%M") %><% if import.imported_by %> by <%= import.imported_by.username %><% end %>
+          </p>
+        <% else %>
+          <p class="text-sm text-navy-soft">Not imported yet.</p>
+        <% end %>
+      </div>
+    <% end %>
+  </div>
+</section>

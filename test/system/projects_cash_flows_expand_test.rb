@@ -36,10 +36,12 @@ class ProjectsCashFlowsDisclosureTest < ApplicationSystemTestCase
     assert_selector "#{panel} li a", text: "Edit"
     assert_selector "#project-cash-flows-#{@other.id}", visible: :hidden
     assert_selector "#{button}[aria-expanded='true']"
+    assert_selector "#{button}[aria-label='Hide cash flows for #{@project.name}']"
 
     find(button).click
     assert_selector panel, visible: :hidden
     assert_selector "#{button}[aria-expanded='false']"
+    assert_selector "#{button}[aria-label='Show cash flows for #{@project.name}']"
   end
 
   test "a project with no cash flows expands to its empty note" do

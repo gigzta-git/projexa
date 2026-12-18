@@ -6,7 +6,13 @@ import { Controller } from "@hotwired/stimulus"
 // timeframe controls swap the graphs frame) and respects the app's CSP.
 export default class extends Controller {
   static targets = ["chart"]
-  static values = { chartId: String, data: Array, options: Object, filename: String }
+  static values = {
+    chartId: String,
+    type: { type: String, default: "LineChart" },
+    data: Array,
+    options: Object,
+    filename: String
+  }
 
   connect() {
     this.boundRender = this.render.bind(this)
@@ -29,7 +35,9 @@ export default class extends Controller {
 
   render() {
     if (!window.Chartkick || !this.hasChartTarget) return
-    this.chartInstance = new window.Chartkick.LineChart(this.chartTarget, this.dataValue, this.optionsValue)
+    const chartClass = window.Chartkick[this.typeValue]
+    if (!chartClass) return
+    this.chartInstance = new chartClass(this.chartTarget, this.dataValue, this.optionsValue)
   }
 
   download() {

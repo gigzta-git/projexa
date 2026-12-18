@@ -15,6 +15,7 @@ module Admin
     before_action :set_cash_flow,
                   only: %i[ show summary cash_flow edit update destroy confirm_destroy make_default setup ]
     before_action :require_project_editor, except: %i[ show summary cash_flow ]
+    before_action :require_cash_flow_manager, only: %i[ edit update destroy confirm_destroy make_default ]
 
     # The cash flow's own view: the whole project in this stance, with every detail
     # (trades, delays, variations, imports, reports) contained in it.
@@ -39,11 +40,8 @@ module Admin
 
       respond_to do |format|
         format.pdf do
-          charts = Reporting::ChartRegistry.for_keys(
-            Array(params[:charts]), @project, cash_flow: @cash_flow,
-            timeframe: Reporting::Timeframe.from_params(params)
-          )
-          report = CashFlowReport.new(@project, cash_flow: @cash_flow, charts: charts)
+          _timeframe, charts = Reporting::ChartRegistry.for_params(@project, params, cash_flow: @cash_flow, result: result)
+          report = CashFlowReport.new(@project, cash_flow: @cash_flow, charts: charts, result: result)
           send_data report.render,
                     filename: report.filename,
                     type: "application/pdf",
@@ -80,7 +78,7 @@ module Admin
           redirect_to setup_project_cash_flow_path(@project, @cash_flow, step: "workbook"),
                       notice: "Cash flow '#{@cash_flow.name}' created — next, import the trade list + budget."
         else
-          redirect_to project_cash_flow_path(@project, @cash_flow),
+          redirect_to summary_project_cash_flow_path(@project, @cash_flow),
                       notice: "Cash flow '#{@cash_flow.name}' created — #{@cash_flow.stance_label}."
         end
       else
@@ -103,7 +101,7 @@ module Admin
     def update
       if @cash_flow.update(cash_flow_params)
         audit!(@cash_flow, :updated)
-        redirect_to project_cash_flow_path(@project, @cash_flow),
+        redirect_to summary_project_cash_flow_path(@project, @cash_flow),
                     notice: "Cash flow '#{@cash_flow.name}' updated."
       else
         render :edit, status: :unprocessable_entity
@@ -140,7 +138,7 @@ module Admin
     def make_default
       @cash_flow.make_default!
       audit!(@cash_flow, :updated, metadata: { "default" => true })
-      redirect_to project_cash_flow_path(@project, @cash_flow),
+      redirect_to summary_project_cash_flow_path(@project, @cash_flow),
                   notice: "'#{@cash_flow.name}' is now the default cash flow."
     end
 
@@ -158,6 +156,13 @@ module Admin
 
     def set_cash_flow
       @cash_flow = visible_cash_flows.find(params[:id])
+    end
+
+    def require_cash_flow_manager
+      return if @cash_flow.shareable_by?(Current.user)
+
+      redirect_to project_cash_flow_path(@project, @cash_flow),
+                  alert: "Only the cash flow's owner or an admin can change it."
     end
 
     def cash_flow_params

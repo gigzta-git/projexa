@@ -35,10 +35,12 @@ class TradeActivityExpandTest < ApplicationSystemTestCase
     assert_selector panel, visible: :visible
     assert_selector "#{panel} li", text: /Levels 1-2/
     assert_selector "#{button}[aria-expanded='true']"
+    assert_selector "#{button}[aria-label='Hide activities for Formwork']"
 
     find(button).click
     assert_selector panel, visible: :hidden
     assert_selector "#{button}[aria-expanded='false']"
+    assert_selector "#{button}[aria-label='Show activities for Formwork']"
   end
 
   test "a trade's activities expand from the Trade disciplines page too" do

@@ -21,9 +21,20 @@ module Admin
       # The list reads each project's stored summary; only a project whose facts
       # changed since its summary was built recalculates (once).
       @summaries = @projects.index_with(&:summary_data)
-      @cash_flows_by_project = CashFlow.where(project_id: @projects.map(&:id))
+      project_ids = @projects.map(&:id)
+      @cash_flows_by_project = CashFlow.where(project_id: project_ids)
                                        .visible_to(Current.user)
+                                       .includes(:owner)
                                        .ordered.group_by(&:project_id)
+      @cash_flow_counts = CashFlow.where(project_id: project_ids).group(:project_id).count
+      @display_cash_flows = {}
+      @projected_totals = {}
+      @projects.each do |project|
+        flows = @cash_flows_by_project[project.id] || []
+        display_flow = flows.find(&:default?) || flows.first
+        @display_cash_flows[project.id] = display_flow
+        @projected_totals[project.id] = ProjectForecast.projected_from_summary(@summaries[project], display_flow)
+      end
     end
 
     # The project has no landing screen any more: open its default cash flow
@@ -32,7 +43,7 @@ module Admin
       visible_flow = visible_cash_flows(@project).ordered.first
       if visible_flow
         remember_cash_flow(visible_flow)
-        redirect_to project_cash_flow_path(@project, visible_flow)
+        redirect_to summary_project_cash_flow_path(@project, visible_flow)
       elsif Current.user.client?
         redirect_to projects_path, alert: "This project has no cash flow shared with you yet."
       else
@@ -177,7 +188,7 @@ module Admin
         if @setup_step == "workbook"
           setup_project_cash_flow_path(@project, @setup_cash_flow, step: "schedule")
         else
-          project_cash_flow_path(@project, @setup_cash_flow)
+          summary_project_cash_flow_path(@project, @setup_cash_flow)
         end
       else
         project_imports_path(@project)
@@ -189,6 +200,8 @@ module Admin
     # trades, variations, confirmed certificates) with a Baseline switch where the
     # monthly values can be edited inline.
     def summary
+      # No visible cash flow falls back to a neutral balanced view, never another
+      # person's private cash flow settings.
       @cash_flow = visible_cash_flows(@project).ordered.first || CashFlow.new(name: CashFlow::DEFAULT_NAME,
                                                                               forecast_stance: "balanced")
       @summary_nested = false
@@ -242,7 +255,9 @@ module Admin
     def require_admin_for_project_settings
       return if Current.user&.staff?
 
-      redirect_to project_path(@project), alert: "Only an organization admin can change project settings."
+      target = visible_cash_flows(@project).ordered.first
+      redirect_to target ? project_cash_flow_path(@project, target) : projects_path,
+                  alert: "Only an organization admin can change project settings."
     end
 
     # Projects belong to an organization; the platform super admin has none.

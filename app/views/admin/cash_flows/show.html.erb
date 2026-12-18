@@ -1,4 +1,18 @@
 <div class="space-y-6">
+  <div class="flex flex-wrap items-end justify-between gap-4">
+    <div class="flex items-center gap-3">
+      <div>
+        <p class="text-xs font-semibold uppercase tracking-wider text-muted">
+          <%= link_to @project.name, project_path(@project), class: "hover:text-accent-strong" %> · cash flow
+        </p>
+        <h1 class="text-2xl font-bold text-foreground tracking-tight mt-1">Cash flow</h1>
+        <p class="text-sm text-muted mt-1">
+          <%= @cash_flow.name %> · <%= @cash_flow.stance_label %> cash flow
+        </p>
+      </div>
+    </div>
+  </div>
+
   <% if @project.trades.none? %>
     <% has_workbook = @project.imports.where.not(workbook_filename: [ nil, "" ]).exists? %>
     <% has_programme = @project.imports.where.not(programme_filename: [ nil, "" ]).exists? %>

@@ -1,9 +1,6 @@
 <div class="space-y-6">
   <div class="flex flex-wrap items-center justify-between gap-4">
     <div class="flex items-center gap-3">
-      <%= link_to project_home_path, class: "p-2 rounded-xl bg-surface border border-border-strong text-foreground hover:text-accent-strong transition", "aria-label": "Back" do %>
-        <%= icon "arrow-left", class: "w-5 h-5" %>
-      <% end %>
       <div>
         <p class="text-xs font-semibold uppercase tracking-wider text-muted">
           <%= link_to @project.name, project_home_path, class: "hover:text-accent-strong" %> · import report
@@ -23,6 +20,11 @@
 
   <% unless Current.user.client? %>
     <%= render "upload" %>
+  <% end %>
+
+  <% if @workbook_import || @programme_import %>
+    <%= render "files_used", project: @project,
+          workbook_import: @workbook_import, programme_import: @programme_import %>
   <% end %>
 
   <% if @report %>

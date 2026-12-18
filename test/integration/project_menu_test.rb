@@ -49,8 +49,7 @@ class ProjectMenuTest < ActionDispatch::IntegrationTest
       get path
       assert_response :success, "expected #{path} to render"
       assert_select "main [data-project-menu]", count: 1
-      menu = css_select("[data-project-menu]").first
-      assert_includes menu.text, @flow.name
+      assert_select "main [data-project-header]", text: /#{Regexp.escape(@flow.name)}/
       assert_select "[data-project-menu] a[href=?]", reporting_project_path(@project), text: "Reporting"
       assert_select "[data-project-menu] a[href=?]", summary_project_cash_flow_path(@project, @flow), text: "Summary"
       assert_select "[data-project-menu] a[href=?]", document_project_cash_flow_path(@project, @flow, format: :pdf), count: 0
@@ -71,8 +70,53 @@ class ProjectMenuTest < ActionDispatch::IntegrationTest
     get project_cash_flow_path(@project, @flow)
 
     assert_response :success
-    assert_select "[data-project-menu] h1", text: @flow.name, count: 1
-    assert_select "h1", count: 1
+    assert_select "[data-project-header]", text: /#{Regexp.escape(@flow.name)}/
+    assert_select "h1", text: "Cash flow", count: 1
+    assert_select "p", text: /#{Regexp.escape(@flow.name)} · Balanced cash flow/
+  end
+
+  test "project screens have no back arrow; the Cash flows breadcrumb and menu navigate instead" do
+    sign_in_as @admin
+
+    [ project_trade_disciplines_path(@project),
+      summary_project_cash_flow_path(@project, @flow),
+      project_cash_flow_path(@project, @flow),
+      reporting_project_path(@project) ].each do |path|
+      get path
+      assert_response :success
+      assert_select "[data-project-header] a[aria-label='Back']", count: 0
+      assert_select "[data-project-header] a[href=?]", projects_path(open: @project.id), text: "Cash flows"
+      assert_select "[data-project-menu] a[href=?]", project_cash_flow_path(@project, @flow), text: "Cash flow"
+    end
+  end
+
+  test "Summary is the first menu button and the selected button is highlighted" do
+    sign_in_as @admin
+
+    get summary_project_cash_flow_path(@project, @flow)
+    assert_response :success
+    buttons = css_select("[data-project-menu] > div > a").map(&:text)
+    assert_equal [ "Summary", "Cash flow", "Trade disciplines", "Payment certificates", "Reporting", "Imports", "Edit cash flow" ], buttons
+    assert_select "[data-project-menu] a.bg-accent", text: "Summary", count: 1
+    assert_select "[data-project-menu] a.bg-accent", count: 1
+
+    get project_cash_flow_path(@project, @flow)
+    assert_select "[data-project-menu] a.bg-accent", text: "Cash flow", count: 1
+
+    get reporting_project_path(@project)
+    assert_select "[data-project-menu] a.bg-accent", text: "Reporting", count: 1
+
+    get project_trade_disciplines_path(@project)
+    assert_select "[data-project-menu] a.bg-accent", text: "Trade disciplines", count: 1
+
+    get project_payment_certificates_path(@project)
+    assert_select "[data-project-menu] a.bg-accent", text: "Payment certificates", count: 1
+
+    get project_imports_path(@project)
+    assert_select "[data-project-menu] a.bg-accent", text: "Imports", count: 1
+
+    get edit_project_cash_flow_path(@project, @flow)
+    assert_select "[data-project-menu] a.bg-accent", text: "Edit cash flow", count: 1
   end
 
   test "other project screens keep their own heading and controls below the menu" do
@@ -133,7 +177,7 @@ class ProjectMenuTest < ActionDispatch::IntegrationTest
     follow_redirect!
     assert_response :success
     assert_select "[data-project-menu]"
-    assert_match(/no cash flow yet/, css_select("[data-project-menu]").first.text)
+    assert_match(/no cash flow yet/, css_select("[data-project-header]").first.text)
     assert_select "[data-project-menu] a[href=?]", reporting_project_path(@project), text: "Reporting"
     assert_select "[data-project-menu] a", text: "Summary", count: 0
     assert_select "[data-project-menu] a", text: "Cash flow PDF", count: 0
