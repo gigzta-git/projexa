@@ -103,6 +103,9 @@ Rails.application.routes.draw do
         get :document, action: :cash_flow
         # Deleting asks for the cash flow's name to be typed first.
         get :confirm_destroy
+        # Sharing a cash flow with other people who have access to its project.
+        get :share, to: "admin/cash_flow_shares#show"
+        patch :share, to: "admin/cash_flow_shares#update"
         # The first cash flow's guided setup: import the workbook, then the schedule.
         get "setup/:step", action: :setup, as: :setup
       end

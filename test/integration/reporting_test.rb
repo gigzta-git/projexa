@@ -172,6 +172,7 @@ class ReportingTest < ActionDispatch::IntegrationTest
     client = @org.users.create!(username: "reporting_client", email: "reporting_client@example.com",
                                 password: "Secret1*3*5*", password_confirmation: "Secret1*3*5*", role: :client)
     client.project_memberships.create!(project: @project)
+    @flow.cash_flow_shares.create!(user: client)
     sign_in_as client
 
     get reporting_project_path(@project)

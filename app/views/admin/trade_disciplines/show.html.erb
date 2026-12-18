@@ -17,21 +17,22 @@
         </p>
       </div>
     </div>
-    <div class="flex items-center gap-2">
+    <div class="flex flex-wrap items-end gap-2">
       <%= form_with url: project_trade_discipline_path(@project, @discipline), method: :get, class: "flex items-end gap-2" do |form| %>
         <div>
           <%= form.label :query, "Search trades", class: "form-label" %>
           <%= form.search_field :query, value: params[:query], placeholder: "Trade name",
-                class: "form-control w-56 px-3.5 py-2 text-sm" %>
+                class: "form-control h-10 w-56 px-3.5 text-sm" %>
         </div>
-        <%= form.submit "Search", class: "px-3.5 py-2 rounded-xl text-sm font-semibold form-submit transition cursor-pointer" %>
+        <%= form.submit "Search", class: "h-10 px-3.5 rounded-xl text-sm font-semibold form-submit transition cursor-pointer" %>
         <% if params[:query].present? %>
-          <%= link_to "Clear", project_trade_discipline_path(@project, @discipline), class: "form-cancel px-2 py-2 text-xs font-semibold" %>
+          <%= link_to "Clear", project_trade_discipline_path(@project, @discipline),
+                class: "form-cancel inline-flex h-10 items-center px-2 text-xs font-semibold" %>
         <% end %>
       <% end %>
       <% unless Current.user.client? %>
         <%= link_to "Add trade", new_project_trade_path(@project, discipline_id: @discipline.id),
-              class: "px-3.5 py-2 rounded-xl text-sm font-semibold bg-surface border border-border-strong hover:border-accent/40 transition" %>
+              class: "inline-flex h-10 items-center px-3.5 rounded-xl text-sm font-semibold bg-surface border border-border-strong hover:border-accent/40 transition" %>
       <% end %>
     </div>
   </div>

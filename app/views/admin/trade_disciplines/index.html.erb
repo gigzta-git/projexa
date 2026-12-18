@@ -19,11 +19,12 @@
       <div>
         <%= form.label :query, "Search", class: "form-label" %>
         <%= form.search_field :query, value: params[:query], placeholder: "Discipline or trade name",
-              class: "form-control w-64 px-3.5 py-2 text-sm" %>
+              class: "form-control h-10 w-64 px-3.5 text-sm" %>
       </div>
-      <%= form.submit "Search", class: "px-3.5 py-2 rounded-xl text-sm font-semibold form-submit transition cursor-pointer" %>
+      <%= form.submit "Search", class: "h-10 px-3.5 rounded-xl text-sm font-semibold form-submit transition cursor-pointer" %>
       <% if params[:query].present? %>
-        <%= link_to "Clear", project_trade_disciplines_path(@project), class: "form-cancel px-2 py-2 text-xs font-semibold" %>
+        <%= link_to "Clear", project_trade_disciplines_path(@project),
+              class: "form-cancel inline-flex h-10 items-center px-2 text-xs font-semibold" %>
       <% end %>
     <% end %>
   </div>

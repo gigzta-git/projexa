@@ -41,6 +41,8 @@ class ProjectsCashFlowsExpandTest < ActionDispatch::IntegrationTest
                   confirm_destroy_project_cash_flow_path(@project, @secondary_flow), text: "Remove"
     assert_select "#project-cash-flows-#{@project.id} a[href=?]", new_project_cash_flow_path(@project),
                   text: "New cash flow"
+    assert_select "#project-cash-flows-#{@project.id} a[href=?]",
+                  share_project_cash_flow_path(@project, @default_flow), text: "Share"
     assert_select "#project-cash-flows-#{@project.id} a[href=?]", edit_project_path(@project),
                   text: "Project settings"
   end
@@ -77,6 +79,7 @@ class ProjectsCashFlowsExpandTest < ActionDispatch::IntegrationTest
                                 password: "Secret1*3*5*", password_confirmation: "Secret1*3*5*", role: :client)
     client.project_memberships.create!(project: @project)
     client.project_memberships.create!(project: @other)
+    @default_flow.cash_flow_shares.create!(user: client)
     sign_in_as client
 
     get projects_path
@@ -84,7 +87,7 @@ class ProjectsCashFlowsExpandTest < ActionDispatch::IntegrationTest
 
     assert_select "#project-cash-flows-#{@project.id} a[href=?]",
                   project_cash_flow_path(@project, @default_flow), text: "Open"
-    assert_select "#project-cash-flows-#{@project.id} a", text: /Edit|Remove|New cash flow/, count: 0
+    assert_select "#project-cash-flows-#{@project.id} a", text: /Edit|Remove|New cash flow|Share/, count: 0
     assert_select "#project-cash-flows-#{@project.id} a[href=?]", edit_project_path(@project), count: 0
     assert_select "#project-cash-flows-#{@project.id} form", count: 0
     assert_select "#project-cash-flows-#{@other.id} a[href=?]", new_project_cash_flow_path(@other), count: 0

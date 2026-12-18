@@ -20,6 +20,9 @@ class User < ApplicationRecord
   # Members and clients only ever open the projects an admin has shared with them.
   has_many :project_memberships, dependent: :destroy
   has_many :shared_projects, through: :project_memberships, source: :project
+  has_many :owned_cash_flows, class_name: "CashFlow", foreign_key: :owner_id, dependent: :destroy
+  has_many :cash_flow_shares, dependent: :destroy
+  has_many :shared_cash_flows, through: :cash_flow_shares, source: :cash_flow
 
   # Served as uploaded (the browser downscales avatars before upload, see
   # avatar_preview_controller.js) — no server-side derivatives, so the app needs
@@ -145,13 +148,6 @@ class User < ApplicationRecord
   # see them read-only.
   def member_or_client?
     member? || client?
-  end
-
-  # The one project this person can open, when there is exactly one — the projects
-  # list skips itself in that case and opens it.
-  def sole_accessible_project
-    projects = accessible_projects.limit(2).to_a
-    projects.one? ? projects.first : nil
   end
 
   # Human-friendly role for badges/summaries.

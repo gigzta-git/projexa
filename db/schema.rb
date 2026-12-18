@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_01_04_000000) do
+ActiveRecord::Schema[8.1].define(version: 2026_01_05_000000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -84,6 +84,16 @@ ActiveRecord::Schema[8.1].define(version: 2026_01_04_000000) do
     t.index ["user_id"], name: "index_audit_events_on_user_id"
   end
 
+  create_table "cash_flow_shares", force: :cascade do |t|
+    t.bigint "cash_flow_id", null: false
+    t.bigint "user_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["cash_flow_id", "user_id"], name: "index_cash_flow_shares_on_cash_flow_id_and_user_id", unique: true
+    t.index ["cash_flow_id"], name: "index_cash_flow_shares_on_cash_flow_id"
+    t.index ["user_id"], name: "index_cash_flow_shares_on_user_id"
+  end
+
   create_table "cash_flows", force: :cascade do |t|
     t.bigint "project_id", null: false
     t.string "name", null: false
@@ -93,6 +103,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_01_04_000000) do
     t.boolean "default", default: false, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.bigint "owner_id"
+    t.index ["owner_id"], name: "index_cash_flows_on_owner_id"
     t.index ["project_id", "name"], name: "index_cash_flows_on_project_id_and_name", unique: true
     t.index ["project_id"], name: "index_cash_flows_on_one_default_per_project", unique: true, where: "\"default\""
     t.index ["project_id"], name: "index_cash_flows_on_project_id"
@@ -507,7 +519,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_01_04_000000) do
   add_foreign_key "activities", "projects"
   add_foreign_key "activity_links", "activities"
   add_foreign_key "activity_links", "trades"
+  add_foreign_key "cash_flow_shares", "cash_flows"
+  add_foreign_key "cash_flow_shares", "users"
   add_foreign_key "cash_flows", "projects"
+  add_foreign_key "cash_flows", "users", column: "owner_id"
   add_foreign_key "payment_certificate_lines", "payment_certificates", on_delete: :cascade
   add_foreign_key "payment_certificate_lines", "trades", on_delete: :nullify
   add_foreign_key "payment_certificates", "projects", on_delete: :cascade

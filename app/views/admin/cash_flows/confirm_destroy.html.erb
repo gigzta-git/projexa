@@ -25,7 +25,7 @@
         Only this named view is removed. The project's trades, costs, activities, delays, variations,
         imports and certificates are shared and stay on the project.
       </p>
-      <% if @project.cash_flows.count == 1 %>
+      <% if visible_cash_flows.count == 1 %>
         <p class="text-muted">
           This is the project's <span class="font-semibold text-foreground">only cash flow</span> — the project will
           have no cash flow until you create one again.

@@ -10,6 +10,8 @@ class ProjectMembership < ApplicationRecord
   validates :project_id, uniqueness: { scope: :user_id }
   validate :member_of_the_projects_organization
 
+  after_destroy :remove_cash_flow_shares
+
   # Makes this person's grants exactly the projects given (ids already scoped to
   # the organization). Admins open every project, so they carry no grants; a project
   # taken away cannot stay the person's remembered landing.
@@ -32,6 +34,12 @@ class ProjectMembership < ApplicationRecord
   end
 
   private
+
+  def remove_cash_flow_shares
+    CashFlowShare.joins(:cash_flow)
+                 .where(user_id: user_id, cash_flows: { project_id: project_id })
+                 .delete_all
+  end
 
   def member_of_the_projects_organization
     return if project.blank? || user.blank?

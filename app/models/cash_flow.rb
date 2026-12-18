@@ -20,6 +20,11 @@ class CashFlow < ApplicationRecord
   DEFAULT_NAME = "Balanced"
 
   belongs_to :project
+  belongs_to :owner, class_name: "User"
+  has_many :cash_flow_shares, dependent: :destroy
+  has_many :shared_with_users, through: :cash_flow_shares, source: :user
+
+  before_validation :assign_owner, on: :create
 
   validates :name, presence: true, uniqueness: { scope: :project_id, case_sensitive: false }
   validates :forecast_stance, inclusion: { in: STANCES.keys }
@@ -27,12 +32,45 @@ class CashFlow < ApplicationRecord
 
   scope :ordered, -> { order(default: :desc, id: :asc) }
 
+  # What a person can open: admins see every cash flow; a member or client sees
+  # the ones they own and the ones explicitly shared with them.
+  scope :visible_to, ->(user) {
+    if user.nil?
+      none
+    elsif user.staff?
+      all
+    else
+      shared_ids = CashFlowShare.where(user_id: user.id).select(:cash_flow_id)
+      where(owner_id: user.id).or(where(id: shared_ids))
+    end
+  }
+
   before_validation :apply_stance, if: :forecast_stance_changed?
   before_validation :mark_first_as_default, on: :create
   after_destroy :promote_replacement_default
   after_commit :clear_project_summary
 
   def stance_label = forecast_stance.to_s.humanize
+
+  def visible_to?(user)
+    return false unless user
+    return true if user.staff?
+    return true if owner_id == user.id
+
+    cash_flow_shares.exists?(user_id: user.id)
+  end
+
+  # Whether this person may manage who else can see the cash flow.
+  def shareable_by?(user)
+    return false unless user
+    user.staff? || owner_id == user.id
+  end
+
+  # People this cash flow can be shared with: members and clients who already
+  # have access to its project, apart from the owner (who always has it).
+  def shareable_users
+    project.members.where(role: %w[member client]).where.not(id: owner_id).order(:username)
+  end
 
   # Makes this the project's default cash flow (the one the projects list and plain
   # project links show).
@@ -45,6 +83,11 @@ class CashFlow < ApplicationRecord
   end
 
   private
+
+  def assign_owner
+    self.owner ||= Current.user || project&.organization&.users&.find_by(role: :admin) ||
+                   project&.organization&.users&.order(:id)&.first
+  end
 
   # Choosing a stance fills its two settings; "custom" keeps whatever is there.
   def apply_stance

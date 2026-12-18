@@ -58,8 +58,8 @@ module Admin
     end
 
     def new
-      source = @project.default_cash_flow
-      @first_cash_flow = @project.cash_flows.none?
+      source = visible_cash_flows.ordered.first
+      @first_cash_flow = visible_cash_flows.none?
       # The wizard runs only when the project is still empty: trades imported before
       # mean a first cash flow just shows the existing plan.
       @wizard = @first_cash_flow && @project.trades.none?
@@ -71,9 +71,9 @@ module Admin
     end
 
     def create
-      @first_cash_flow = @project.cash_flows.none?
+      @first_cash_flow = visible_cash_flows.none?
       @wizard = @first_cash_flow && @project.trades.none?
-      @cash_flow = @project.cash_flows.new(cash_flow_params)
+      @cash_flow = @project.cash_flows.new(cash_flow_params.merge(owner: Current.user))
       if @cash_flow.save
         audit!(@cash_flow, :created)
         if @wizard
@@ -127,7 +127,7 @@ module Admin
 
       @cash_flow.destroy
       audit!(@cash_flow, :deleted)
-      remaining = @project.cash_flows.ordered.to_a
+      remaining = visible_cash_flows.ordered.to_a
       message = "Cash flow '#{name}' removed."
       if remaining.empty?
         message += " The project's plan stays — create a cash flow to view it again."
@@ -157,7 +157,7 @@ module Admin
     end
 
     def set_cash_flow
-      @cash_flow = @project.cash_flows.find(params[:id])
+      @cash_flow = visible_cash_flows.find(params[:id])
     end
 
     def cash_flow_params

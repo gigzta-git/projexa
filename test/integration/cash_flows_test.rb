@@ -441,6 +441,8 @@ class CashFlowsTest < ActionDispatch::IntegrationTest
     client = @org.users.create!(username: "cf_client", email: "cf_client@example.com",
                                 password: "Secret1*3*5*", password_confirmation: "Secret1*3*5*", role: :client)
     client.project_memberships.create!(project: @project)
+    @default_flow.cash_flow_shares.create!(user: client)
+    flow.cash_flow_shares.create!(user: client)
     sign_in_as client
 
     second = @org.projects.create!(name: "Client list #{SecureRandom.hex(3)}", currency: "AUD")

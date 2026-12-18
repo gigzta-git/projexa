@@ -80,7 +80,9 @@ module Admin
     # touching the other months. A single on-date lump converts to monthly rows the
     # first time a cell is edited.
     def adjust_month
-      @summary_cash_flow = @project.cash_flows.find_by(id: params[:cash_flow_id]) if params[:cash_flow_id].present?
+      if params[:cash_flow_id].present?
+        @summary_cash_flow = visible_cash_flows(@project).find_by(id: params[:cash_flow_id])
+      end
       @summary_nested = @summary_cash_flow.present?
       @cash_flow = @summary_cash_flow
 
