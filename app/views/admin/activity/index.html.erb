@@ -27,8 +27,8 @@
       <%= form.label :to, "To", class: "form-label" %>
       <%= form.date_field :to, value: params[:to], class: "form-control px-3.5 py-2 text-sm" %>
     </div>
-    <%= form.submit "Filter", class: "px-3.5 py-2 rounded-xl text-sm font-semibold form-secondary transition cursor-pointer" %>
-    <%= link_to "Clear", admin_activity_index_path, class: "form-cancel px-2 py-2 text-xs font-semibold" %>
+    <%= form.submit "Filter", class: "app-button app-button--secondary" %>
+    <%= link_to "Clear", admin_activity_index_path, class: "app-button app-button--secondary" %>
   <% end %>
 
   <div class="rounded-2xl bg-surface border border-border overflow-hidden">

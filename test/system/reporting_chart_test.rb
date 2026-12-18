@@ -71,7 +71,7 @@ class ReportingChartTest < ApplicationSystemTestCase
     before_image = page.evaluate_script("document.querySelector('##{chart_id} canvas').toDataURL()")
 
     click_link "Next 12 months"
-    assert_selector "#reporting-timeframe [data-timeframe-preset='next_12'].bg-accent", text: "Next 12 months", wait: 5
+    assert_selector "#reporting-timeframe [data-timeframe-preset='next_12'].app-button--primary", text: "Next 12 months", wait: 5
     next_12 = (0..11).map { |offset| (Date.current.beginning_of_month >> offset).strftime("%b %y") }
     labels = wait_for_chart_labels(next_12)
     assert_equal 12, labels.length
@@ -93,7 +93,7 @@ class ReportingChartTest < ApplicationSystemTestCase
     )
 
     click_link "Next 12 months"
-    assert_selector "#reporting-timeframe [data-timeframe-preset='next_12'].bg-accent", text: "Next 12 months", wait: 5
+    assert_selector "#reporting-timeframe [data-timeframe-preset='next_12'].app-button--primary", text: "Next 12 months", wait: 5
     assert_equal before_toolbar["height"], page.evaluate_script(
       "document.querySelector('#reporting-timeframe').getBoundingClientRect().height"
     ), "the timeframe card should keep the same height"
@@ -105,7 +105,7 @@ class ReportingChartTest < ApplicationSystemTestCase
     ), "the controls should stay in the same row"
 
     click_link "All months"
-    assert_selector "#reporting-timeframe [data-timeframe-preset='all'].bg-accent", text: "All months", wait: 5
+    assert_selector "#reporting-timeframe [data-timeframe-preset='all'].app-button--primary", text: "All months", wait: 5
     assert_equal before_toolbar["height"], page.evaluate_script(
       "document.querySelector('#reporting-timeframe').getBoundingClientRect().height"
     ), "the timeframe card should keep the same height back on All months"
@@ -125,7 +125,7 @@ class ReportingChartTest < ApplicationSystemTestCase
     assert_includes pairs, [ "charts[]", "monthly_cash_flow_forecast" ]
 
     click_link "Next 12 months"
-    assert_selector "#reporting-timeframe [data-timeframe-preset='next_12'].bg-accent", text: "Next 12 months", wait: 5
+    assert_selector "#reporting-timeframe [data-timeframe-preset='next_12'].app-button--primary", text: "Next 12 months", wait: 5
     deadline = Time.now + 2
     pairs = []
     loop do
@@ -139,7 +139,7 @@ class ReportingChartTest < ApplicationSystemTestCase
     assert_includes pairs, [ "range", "next_12" ]
 
     click_link "All months"
-    assert_selector "#reporting-timeframe [data-timeframe-preset='all'].bg-accent", text: "All months", wait: 5
+    assert_selector "#reporting-timeframe [data-timeframe-preset='all'].app-button--primary", text: "All months", wait: 5
     sleep 0.1
     href = find("#reports a", text: "Open Cash flow PDF")["href"]
     pairs = URI.decode_www_form(URI(href).query)

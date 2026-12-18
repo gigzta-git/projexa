@@ -1,6 +1,12 @@
 <div class="space-y-6">
   <div class="flex flex-wrap items-end justify-between gap-4">
     <div class="flex items-center gap-3">
+      <%= link_to project_trade_disciplines_path(@project),
+            class: "app-button app-button--secondary app-button--icon",
+            title: "Back to trade disciplines",
+            aria: { label: "Back to trade disciplines" } do %>
+        <%= icon "arrow-left", class: "w-5 h-5" %>
+      <% end %>
       <div>
         <p class="text-xs font-semibold uppercase tracking-wider text-muted">
           <%= link_to @project.name, project_home_path, class: "hover:text-accent-strong" %> ·
@@ -16,9 +22,9 @@
     <div class="flex items-center gap-2">
       <% unless Current.user.client? %>
         <%= link_to "Edit trade", edit_project_trade_path(@project, @trade),
-              class: "px-3.5 py-2 rounded-xl text-sm font-semibold bg-surface border border-border-strong hover:border-accent/40 transition" %>
+              class: "app-button app-button--secondary" %>
         <% if @trade.origin == "client" %>
-          <%= button_to "Remove", project_trade_path(@project, @trade), method: :delete, form: { data: { turbo_confirm: "Remove #{@trade.name} and its money?" } }, class: "px-3 py-2 rounded-xl text-xs font-semibold text-danger-ink bg-danger/10 border border-danger/30 hover:bg-danger/20 cursor-pointer" %>
+          <%= button_to "Remove", project_trade_path(@project, @trade), method: :delete, form: { data: { turbo_confirm: "Remove #{@trade.name} and its money?" } }, class: "app-button app-button--danger" %>
         <% end %>
       <% end %>
     </div>
@@ -96,12 +102,23 @@
         <% @trade_activities.each do |activity| %>
           <li class="px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
             <div class="min-w-0">
-              <p class="text-foreground truncate"><%= activity.name %></p>
-              <p class="text-xs text-muted">
-                <%= activity.starts_on.strftime("%d %b %y") %> → <%= activity.finishes_on.strftime("%d %b %y") %>
-                · <%= activity.spread_label %>
-                <% if activity.spread == "on_date" %>· on <%= activity.occurs_on_date.strftime("%d %b %y") %><% end %>
-              </p>
+              <% if Current.user.client? %>
+                <p class="text-foreground truncate"><%= activity.name %></p>
+                <p class="text-xs text-muted">
+                  <%= activity.starts_on.strftime("%d %b %y") %> → <%= activity.finishes_on.strftime("%d %b %y") %>
+                  · <%= activity.spread_label %>
+                  <% if activity.spread == "on_date" %>· on <%= activity.occurs_on_date.strftime("%d %b %y") %><% end %>
+                </p>
+              <% else %>
+                <%= link_to edit_project_trade_activity_path(@project, @trade, activity), class: "block group" do %>
+                  <p class="text-foreground truncate group-hover:text-accent-strong"><%= activity.name %></p>
+                  <p class="text-xs text-muted">
+                    <%= activity.starts_on.strftime("%d %b %y") %> → <%= activity.finishes_on.strftime("%d %b %y") %>
+                    · <%= activity.spread_label %>
+                    <% if activity.spread == "on_date" %>· on <%= activity.occurs_on_date.strftime("%d %b %y") %><% end %>
+                  </p>
+                <% end %>
+              <% end %>
             </div>
             <div class="flex items-center gap-3">
               <span class="font-semibold text-foreground whitespace-nowrap"><%= cash(activity.amount_cents, @project) %></span>
@@ -174,9 +191,9 @@
             <%= form.search_field :activity_query, value: @activity_query, placeholder: "Search the programme, e.g. FRP level",
                   class: "form-control w-full px-3 py-2 text-sm" %>
           </div>
-          <%= form.submit "Find", class: "px-3 py-2 rounded-lg text-xs font-bold form-submit transition cursor-pointer" %>
+          <%= form.submit "Find", class: "app-button app-button--primary" %>
           <% if @activity_query.present? %>
-            <%= link_to "Clear", project_trade_path(@project, @trade), class: "form-cancel px-2 py-2 text-xs font-semibold" %>
+            <%= link_to "Clear", project_trade_path(@project, @trade), class: "app-button app-button--secondary" %>
           <% end %>
         <% end %>
 
@@ -189,7 +206,7 @@
                     <p class="text-foreground truncate"><%= activity.name %></p>
                     <p class="text-xs text-muted"><%= activity.span %></p>
                   </div>
-                  <%= button_to "Link", project_trade_activity_links_path(@project, @trade, activity_id: activity.id), method: :post, class: "px-3 py-1.5 rounded-lg text-xs font-bold form-submit transition cursor-pointer whitespace-nowrap" %>
+                  <%= button_to "Link", project_trade_activity_links_path(@project, @trade, activity_id: activity.id), method: :post, class: "app-button app-button--primary" %>
                 </li>
               <% end %>
             </ul>
@@ -308,7 +325,7 @@
             <%= form.text_field :label, placeholder: "e.g. March rain", class: "form-control w-full px-3 py-2 text-sm" %>
           </div>
           <%= form.submit "Record delay",
-                class: "px-4 py-2 rounded-xl text-xs font-bold form-submit transition cursor-pointer" %>
+                class: "app-button app-button--primary" %>
         </div>
       <% end %>
       <p class="form-help mt-2">

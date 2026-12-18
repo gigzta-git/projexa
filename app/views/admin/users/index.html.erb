@@ -9,10 +9,10 @@
     <div class="flex items-center gap-2">
       <% if Current.user.admin? %>
         <%= link_to "Invite someone", new_admin_invitation_path,
-              class: "px-3.5 py-2 rounded-xl text-sm font-semibold bg-surface border border-border-strong hover:border-accent/40 transition" %>
+              class: "app-button app-button--secondary" %>
       <% end %>
       <%= link_to "New user", new_admin_user_path,
-            class: "px-4 py-2 rounded-xl text-sm font-bold bg-accent text-on-dark hover:bg-accent-dark transition" %>
+            class: "app-button app-button--primary" %>
     </div>
   </div>
 
@@ -28,9 +28,9 @@
             options_for_select([ [ "Everyone", "" ], [ "Admins", "admin" ], [ "Members", "member" ], [ "Clients", "client" ], [ "Pending", "pending" ] ], params[:role]),
             {}, class: "form-control px-3.5 py-2 text-sm" %>
     </div>
-    <%= form.submit "Filter", class: "px-3.5 py-2 rounded-xl text-sm font-semibold form-secondary transition cursor-pointer" %>
+    <%= form.submit "Filter", class: "app-button app-button--secondary" %>
     <% if params[:query].present? || params[:role].present? %>
-      <%= link_to "Clear", admin_users_path, class: "form-cancel px-2 py-2 text-xs font-semibold" %>
+      <%= link_to "Clear", admin_users_path, class: "app-button app-button--secondary" %>
     <% end %>
   <% end %>
 

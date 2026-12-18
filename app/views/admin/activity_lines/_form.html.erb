@@ -1,7 +1,7 @@
 <%# locals: (activity:, project:, url:, method:, help_text:, return_to: nil) %>
 <% editing = activity.persisted? %>
 <% amount_value = activity.amount.presence || (activity.amount_cents ? format("%.2f", activity.amount_cents / 100.0) : "") %>
-<%= form_with model: activity, url: url, method: method, class: "space-y-4" do |form| %>
+<%= form_with model: activity, url: url, method: method, class: "activity-form space-y-4" do |form| %>
   <%= hidden_field_tag :return_to, return_to if return_to.present? %>
   <% if activity.errors.any? %>
     <div class="p-3 bg-danger/10 border border-danger/40 text-danger-ink rounded-xl text-xs">
@@ -11,8 +11,8 @@
     </div>
   <% end %>
 
-  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
-    <div class="sm:col-span-2">
+  <div class="activity-form-grid">
+    <div class="activity-form-name">
       <%= form.label :name, "Activity", class: "form-label" %>
       <%= form.text_field :name, required: true, placeholder: "e.g. Level 3 formwork",
             class: "form-control w-full px-3 py-2 text-sm" %>
@@ -34,7 +34,7 @@
       <%= form.label :finishes_on, "Finish", class: "form-label" %>
       <%= form.date_field :finishes_on, required: true, class: "form-control w-full px-3 py-2 text-sm" %>
     </div>
-    <div>
+    <div class="activity-form-spread">
       <%= form.label :spread, "How it sits in time", class: "form-label" %>
       <%= form.select :spread, ActivityLine::SPREAD_LABELS.map { |key, label| [ label, key ] }, {},
             class: "form-control w-full px-3 py-2 text-sm" %>
@@ -47,7 +47,7 @@
 
   <div class="flex flex-wrap items-center gap-3">
     <%= form.submit(editing ? "Save activity" : "Add activity",
-          class: "px-4 py-2 rounded-xl text-xs font-bold form-submit transition cursor-pointer") %>
+          class: "app-button app-button--primary") %>
     <p class="form-help"><%= help_text %></p>
   </div>
 <% end %>

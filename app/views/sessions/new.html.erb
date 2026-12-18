@@ -48,7 +48,7 @@
       </div>
 
       <div class="pt-2">
-        <%= form.submit "Sign in", class: "w-full min-h-[44px] py-3 px-4 rounded-xl text-base font-bold form-submit transition shadow-lg shadow-primary/10 cursor-pointer text-center" %>
+        <%= form.submit "Sign in", class: "app-button app-button--primary app-button--block" %>
       </div>
     <% end %>
 
@@ -73,7 +73,7 @@
                   { include_blank: "Choose a user" }, class: "form-control w-full px-3 py-2 text-sm" %>
           </div>
           <%= form.submit "Sign in as",
-                class: "px-3 py-2 rounded-xl text-xs font-bold form-secondary transition cursor-pointer" %>
+                class: "app-button app-button--secondary" %>
         <% end %>
       </div>
     <% end %>

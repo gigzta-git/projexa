@@ -1,7 +1,7 @@
 <div class="max-w-3xl mx-auto space-y-6">
   <div class="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-border">
     <div class="flex items-center gap-4">
-      <%= link_to admin_users_path, class: "p-2 rounded-xl bg-surface border border-border-strong text-foreground hover:bg-background transition" do %>
+      <%= link_to admin_users_path, class: "app-button app-button--secondary app-button--icon" do %>
         <%= icon "arrow-left", class: "w-5 h-5" %>
       <% end %>
       <div class="flex items-center gap-3 min-w-0">
@@ -15,9 +15,9 @@
 
     <div class="flex items-center gap-2">
       <%= link_to "Edit", edit_admin_user_path(@user),
-            class: "px-3.5 py-2 rounded-xl text-sm font-semibold bg-surface border border-border-strong hover:border-accent/40 transition" %>
+            class: "app-button app-button--secondary" %>
       <% unless @user == Current.user || @user.super_admin? %>
-        <%= button_to "Delete", admin_user_path(@user), method: :delete, form: { data: { turbo_confirm: "Delete #{@user.username}? This cannot be undone." } }, class: "px-3.5 py-2 rounded-xl text-sm font-semibold text-danger-ink bg-danger/10 border border-danger/30 hover:bg-danger/20 transition cursor-pointer" %>
+        <%= button_to "Delete", admin_user_path(@user), method: :delete, form: { data: { turbo_confirm: "Delete #{@user.username}? This cannot be undone." } }, class: "app-button app-button--danger" %>
       <% end %>
     </div>
   </div>
@@ -54,7 +54,7 @@
     <% if @user.invited? && Current.user.admin? %>
       <div class="mt-5 pt-4 border-t border-border flex flex-wrap items-center justify-between gap-3">
         <p class="text-xs text-muted">This invitation hasn't been accepted yet.</p>
-        <%= button_to "Resend invitation", resend_invitation_admin_user_path(@user), method: :post, class: "px-3 py-1.5 rounded-lg text-xs font-semibold form-submit transition cursor-pointer" %>
+        <%= button_to "Resend invitation", resend_invitation_admin_user_path(@user), method: :post, class: "app-button app-button--primary" %>
       </div>
     <% end %>
 
@@ -69,7 +69,7 @@
                 "This person can sign in, manage their own account and open any projects shared with them."
               end %>
         </p>
-        <%= button_to @user.admin? ? "Make member" : "Make admin", toggle_role_admin_user_path(@user), method: :patch, class: "px-3 py-1.5 rounded-lg text-xs font-semibold form-secondary transition cursor-pointer" %>
+        <%= button_to @user.admin? ? "Make member" : "Make admin", toggle_role_admin_user_path(@user), method: :patch, class: "app-button app-button--secondary" %>
       </div>
     <% end %>
   </section>
@@ -105,7 +105,7 @@
               label: "Confirm password", required: true, autocomplete: "new-password", ignore_autofill: true %>
       </div>
       <%= form.submit "Set password",
-            class: "px-4 py-2 rounded-xl text-xs font-bold form-submit transition cursor-pointer" %>
+            class: "app-button app-button--primary" %>
     <% end %>
   </section>
 
@@ -132,7 +132,7 @@
             <% end %>
           </div>
           <%= form.submit "Save access",
-                class: "px-4 py-2 rounded-xl text-xs font-bold form-submit transition cursor-pointer" %>
+                class: "app-button app-button--primary" %>
         <% end %>
       <% else %>
         <p class="text-xs text-muted">No projects yet — create one and it can be shared with this member or client.</p>

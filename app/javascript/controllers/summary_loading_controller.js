@@ -8,7 +8,7 @@ import { Controller } from "@hotwired/stimulus"
 export default class extends Controller {
   connect() {
     this.loading = false
-    this.previousClasses = null
+    this.previousStates = null
     this.boundClick = this.click.bind(this)
     this.boundFinish = this.finish.bind(this)
     this.boundError = this.error.bind(this)
@@ -43,8 +43,11 @@ export default class extends Controller {
 
   start(link) {
     this.loading = true
-    this.previousClasses = new Map(
-      this.toggleLinks.map((toggle) => [toggle, toggle.className])
+    this.previousStates = new Map(
+      this.toggleLinks.map((toggle) => [toggle, {
+        className: toggle.className,
+        ariaCurrent: toggle.getAttribute("aria-current")
+      }])
     )
     this.markSelected(link)
     this.element.classList.add("summary-loading")
@@ -57,19 +60,24 @@ export default class extends Controller {
     const group = link.closest("[data-summary-group]")
     if (!group) return
     this.toggleLinksFor(group).forEach((toggle) => {
-      toggle.classList.remove("bg-accent", "text-on-dark")
-      toggle.classList.add("text-muted", "hover:text-foreground")
+      toggle.classList.remove("app-button--primary")
+      toggle.classList.add("app-button--secondary")
+      toggle.removeAttribute("aria-current")
     })
-    link.classList.remove("text-muted", "hover:text-foreground")
-    link.classList.add("bg-accent", "text-on-dark")
+    link.classList.remove("app-button--secondary")
+    link.classList.add("app-button--primary")
+    link.setAttribute("aria-current", "true")
   }
 
   restoreSelection() {
-    if (!this.previousClasses) return
-    this.previousClasses.forEach((className, toggle) => {
-      if (toggle.isConnected) toggle.className = className
+    if (!this.previousStates) return
+    this.previousStates.forEach((state, toggle) => {
+      if (!toggle.isConnected) return
+      toggle.className = state.className
+      if (state.ariaCurrent === null) toggle.removeAttribute("aria-current")
+      else toggle.setAttribute("aria-current", state.ariaCurrent)
     })
-    this.previousClasses = null
+    this.previousStates = null
   }
 
   error() {
@@ -80,7 +88,7 @@ export default class extends Controller {
 
   finish() {
     this.loading = false
-    this.previousClasses = null
+    this.previousStates = null
     this.element.classList.remove("summary-loading")
     this.element.removeAttribute("aria-busy")
   }

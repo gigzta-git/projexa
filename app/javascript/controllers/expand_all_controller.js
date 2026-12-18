@@ -2,12 +2,16 @@ import { Controller } from "@hotwired/stimulus"
 
 // Opens every discipline accordion at once — and closes them again. The label
 // follows the state, including when single disciplines are opened or closed by hand.
+// When a persist key is supplied, the open disciplines are remembered for the
+// browser session, so returning to the list restores them.
 export default class extends Controller {
   static targets = ["button"]
+  static values = { persistKey: String }
 
   connect() {
-    this.onToggle = () => this.updateLabel()
+    this.onToggle = () => { this.save(); this.updateLabel() }
     this.details.forEach((details) => details.addEventListener("toggle", this.onToggle))
+    this.restore()
     this.updateLabel()
   }
 
@@ -18,7 +22,44 @@ export default class extends Controller {
   toggle() {
     const open = !this.allOpen()
     this.details.forEach((details) => { details.open = open })
+    this.save()
     this.updateLabel()
+  }
+
+  restore() {
+    if (!this.hasPersistKeyValue) return
+    const openIds = this.storedIds()
+    if (!openIds) return
+    this.details.forEach((details) => {
+      details.open = openIds.includes(String(details.dataset.disciplineId))
+    })
+  }
+
+  save() {
+    if (!this.hasPersistKeyValue) return
+    const openIds = this.details
+      .filter((details) => details.open)
+      .map((details) => String(details.dataset.disciplineId))
+    try {
+      sessionStorage.setItem(this.storageKey, JSON.stringify(openIds))
+    } catch (_error) {
+      // Storage can be unavailable (private mode); expansion still works for this page view.
+    }
+  }
+
+  storedIds() {
+    try {
+      const raw = sessionStorage.getItem(this.storageKey)
+      if (raw === null) return null
+      const parsed = JSON.parse(raw)
+      return Array.isArray(parsed) ? parsed.map(String) : null
+    } catch (_error) {
+      return null
+    }
+  }
+
+  get storageKey() {
+    return `projexa:${this.persistKeyValue}`
   }
 
   get details() {

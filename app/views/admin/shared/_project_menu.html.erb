@@ -9,7 +9,7 @@
 <% edit_cash_flow_active = controller_name == "cash_flows" &&
                             %w[edit new setup confirm_destroy].include?(action_name) %>
 
-<% nav_class = ->(active) { "px-3.5 py-2 rounded-xl text-sm font-semibold transition #{active ? 'bg-accent text-on-dark' : 'bg-surface border border-border-strong hover:border-accent/40'}" } %>
+<% nav_class = ->(active) { "app-button #{active ? 'app-button--primary' : 'app-button--secondary'}" } %>
 <div class="pb-3" data-project-header>
   <div>
     <p class="text-xs font-semibold uppercase tracking-wider text-muted">

@@ -35,21 +35,25 @@
       </div>
     </div>
     <div class="flex flex-wrap items-center gap-2 md:flex-nowrap md:justify-end" data-summary-controls>
-      <div class="flex items-center gap-1.5 rounded-xl bg-surface border border-border p-1" data-summary-group="side">
+      <div class="flex items-center gap-2" data-summary-group="side" role="group" aria-label="Forecast side">
         <%= link_to "Forecast", forecast_path,
               data: { action: "click->summary-scroll#rememberScroll", summary_toggle: "" },
-              class: "px-3 py-1.5 rounded-lg text-xs font-semibold transition #{baseline ? 'text-muted hover:text-foreground' : 'bg-accent text-on-dark'}" %>
+              aria: { current: baseline ? nil : "true" },
+              class: "app-button #{baseline ? 'app-button--secondary' : 'app-button--primary'}" %>
         <%= link_to "Baseline", baseline_path,
               data: { action: "click->summary-scroll#rememberScroll", summary_toggle: "" },
-              class: "px-3 py-1.5 rounded-lg text-xs font-semibold transition #{baseline ? 'bg-accent text-on-dark' : 'text-muted hover:text-foreground'}" %>
+              aria: { current: baseline ? "true" : nil },
+              class: "app-button #{baseline ? 'app-button--primary' : 'app-button--secondary'}" %>
       </div>
-      <div class="flex items-center gap-1.5 rounded-xl bg-surface border border-border p-1" data-summary-group="mode">
+      <div class="flex items-center gap-2" data-summary-group="mode" role="group" aria-label="Cell display">
         <%= link_to "Amounts", mode_path.call("amount"),
               data: { action: "click->summary-scroll#rememberScroll", summary_toggle: "" },
-              class: "px-3 py-1.5 rounded-lg text-xs font-semibold transition #{@percent ? 'text-muted hover:text-foreground' : 'bg-accent text-on-dark'}" %>
+              aria: { current: @percent ? nil : "true" },
+              class: "app-button #{@percent ? 'app-button--secondary' : 'app-button--primary'}" %>
         <%= link_to "Percentage", mode_path.call("percent"),
               data: { action: "click->summary-scroll#rememberScroll", summary_toggle: "" },
-              class: "px-3 py-1.5 rounded-lg text-xs font-semibold transition #{@percent ? 'bg-accent text-on-dark' : 'text-muted hover:text-foreground'}" %>
+              aria: { current: @percent ? "true" : nil },
+              class: "app-button #{@percent ? 'app-button--primary' : 'app-button--secondary'}" %>
       </div>
     </div>
   </div>

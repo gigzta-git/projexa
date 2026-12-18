@@ -31,11 +31,11 @@
           <% if output.server? %>
             <%= link_to output.label,
                   reporting_output_project_path(@project, chart_key: chart.key, output: output.key, **chart.timeframe.query_params),
-                  class: "px-3.5 py-2 rounded-xl text-sm font-semibold bg-surface border border-border-strong hover:border-accent/40 transition",
+                  class: "app-button app-button--secondary",
                   data: { reporting_output: output.key } %>
           <% else %>
             <button type="button"
-                    class="px-3.5 py-2 rounded-xl text-sm font-semibold bg-surface border border-border-strong hover:border-accent/40 transition cursor-pointer"
+                    class="app-button app-button--secondary"
                     data-action="click->reporting-chart#<%= output.client_action %>"
                     data-reporting-output="<%= output.key %>">
               <%= output.label %>

@@ -15,10 +15,10 @@
     <div class="flex items-center gap-2">
       <% unless Current.user.client? %>
         <%= link_to "Edit variation", edit_project_variation_path(@project, @variation),
-              class: "px-3.5 py-2 rounded-xl text-sm font-semibold bg-surface border border-border-strong hover:border-accent/40 transition" %>
+              class: "app-button app-button--secondary" %>
         <%= button_to "Remove", project_variation_path(@project, @variation), method: :delete,
               form: { data: { turbo_confirm: "Remove #{@variation.description}?" } },
-              class: "px-3 py-2 rounded-xl text-xs font-semibold text-danger-ink bg-danger/10 border border-danger/30 hover:bg-danger/20 cursor-pointer" %>
+              class: "app-button app-button--danger" %>
       <% end %>
     </div>
   </div>
@@ -73,7 +73,14 @@
         <% @activities.each do |activity| %>
           <li class="px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
             <div class="min-w-0">
-              <p class="text-foreground truncate"><%= activity.name %></p>
+              <p class="text-foreground truncate">
+                <% if Current.user.client? %>
+                  <%= activity.name %>
+                <% else %>
+                  <%= link_to activity.name, edit_project_variation_activity_path(@project, @variation, activity),
+                        class: "hover:text-accent-strong" %>
+                <% end %>
+              </p>
               <p class="text-xs text-muted">
                 <%= activity.window_label %> · <%= activity.spread_label %>
                 <% if activity.spread == "on_date" %>· on <%= activity.occurs_on_date.strftime("%d %b %y") %><% end %>

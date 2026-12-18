@@ -215,7 +215,7 @@
                       <%= hidden_field_tag :import_id, report.id %>
                       <%= text_field_tag :activity_pattern, trade.activity_pattern, placeholder: "e.g. substation, sewer",
                             class: "form-control w-44 px-2.5 py-1.5 text-xs", "aria-label": "Match pattern for #{trade.name}" %>
-                      <%= submit_tag "Match", class: "px-2.5 py-1.5 rounded-lg text-xs font-bold form-submit transition cursor-pointer" %>
+                      <%= submit_tag "Match", class: "app-button app-button--primary" %>
                     <% end %>
                   <% end %>
                 </td>
@@ -266,7 +266,7 @@
           <%= form.search_field :activity_query, value: @activity_query, placeholder: "e.g. substation, stormwater",
                 class: "form-control w-full px-3 py-2 text-sm" %>
         </div>
-        <%= form.submit "Search", class: "px-3.5 py-2 rounded-xl text-sm font-semibold form-submit transition cursor-pointer" %>
+        <%= form.submit "Search", class: "app-button app-button--primary" %>
         <% if @activity_query.present? %>
           <%= link_to "Clear", project_imports_path(@project, anchor: "unlinked"), class: "px-2 py-2 text-xs font-semibold text-navy-soft hover:text-navy" %>
         <% end %>
@@ -299,7 +299,7 @@
                           grouped_options_for_select(@linkable_trades.group_by { |t| t.trade_discipline.name }.map { |d, ts| [ d, ts.map { |t| [ t.name, t.id ] } ] }, params[:trade_id]),
                           prompt: "Choose a trade", class: "form-control w-56 px-2.5 py-1.5 text-xs",
                           "aria-label": "Link #{activity.name} to a trade" %>
-                    <%= submit_tag "Link", class: "px-2.5 py-1.5 rounded-lg text-xs font-bold form-submit transition cursor-pointer" %>
+                    <%= submit_tag "Link", class: "app-button app-button--primary" %>
                   <% end %>
                 </td>
               <% end %>

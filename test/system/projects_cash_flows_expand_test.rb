@@ -34,9 +34,41 @@ class ProjectsCashFlowsDisclosureTest < ApplicationSystemTestCase
     assert_selector "#{panel} li", text: /default/
     assert_selector "#{panel} li a", text: "Open"
     assert_selector "#{panel} li a", text: "Edit"
+    assert_selector "#{panel} li button", text: "Make default"
+    assert_selector "#{panel} li a", text: "Delete cash flow"
     assert_selector "#project-cash-flows-#{@other.id}", visible: :hidden
     assert_selector "#{button}[aria-expanded='true']"
     assert_selector "#{button}[aria-label='Hide cash flows for #{@project.name}']"
+
+    metrics = page.evaluate_script(<<~JS)
+      (() => {
+        const panel = document.querySelector("#{panel}")
+        return [...panel.querySelectorAll("li")].map((li) => {
+          const rects = {}
+          for (const el of li.querySelectorAll("a, button")) {
+            const text = el.textContent.trim()
+            if (["Open", "Share", "Edit", "Delete cash flow"].includes(text)) {
+              const r = el.getBoundingClientRect()
+              rects[text] = { left: r.left, top: r.top, height: r.height }
+            }
+          }
+          return rects
+        })
+      })()
+    JS
+    assert_equal 2, metrics.length
+    metrics.each do |row|
+      base = row["Open"]
+      %w[Share Edit Delete].each do |name|
+        label = name == "Delete" ? "Delete cash flow" : name
+        assert_in_delta base["top"], row[label]["top"], 1.0,
+                        "#{label} should line up with the other actions"
+        assert_in_delta base["height"], row[label]["height"], 1.0,
+                        "#{label} should have the same button height"
+      end
+    end
+    assert_in_delta metrics[0]["Open"]["left"], metrics[1]["Open"]["left"], 1.0,
+                    "both rows' action groups should align on the right"
 
     find(button).click
     assert_selector panel, visible: :hidden

@@ -3,7 +3,7 @@
   <!-- Header -->
   <div class="flex items-center justify-between pb-4 border-b border-border">
     <div class="flex items-center gap-3">
-      <%= link_to edit_user_path, class: "p-2 rounded-xl bg-surface border border-border-strong text-foreground hover:text-accent-strong transition", data: { controller: "go-back", action: "click->go-back#back" } do %>
+      <%= link_to edit_user_path, class: "app-button app-button--secondary app-button--icon", data: { controller: "go-back", action: "click->go-back#back" } do %>
         <%= icon "arrow-left", class: "w-5 h-5" %>
       <% end %>
       <div>
@@ -60,7 +60,7 @@
       </div>
 
       <div class="pt-2">
-        <%= form.submit "Update password", class: "w-full min-h-[44px] py-3 px-4 rounded-xl text-base font-bold form-submit transition shadow-lg shadow-primary/10 cursor-pointer text-center" %>
+        <%= form.submit "Update password", class: "app-button app-button--primary app-button--block" %>
       </div>
     <% end %>
   </div>

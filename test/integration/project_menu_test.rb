@@ -97,26 +97,26 @@ class ProjectMenuTest < ActionDispatch::IntegrationTest
     assert_response :success
     buttons = css_select("[data-project-menu] > div > a").map(&:text)
     assert_equal [ "Summary", "Cash flow", "Trade disciplines", "Payment certificates", "Reporting", "Imports", "Edit cash flow" ], buttons
-    assert_select "[data-project-menu] a.bg-accent", text: "Summary", count: 1
-    assert_select "[data-project-menu] a.bg-accent", count: 1
+    assert_select "[data-project-menu] a.app-button--primary", text: "Summary", count: 1
+    assert_select "[data-project-menu] a.app-button--primary", count: 1
 
     get project_cash_flow_path(@project, @flow)
-    assert_select "[data-project-menu] a.bg-accent", text: "Cash flow", count: 1
+    assert_select "[data-project-menu] a.app-button--primary", text: "Cash flow", count: 1
 
     get reporting_project_path(@project)
-    assert_select "[data-project-menu] a.bg-accent", text: "Reporting", count: 1
+    assert_select "[data-project-menu] a.app-button--primary", text: "Reporting", count: 1
 
     get project_trade_disciplines_path(@project)
-    assert_select "[data-project-menu] a.bg-accent", text: "Trade disciplines", count: 1
+    assert_select "[data-project-menu] a.app-button--primary", text: "Trade disciplines", count: 1
 
     get project_payment_certificates_path(@project)
-    assert_select "[data-project-menu] a.bg-accent", text: "Payment certificates", count: 1
+    assert_select "[data-project-menu] a.app-button--primary", text: "Payment certificates", count: 1
 
     get project_imports_path(@project)
-    assert_select "[data-project-menu] a.bg-accent", text: "Imports", count: 1
+    assert_select "[data-project-menu] a.app-button--primary", text: "Imports", count: 1
 
     get edit_project_cash_flow_path(@project, @flow)
-    assert_select "[data-project-menu] a.bg-accent", text: "Edit cash flow", count: 1
+    assert_select "[data-project-menu] a.app-button--primary", text: "Edit cash flow", count: 1
   end
 
   test "other project screens keep their own heading and controls below the menu" do

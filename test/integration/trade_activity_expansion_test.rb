@@ -53,7 +53,8 @@ class TradeActivityExpansionTest < ActionDispatch::IntegrationTest
     assert_select "button[aria-controls=?]", "trade-activities-#{@trade.id}"
     assert_select "tr#trade-activities-#{@trade.id}[hidden] td[colspan='5']", count: 1
     assert_select "#trade-activities-#{@trade.id}", text: /Levels 1-2/
-    assert_select "#trade-activities-#{@trade.id} a[href*=?]", "return_to", count: 1
+    assert_select "#trade-activities-#{@trade.id} a[href*=?]", "return_to", text: /Levels 1-2/, count: 1
+    assert_select "#trade-activities-#{@trade.id} a[href*=?]", "return_to", count: 2
     assert_select "button[aria-controls=?]", "trade-activities-#{@empty_trade.id}", count: 0
   end
 

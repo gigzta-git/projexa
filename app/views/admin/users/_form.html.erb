@@ -20,7 +20,7 @@
         <p class="form-help">Shown next to their name. PNG, JPEG or WEBP.</p>
         <%= form.file_field :avatar, accept: "image/png,image/jpeg,image/webp",
               data: { avatar_preview_target: "input", action: "avatar-preview#change" },
-              class: "form-file form-help block w-full text-xs file:mr-4 file:py-2 file:px-4 file:rounded-xl file:text-xs cursor-pointer" %>
+              class: "form-file form-help block w-full text-xs file:mr-4 cursor-pointer" %>
         <% if user.avatar.attached? %>
           <label class="inline-flex items-center gap-2 mt-1 text-xs text-form-label hover:text-danger cursor-pointer">
             <%= form.check_box :remove_avatar, { class: "form-checkbox" }, "1", "0" %>
@@ -117,8 +117,8 @@
 
     <div class="flex flex-wrap items-center gap-3 pt-2">
       <%= form.submit(new_record ? "Create user" : "Save changes",
-            class: "px-4 py-2.5 rounded-xl text-sm font-bold form-submit transition cursor-pointer") %>
-      <%= link_to "Cancel", admin_users_path, class: "form-cancel px-3 py-2 text-sm font-semibold" %>
+            class: "app-button app-button--primary") %>
+      <%= link_to "Cancel", admin_users_path, class: "app-button app-button--secondary" %>
     </div>
   <% end %>
 </div>

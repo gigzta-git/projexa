@@ -38,8 +38,8 @@
       <% end %>
 
       <div class="flex flex-wrap items-center gap-3">
-        <%= form.submit "Save sharing", class: "px-4 py-2.5 rounded-xl text-sm font-bold form-submit transition cursor-pointer" %>
-        <%= link_to "Cancel", projects_path(open: @project.id), class: "form-cancel px-3 py-2 text-sm font-semibold" %>
+        <%= form.submit "Save sharing", class: "app-button app-button--primary" %>
+        <%= link_to "Cancel", projects_path(open: @project.id), class: "app-button app-button--secondary" %>
       </div>
     <% end %>
   </div>

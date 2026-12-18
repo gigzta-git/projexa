@@ -8,7 +8,7 @@
     </div>
     <% if Current.user.admin? %>
       <%= link_to "Invite someone", new_admin_invitation_path,
-            class: "px-4 py-2 rounded-xl text-sm font-bold bg-accent text-on-dark hover:bg-accent-dark transition" %>
+            class: "app-button app-button--primary" %>
     <% end %>
   </div>
 
@@ -30,7 +30,7 @@
         <p class="mt-2 text-3xl font-bold text-foreground"><%= @organization_count %></p>
       </div>
       <%= link_to "View all", admin_organizations_path,
-            class: "px-3 py-1.5 rounded-lg text-xs font-semibold bg-background border border-border-strong hover:border-accent/40 transition" %>
+            class: "app-button app-button--secondary" %>
     </div>
   <% end %>
 
