@@ -73,8 +73,8 @@ class TradeActivityExpandTest < ApplicationSystemTestCase
     assert_selector panel, visible: :visible
 
     click_link "Formwork"
-    assert_link "Back to trade disciplines", href: project_trade_disciplines_path(@project)
-    click_link "Back to trade disciplines"
+    assert_selector "a[aria-label='Back'][href='#{project_trade_disciplines_path(@project)}']"
+    find("a[aria-label='Back']").click
 
     assert_selector "#{details_selector}[open]"
     assert_selector panel, visible: :visible

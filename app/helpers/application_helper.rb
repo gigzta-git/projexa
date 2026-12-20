@@ -29,12 +29,19 @@ module ApplicationHelper
   end
 
   # A cell's share of a total as a signed percentage ("25%"), or "—" when either is
-  # zero (no base to take a percentage of).
+  # zero (no base to take a percentage of). Small non-zero shares keep enough
+  # decimals to stay accurate instead of rounding to misleading repeated values.
   def percent_of(cents, total_cents)
     return "—" if total_cents.to_i.zero? || cents.to_i.zero?
 
     value = cents.to_f / total_cents.to_f * 100
-    formatted = number_to_percentage(value.abs, precision: 1, strip_insignificant_zeros: true)
+    absolute = value.abs
+    precision = absolute >= 1 ? 1 : 4
+    formatted = if absolute < 0.00005
+                  "<0.0001%"
+    else
+                  number_to_percentage(absolute, precision: precision, strip_insignificant_zeros: true)
+    end
     value.negative? ? "−#{formatted}" : formatted
   end
 

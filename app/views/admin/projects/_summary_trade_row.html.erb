@@ -8,16 +8,18 @@
 <% row_total = side_total.call(row) %>
 <% over_budget = trade.budget_cents.present? && row_total > trade.budget_cents %>
 <% over_by = over_budget ? row_total - trade.budget_cents : 0 %>
-<% display = ->(cents) { @percent ? percent_of(cents, row_total) : (cents.zero? ? "—" : cash(cents, @project)) } %>
+<% display = ->(cents) { @percent ? percent_of(cents, @side_total_cents) : (cents.zero? ? "—" : cash(cents, @project)) } %>
 <tr id="summary-trade-<%= trade.id %>" class="group">
   <td class="sticky left-0 summary-pinned z-10 w-[15rem] min-w-[15rem] max-w-[15rem] bg-surface group-hover:bg-surface-2/60 border-b border-r border-border px-4 py-1.5">
-    <%= link_to trade.name, project_trade_path(@project, trade), data: { turbo_frame: "_top" },
+    <%= link_to trade.name, project_trade_path(@project, trade),
+          data: { turbo_frame: "_top", action: "click->summary-scroll#rememberReturn",
+                  summary_trade_id: trade.id },
           class: "font-medium text-foreground hover:text-accent-strong" %>
   </td>
   <td id="summary-trade-total-<%= trade.id %>"
       class="sticky left-[15rem] summary-pinned z-10 w-[9.5rem] min-w-[9.5rem] bg-surface group-hover:bg-surface-2/60 border-b border-r border-card-border px-4 py-1.5 text-right text-xs font-semibold text-foreground whitespace-nowrap tabular-nums <%= 'summary-trade-over-budget' if over_budget %>"
       <% if over_budget %>title="Over budget by <%= cash(over_by, @project) %>"<% end %>>
-    <%= @percent ? percent_of(row_total, row_total) : cash(row_total, @project) %>
+    <%= @percent ? percent_of(row_total, @side_total_cents) : cash(row_total, @project) %>
     <% if over_budget %>
       <span class="block text-[10px] font-semibold text-danger-ink">over by <%= cash(over_by, @project) %></span>
     <% end %>

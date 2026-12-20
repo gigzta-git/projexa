@@ -28,7 +28,8 @@ class TradeActivitiesTest < ActionDispatch::IntegrationTest
     get project_trade_path(@project, @trade)
 
     assert_response :success
-    assert_select "a[href=?][aria-label='Back to trade disciplines']", project_trade_disciplines_path(@project)
+    assert_select "a[href=?][aria-label='Back'][data-controller='go-back'][data-action='click->go-back#back']",
+                  project_trade_disciplines_path(@project)
     assert_select "h2", text: "Activities"
     assert_select "p", text: /No activities yet/
     assert_select "form[action=?]", project_trade_activities_path(@project, @trade)

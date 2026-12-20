@@ -21,6 +21,15 @@ export default class extends Controller {
     const opening = panel.hidden
     this.apply(button, panel, opening)
     this.save()
+    this.element.dispatchEvent(new CustomEvent("disclosure:toggled", { bubbles: true }))
+  }
+
+  setAll(opening) {
+    this.buttons.forEach((button) => {
+      const panel = this.panelTargets.find((candidate) => candidate.dataset.disclosureId === button.dataset.disclosureId)
+      if (panel) this.apply(button, panel, opening)
+    })
+    this.save()
   }
 
   apply(button, panel, opening) {
@@ -39,10 +48,15 @@ export default class extends Controller {
     if (!this.hasPersistKeyValue) return
     const openIds = this.storedIds()
     if (!openIds) return
+    let changed = false
     this.buttons.forEach((button) => {
       const panel = this.panelTargets.find((candidate) => candidate.dataset.disclosureId === button.dataset.disclosureId)
-      if (panel) this.apply(button, panel, openIds.includes(String(button.dataset.disclosureId)))
+      if (panel) {
+        this.apply(button, panel, openIds.includes(String(button.dataset.disclosureId)))
+        changed = true
+      }
     })
+    if (changed) this.element.dispatchEvent(new CustomEvent("disclosure:toggled", { bubbles: true }))
   }
 
   save() {

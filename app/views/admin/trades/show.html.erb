@@ -3,8 +3,9 @@
     <div class="flex items-center gap-3">
       <%= link_to project_trade_disciplines_path(@project),
             class: "app-button app-button--secondary app-button--icon",
-            title: "Back to trade disciplines",
-            aria: { label: "Back to trade disciplines" } do %>
+            title: "Back",
+            aria: { label: "Back" },
+            data: { controller: "go-back", action: "click->go-back#back" } do %>
         <%= icon "arrow-left", class: "w-5 h-5" %>
       <% end %>
       <div>
