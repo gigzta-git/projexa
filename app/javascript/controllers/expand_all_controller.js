@@ -11,17 +11,20 @@ export default class extends Controller {
   connect() {
     this.onToggle = () => { this.save(); this.updateLabel() }
     this.details.forEach((details) => details.addEventListener("toggle", this.onToggle))
+    this.element.addEventListener("disclosure:toggled", this.onToggle)
     this.restore()
     this.updateLabel()
   }
 
   disconnect() {
     this.details.forEach((details) => details.removeEventListener("toggle", this.onToggle))
+    this.element.removeEventListener("disclosure:toggled", this.onToggle)
   }
 
   toggle() {
     const open = !this.allOpen()
     this.details.forEach((details) => { details.open = open })
+    this.disclosureControllers.forEach((controller) => controller.setAll(open))
     this.save()
     this.updateLabel()
   }
@@ -67,7 +70,18 @@ export default class extends Controller {
   }
 
   allOpen() {
-    return this.details.length > 0 && this.details.every((details) => details.open)
+    const panelsOpen = this.disclosureButtons.every((button) => button.getAttribute("aria-expanded") === "true")
+    return this.details.length > 0 && this.details.every((details) => details.open) && panelsOpen
+  }
+
+  get disclosureButtons() {
+    return Array.from(this.element.querySelectorAll("button[data-disclosure-id]"))
+  }
+
+  get disclosureControllers() {
+    return Array.from(this.element.querySelectorAll('[data-controller~="disclosure"]'))
+      .map((element) => this.application.getControllerForElementAndIdentifier(element, "disclosure"))
+      .filter(Boolean)
   }
 
   updateLabel() {

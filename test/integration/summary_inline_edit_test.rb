@@ -151,7 +151,7 @@ class SummaryInlineEditTest < ActionDispatch::IntegrationTest
     assert_select "td#summary-trade-total-#{@formwork.id}.summary-trade-over-budget"
   end
 
-  test "the Summary can be toggled to percentages of each trade's own total" do
+  test "the Summary can be toggled to percentages of the project total" do
     second = @project.trade_disciplines.find_by!(code: "structure").trades.create!(
       name: "Prelims", starts_on: Date.new(2027, 1, 4), finishes_on: Date.new(2027, 1, 31)
     )
@@ -166,12 +166,12 @@ class SummaryInlineEditTest < ActionDispatch::IntegrationTest
 
     get summary_project_path(@project, side: "baseline", cells: "percent")
     assert_response :success
-    # Each trade's months are a share of its own total: 150k of 600k over four months = 25%.
-    assert_select "#summary-cell-#{@formwork.id}-2027-01-01", text: /25%/
-    assert_select "#summary-trade-total-#{@formwork.id}", text: /100%/
-    # Different trade, own total: 100k in one month = 100%.
-    assert_select "#summary-cell-#{second.id}-2027-01-01", text: /100%/
-    assert_select "#summary-trade-total-#{second.id}", text: /100%/
+    # Trade cells and totals are shares of the project total (700k):
+    # Formwork Jan = 150k = 21.4%, trade total 600k = 85.7%; Prelims = 14.3%.
+    assert_select "#summary-cell-#{@formwork.id}-2027-01-01", text: /21\.4%/
+    assert_select "#summary-trade-total-#{@formwork.id}", text: /85\.7%/
+    assert_select "#summary-cell-#{second.id}-2027-01-01", text: /14\.3%/
+    assert_select "#summary-trade-total-#{second.id}", text: /14\.3%/
     # Subtotals and footer are shares of the project total (700k): Jan = 250k = 35.7%.
     assert_select "#summary-totals td", text: /35\.7%/
     assert_select "#summary-totals td", text: /100%/
@@ -186,7 +186,7 @@ class SummaryInlineEditTest < ActionDispatch::IntegrationTest
     # The percentage choice is remembered for the session until Amounts is chosen.
     get summary_project_path(@project)
     assert_response :success
-    assert_select "#summary-cell-#{@formwork.id}-2027-01-01", text: /25%/
+    assert_select "#summary-cell-#{@formwork.id}-2027-01-01", text: /21\.4%/
     assert_select "form[action=?]", adjust_month_project_trade_path(@project, @formwork), count: 0
 
     get summary_project_path(@project, cells: "amount")

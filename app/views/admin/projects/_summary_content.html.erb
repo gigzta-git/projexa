@@ -20,7 +20,7 @@
       <span class="text-xs text-navy-soft min-h-[2rem]">
         <%= baseline ? "baseline as imported" : "forecast" %> · <%= @percent ? "percentages" : "amounts in #{@project.money_currency}" %> · trade &amp; total columns stay pinned
         <% if @percent %>
-          · percentages of each trade's own total<% if editor %> · switch to Amounts to edit cells<% end %>
+          · percentages of the project total<% if editor %> · switch to Amounts to edit cells<% end %>
         <% elsif editor %>
           <% if baseline %>
             · click any trade cell to edit that month
@@ -196,7 +196,7 @@
 
     <p class="px-4 py-2.5 border-t border-card-border bg-surface-2/60 text-[11px] text-muted">
       <% if @percent %>
-        Cells show each trade's month cash as a percentage of that trade's own total on this side; discipline subtotals and the totals footer are percentages of the project total. "—" means nothing in that month.
+        Cells, trade totals, discipline subtotals and the totals footer are percentages of the project total on this side. "—" means nothing in that month.
         <%= baseline ? "Baseline is the imported plan, untouched by delays, variations or certificates." : "Forecast applies recorded delays, additions/variations and confirmed payment certificates." %>
       <% else %>
         Cells are each trade's cash in that month; "—" means nothing in that month.
