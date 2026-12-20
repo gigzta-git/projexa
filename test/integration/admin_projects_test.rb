@@ -39,7 +39,7 @@ class AdminProjectsTest < ActionDispatch::IntegrationTest
 
     get projects_path
     assert_response :success
-    assert_select "a", text: /Kyabra/
+    assert_select ".project-name", text: /Kyabra/
 
     get project_path(project)
     assert_redirected_to new_project_cash_flow_path(project)
@@ -58,7 +58,7 @@ class AdminProjectsTest < ActionDispatch::IntegrationTest
     get projects_path
 
     assert_response :success
-    assert_select "a[href=?]", project_path(project), text: project.name
+    assert_select ".project-name", text: project.name
     assert_select "button[aria-controls=?]", "project-cash-flows-#{project.id}"
   end
 
@@ -70,7 +70,7 @@ class AdminProjectsTest < ActionDispatch::IntegrationTest
     get projects_path
 
     assert_response :success
-    assert_select "a[href=?]", project_path(project), text: project.name
+    assert_select ".project-name", text: project.name
     assert_select "#project-cash-flows-#{project.id} a[href=?]", new_project_cash_flow_path(project),
                   text: "Create your first cash flow"
     assert_select "#project-cash-flows-#{project.id} a[href=?]", edit_project_path(project), count: 0

@@ -27,20 +27,19 @@ module Admin
                                        .includes(:owner)
                                        .ordered.group_by(&:project_id)
       @cash_flow_counts = CashFlow.where(project_id: project_ids).group(:project_id).count
-      @display_cash_flows = {}
       @projected_totals = {}
       @projects.each do |project|
         flows = @cash_flows_by_project[project.id] || []
-        display_flow = flows.find(&:default?) || flows.first
-        @display_cash_flows[project.id] = display_flow
-        @projected_totals[project.id] = ProjectForecast.projected_from_summary(@summaries[project], display_flow)
+        @projected_totals[project.id] = flows.to_h do |cash_flow|
+          [ cash_flow.id, ProjectForecast.projected_from_summary(@summaries[project], cash_flow) ]
+        end
       end
     end
 
     # The project has no landing screen any more: open its default cash flow
     # directly, or start the new-cash-flow wizard when it has none yet.
     def show
-      visible_flow = visible_cash_flows(@project).ordered.first
+      visible_flow = remembered_cash_flow || visible_cash_flows(@project).ordered.first
       if visible_flow
         remember_cash_flow(visible_flow)
         redirect_to summary_project_cash_flow_path(@project, visible_flow)

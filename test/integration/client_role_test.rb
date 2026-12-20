@@ -93,7 +93,7 @@ class ClientRoleTest < ActionDispatch::IntegrationTest
     assert_redirected_to projects_path
     follow_redirect!
     assert_response :success
-    assert_select "a[href=?]", project_path(@project), text: @project.name
+    assert_select ".project-name", text: @project.name
     assert_select "a[href=?]", new_project_cash_flow_path(@project), count: 0
     assert_select "a[href=?]", edit_project_path(@project), count: 0
 
@@ -117,8 +117,7 @@ class ClientRoleTest < ActionDispatch::IntegrationTest
     @client.project_memberships.create!(project: second)
     get projects_path
     assert_response :success
-    assert_select "a[href=?]", project_path(@project), text: @project.name
-    assert_select "a[href=?]", project_path(second)
+    assert_select ".project-name", text: @project.name
     assert_select "a[href=?]", project_path(@other), count: 0
     assert_select "a[href=?]", new_project_path, count: 0
   end

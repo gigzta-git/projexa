@@ -24,11 +24,10 @@ class ProjectsCashFlowsDisclosureTest < ApplicationSystemTestCase
 
     panel = "#project-cash-flows-#{@project.id}"
     button = "button[aria-controls='project-cash-flows-#{@project.id}']"
-    assert_selector panel, visible: :hidden
-    assert_selector "#project-cash-flows-#{@other.id}", visible: :hidden
-
-    find(button).click
     assert_selector panel, visible: :visible
+    assert_selector "#project-cash-flows-#{@other.id}", visible: :visible
+    assert_selector "#{button}[aria-expanded='true']"
+    assert_selector "#{button}[aria-label='Hide cash flows for #{@project.name}']"
     assert_selector "#{panel} li", text: /Baseline/
     assert_selector "#{panel} li", text: /Conservative case/
     assert_selector "#{panel} li", text: /default/
@@ -36,7 +35,14 @@ class ProjectsCashFlowsDisclosureTest < ApplicationSystemTestCase
     assert_selector "#{panel} li a", text: "Edit"
     assert_selector "#{panel} li button", text: "Make default"
     assert_selector "#{panel} li a", text: "Delete cash flow"
-    assert_selector "#project-cash-flows-#{@other.id}", visible: :hidden
+
+    find(button).click
+    assert_selector panel, visible: :hidden
+    assert_selector "#{button}[aria-expanded='false']"
+    assert_selector "#{button}[aria-label='Show cash flows for #{@project.name}']"
+
+    find(button).click
+    assert_selector panel, visible: :visible
     assert_selector "#{button}[aria-expanded='true']"
     assert_selector "#{button}[aria-label='Hide cash flows for #{@project.name}']"
 
@@ -69,19 +75,34 @@ class ProjectsCashFlowsDisclosureTest < ApplicationSystemTestCase
     end
     assert_in_delta metrics[0]["Open"]["left"], metrics[1]["Open"]["left"], 1.0,
                     "both rows' action groups should align on the right"
-
-    find(button).click
-    assert_selector panel, visible: :hidden
-    assert_selector "#{button}[aria-expanded='false']"
-    assert_selector "#{button}[aria-label='Show cash flows for #{@project.name}']"
   end
 
-  test "a project with no cash flows expands to its empty note" do
+  test "clicking the project row expands and collapses its cash flows" do
+    sign_in_as @admin
+    visit projects_path
+
+    panel = "#project-cash-flows-#{@project.id}"
+    button = "button[aria-controls='project-cash-flows-#{@project.id}']"
+    assert_selector panel, visible: :visible
+    assert_selector "tr.project-row.project-row-expanded", text: @project.name
+
+    row = find("tr.project-row", text: @project.name)
+    row.find("td.project-row-text", match: :first).click
+    assert_selector panel, visible: :hidden
+    assert_no_selector "tr.project-row.project-row-expanded", text: @project.name
+    assert_selector "#{button}[aria-expanded='false']"
+
+    row.find("td.project-row-text", match: :first).click
+    assert_selector panel, visible: :visible
+    assert_selector "tr.project-row.project-row-expanded", text: @project.name
+    assert_selector "#{button}[aria-expanded='true']"
+  end
+
+  test "a project with no cash flows shows its empty note by default" do
     sign_in_as @admin
     visit projects_path
 
     panel = "#project-cash-flows-#{@other.id}"
-    find("button[aria-controls='project-cash-flows-#{@other.id}']").click
     assert_selector panel, visible: :visible
     assert_selector panel, text: /No cash flows yet/
     assert_selector "#{panel} a", text: "Create your first cash flow"

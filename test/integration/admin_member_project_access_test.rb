@@ -166,8 +166,10 @@ class AdminMemberProjectAccessTest < ActionDispatch::IntegrationTest
 
     get projects_path
     assert_response :success
-    assert_select "a[href=?]", project_path(@project), text: @project.name
-    assert_select "a[href=?]", project_path(second)
+    assert_select ".project-name", text: @project.name
+    assert_select ".project-name", text: second.name
+    assert_select "a[href=?]", project_path(@project), count: 0
+    assert_select "a[href=?]", project_path(second), count: 0
     assert_select "a[href=?]", project_path(@other), count: 0
 
     get project_path(@project)
