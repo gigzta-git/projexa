@@ -192,27 +192,27 @@
     --button-font-weight: 600;
     --button-line-height: 1.25;
 
-    /* Projects table headers: recede so the data leads */
-    --table-header-color: #5B6580;
+    /* Projects table headers: dark navy on the light blue-grey header strip */
+    --table-header-color: var(--color-navy);
     --table-header-size: 10px;
     --table-header-letter-spacing: .14em;
 
     /* Projects table data values */
-    --data-text-primary: var(--color-foreground);
-    --data-text-secondary: var(--color-muted);
+    --data-text-primary: var(--color-ink);
+    --data-text-secondary: var(--color-ink-secondary);
     --data-weight: 500;
     --data-size-default: 15px;
     --data-size-money: 17px;
     --data-size-hero: 19px;
     --data-font-variant-numeric: tabular-nums;
 
-    /* Status pills (BALANCED, Open) */
-    --status-pill-bg: #EEF4F2;
-    --status-pill-border: #9CC4BC;
-    --status-pill-text: #2F6F65;
+    /* Status pills (BALANCED, Open) — Trade Disciplines mint/teal family */
+    --status-pill-bg: color-mix(in srgb, var(--color-surface-group-open) 55%, white);
+    --status-pill-border: color-mix(in srgb, var(--color-teal) 35%, white);
+    --status-pill-text: var(--color-teal-link);
 
     /* Projects table row divider */
-    --row-divider-strong: 2px solid #C9D0DE;
+    --row-divider-strong: 2px solid var(--color-line-soft);
 }
 
 /* ---------------------------------------------------------------------------
@@ -422,6 +422,38 @@
     .app-button--block {
         display: flex;
         width: 100%;
+    }
+
+    .projects-table-head {
+        background-color: var(--color-surface-header);
+        box-shadow: inset 0 -1px 0 var(--color-line-mid);
+    }
+
+    .project-row {
+        background-color: color-mix(in srgb, var(--color-surface-group-open) 60%, transparent);
+    }
+
+    .project-row:hover {
+        background-color: var(--color-surface-group-open);
+    }
+
+    .project-row-expanded {
+        background-color: var(--color-surface-group-open);
+    }
+
+    .project-row-expanded > td:first-child {
+        box-shadow: inset 4px 0 0 var(--color-teal-accent);
+    }
+
+    .project-cash-flows-toggle[aria-expanded="true"] {
+        background-color: var(--button-primary-bg);
+        border-color: var(--button-primary-border);
+        color: var(--button-primary-text);
+    }
+
+    .project-cash-flows-toggle[aria-expanded="true"]:hover:not(:disabled) {
+        background-color: var(--button-primary-bg-hover);
+        border-color: var(--button-primary-border);
     }
 
     /* --- Projects table -------------------------------------------------

@@ -22,6 +22,30 @@ class LastProjectLandingTest < ActionDispatch::IntegrationTest
     assert_redirected_to project_path(project)
   end
 
+  test "project_path reopens the cash flow the person was last viewing in the session" do
+    project = create_project(name: "Remembered flow project")
+    sign_in_as @admin
+    default_flow = project.cash_flows.create!(name: "Default flow", forecast_stance: "balanced", default: true)
+    remembered_flow = project.cash_flows.create!(name: "Working flow", forecast_stance: "conservative")
+
+    get summary_project_cash_flow_path(project, remembered_flow)
+    assert_response :success
+
+    get project_path(project)
+    assert_redirected_to summary_project_cash_flow_path(project, remembered_flow)
+    assert_not_equal summary_project_cash_flow_path(project, default_flow),
+                     summary_project_cash_flow_path(project, remembered_flow)
+  end
+
+  test "project_path falls back to the default cash flow when nothing is remembered" do
+    project = create_project(name: "Fallback flow project")
+    sign_in_as @admin
+    default_flow = project.cash_flows.create!(name: "Default flow", forecast_stance: "balanced", default: true)
+
+    get project_path(project)
+    assert_redirected_to summary_project_cash_flow_path(project, default_flow)
+  end
+
   test "root takes a signed-in person back to the project they were last working in" do
     project = create_project
     sign_in_as @admin
@@ -66,7 +90,7 @@ class LastProjectLandingTest < ActionDispatch::IntegrationTest
     get projects_path
 
     assert_response :success
-    assert_select "a[href=?]", project_path(project), text: project.name
+    assert_select ".project-name", text: project.name
     assert_nil @admin.reload.last_project_id
     assert project.persisted?
   end

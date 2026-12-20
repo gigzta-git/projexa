@@ -13,7 +13,16 @@ export default class extends Controller {
   }
 
   toggle(event) {
-    const button = event.currentTarget
+    this.toggleButton(event.currentTarget)
+  }
+
+  toggleRow(event) {
+    if (event.target.closest && event.target.closest("a, button, input, select, textarea, label")) return
+    const button = this.buttons.find((candidate) => String(candidate.dataset.disclosureId) === String(event.currentTarget.dataset.disclosureId))
+    if (button) this.toggleButton(button)
+  }
+
+  toggleButton(button) {
     const id = button.dataset.disclosureId
     const panel = this.panelTargets.find((candidate) => candidate.dataset.disclosureId === id)
     if (!panel) return
@@ -42,6 +51,10 @@ export default class extends Controller {
     }
     const icon = button.querySelector("svg")
     if (icon) icon.classList.toggle("rotate-90", opening)
+    if (button.classList.contains("project-cash-flows-toggle")) {
+      const row = button.closest("tr")
+      if (row) row.classList.toggle("project-row-expanded", opening)
+    }
   }
 
   restore() {

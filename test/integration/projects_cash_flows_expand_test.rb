@@ -21,9 +21,12 @@ class ProjectsCashFlowsExpandTest < ActionDispatch::IntegrationTest
     assert_response :success
 
     assert_select "table[data-controller='disclosure']"
-    assert_select "button[data-disclosure-id=?][aria-controls=?][aria-expanded='false']", @project.id.to_s,
+    assert_select "thead", text: /Projected at completion/, count: 0
+    assert_select "tr.project-row .project-money--projected", count: 0
+    assert_select "tr.project-row a[href=?]", project_path(@project), count: 0
+    assert_select "button[data-disclosure-id=?][aria-controls=?][aria-expanded='true']", @project.id.to_s,
                   "project-cash-flows-#{@project.id}"
-    assert_select "tr#project-cash-flows-#{@project.id}[hidden][data-disclosure-target='panel']"
+    assert_select "tr#project-cash-flows-#{@project.id}:not([hidden])[data-disclosure-target='panel']"
 
     panel = css_select("#project-cash-flows-#{@project.id}").first
     assert_includes panel.text, "Baseline"
@@ -31,6 +34,7 @@ class ProjectsCashFlowsExpandTest < ActionDispatch::IntegrationTest
     assert_includes panel.text, "default"
     assert_includes panel.text, "Balanced"
     assert_includes panel.text, "Aggressive"
+    assert_select "#project-cash-flows-#{@project.id} p", text: "Projected at completion", count: 2
     assert_select "#project-cash-flows-#{@project.id} a[href=?]",
                   summary_project_cash_flow_path(@project, @default_flow), text: "Open"
     assert_select "#project-cash-flows-#{@project.id} a[href=?]",
@@ -47,7 +51,7 @@ class ProjectsCashFlowsExpandTest < ActionDispatch::IntegrationTest
                   text: "Project settings"
   end
 
-  test "the projects list opens a project's cash flows when open names it" do
+  test "the projects list shows every project expanded by default" do
     sign_in_as @admin
 
     get projects_path(open: @project.id)
@@ -55,8 +59,8 @@ class ProjectsCashFlowsExpandTest < ActionDispatch::IntegrationTest
 
     assert_select "button[aria-controls=?][aria-expanded='true']", "project-cash-flows-#{@project.id}"
     assert_select "tr#project-cash-flows-#{@project.id}:not([hidden])"
-    assert_select "button[aria-controls=?][aria-expanded='false']", "project-cash-flows-#{@other.id}"
-    assert_select "tr#project-cash-flows-#{@other.id}[hidden]"
+    assert_select "button[aria-controls=?][aria-expanded='true']", "project-cash-flows-#{@other.id}"
+    assert_select "tr#project-cash-flows-#{@other.id}:not([hidden])"
   end
 
   test "a project with no cash flows expands to an empty note and a create link" do
@@ -65,7 +69,8 @@ class ProjectsCashFlowsExpandTest < ActionDispatch::IntegrationTest
     get projects_path
     assert_response :success
 
-    assert_select "button[aria-controls=?]", "project-cash-flows-#{@other.id}"
+    assert_select "button[aria-controls=?][aria-expanded='true']", "project-cash-flows-#{@other.id}"
+    assert_select "tr#project-cash-flows-#{@other.id}:not([hidden])"
     panel = css_select("#project-cash-flows-#{@other.id}").first
     assert_includes panel.text, "No cash flows yet."
     assert_select "#project-cash-flows-#{@other.id} a[href=?]", new_project_cash_flow_path(@other),

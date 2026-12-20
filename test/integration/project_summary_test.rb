@@ -60,10 +60,11 @@ class ProjectSummaryTest < ActionDispatch::IntegrationTest
     assert_equal "2027-01-04", summary["starts_on"]
     assert_equal "2027-04-30", summary["finishes_on"]
     assert_equal "", summary["stance_label"], "a project with no cash flow yet has no stance label"
-    assert_match(/No cash flow yet/, response.body)
+    assert_match(/No cash flows yet/, response.body)
 
     assert_match(/\$300,000\.00/, response.body)
-    assert_match(/\$307,500\.00/, response.body, "projected at completion with the 2.5% allowance")
+    assert_no_match(/Projected at completion/, response.body,
+                    "projected at completion belongs to a cash flow, not the project row")
     assert_select "td", text: /1 trade/
   end
 
@@ -76,7 +77,7 @@ class ProjectSummaryTest < ActionDispatch::IntegrationTest
     CashFlowForecast.stub(:new, ->(*) { raise "the list must not rebuild a fresh summary" }) do
       get projects_path
       assert_response :success
-      assert_select "a", text: "Fresh A"
+      assert_select ".project-name", text: "Fresh A"
       assert_match(/\$0\.00/, response.body)
     end
   end
@@ -141,6 +142,7 @@ class ProjectSummaryTest < ActionDispatch::IntegrationTest
   test "a confirmed certificate clears the summary and the list shows the certificate-shaped numbers" do
     project = make_project("Cert changes")
     add_trade(project, "Formwork", 300_000_00)
+    ensure_cash_flow(project)
     make_project("Second")
     get projects_path
     assert project.reload.summary.present?
@@ -200,7 +202,7 @@ class ProjectSummaryTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "tbody button[aria-controls^='project-cash-flows-']", count: 1
     assert_match(/Showing 16–16 of 16 projects/, response.body)
-    assert_select "a", text: "Paged 15"
+    assert_select ".project-name", text: "Paged 15"
     assert_select "a", text: "Paged 00", count: 0
   end
 end
