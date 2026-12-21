@@ -37,7 +37,7 @@ class SignUpTest < ActionDispatch::IntegrationTest
     assert user.email_verification_pending?, "a self-serve account starts unverified"
 
     assert_redirected_to admin_dashboard_path
-    assert_equal "Welcome to Projexa — check your email to confirm your address.", flash[:notice]
+    assert_equal "Welcome to Flokast — check your email to confirm your address.", flash[:notice]
 
     # Signed in already, so the welcome lands on the dashboard itself.
     follow_redirect!

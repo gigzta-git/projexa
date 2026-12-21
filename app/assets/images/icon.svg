@@ -1,10 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-label="Projexa">
-  <!-- Projexa mark: midnight navy tile, white P, teal counter.
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-label="Flokast">
+  <!-- Flokast mark: midnight navy tile, white F, teal accent dot.
        Colours are the app's tokens (app/assets/tailwind/application.css):
        primary navy 14263D, teal accent 168C83. -->
   <rect width="512" height="512" rx="112" fill="#14263D"/>
-  <rect x="131" y="112" width="60" height="288" rx="30" fill="#FFFFFF"/>
-  <path d="M191 142H277A74 74 0 0 1 277 290H191"
-        fill="none" stroke="#FFFFFF" stroke-width="60" stroke-linejoin="round"/>
-  <circle cx="277" cy="216" r="44" fill="#168C83"/>
+  <rect x="142" y="112" width="60" height="288" rx="30" fill="#FFFFFF"/>
+  <rect x="142" y="112" width="224" height="60" rx="30" fill="#FFFFFF"/>
+  <rect x="142" y="226" width="164" height="60" rx="30" fill="#FFFFFF"/>
+  <circle cx="344" cy="256" r="34" fill="#168C83"/>
 </svg>
