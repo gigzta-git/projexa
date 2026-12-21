@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 
-# Projexa Work Verification Script
-# This script performs the standard verification workflow.
+# Projexa Work Verification & Shipping Script
+# Runs the full checks, then commits, pushes, raises/updates the PR to the
+# production branch, waits for GitHub CI, and merges when all checks are green.
+# Use --no-ship for local verification only.
 
 # Set colors for output
 GREEN='\033[0;32m'
@@ -9,15 +11,40 @@ RED='\033[0;31m'
 BLUE='\033[0;34m'
 NC='\033[0m' # No Color
 
+SHIP=1
+SHIP_MESSAGE=""
+PROD_BRANCH="${PROJEXA_PROD_BRANCH:-projexa-prod}"
+
+if [ "${1:-}" = "--no-ship" ] || [ "${1:-}" = "--check" ]; then
+  SHIP=0
+  shift
+elif [ "${1:-}" = "--ship" ]; then
+  shift
+fi
+
+if [ -n "${1:-}" ]; then
+  if [ "$SHIP" -ne 1 ]; then
+    echo -e "${RED}Usage: bin/verify [--no-ship] [\"commit message\"]${NC}"
+    exit 2
+  fi
+  SHIP_MESSAGE="$1"
+  shift
+fi
+
+if [ -n "${1:-}" ]; then
+  echo -e "${RED}Usage: bin/verify [--no-ship] [\"commit message\"]${NC}"
+  exit 2
+fi
+
 echo -e "${BLUE}🚀 Starting Projexa Work Verification...${NC}"
 
 # 1. RuboCop
 echo -e "\n${BLUE}🔍 Step 1: Running RuboCop (Style & Linting)...${NC}"
-bundle exec rubocop -A
-if [ $? -eq 0 ]; then
+if bundle exec rubocop -A; then
   echo -e "${GREEN}✅ RuboCop passed!${NC}"
 else
-  echo -e "${RED}❌ RuboCop found issues (some may have been auto-fixed).${NC}"
+  echo -e "${RED}❌ RuboCop found issues that could not be auto-fixed.${NC}"
+  exit 1
 fi
 
 # 2. Brakeman (Security Scan)
@@ -42,8 +69,7 @@ fi
 
 # 3. Standard Tests
 echo -e "\n${BLUE}🧪 Step 3: Running All Standard Tests (Models, Services, etc.)...${NC}"
-bin/rails test
-if [ $? -eq 0 ]; then
+if bin/rails test; then
   echo -e "${GREEN}✅ Standard tests passed!${NC}"
 else
   echo -e "${RED}❌ Standard tests failed. Review the output above.${NC}"
@@ -52,8 +78,7 @@ fi
 
 # 4. System Tests
 echo -e "\n${BLUE}🖥️ Step 4: Running System Tests (Full Stack Verification)...${NC}"
-bin/rails test:system
-if [ $? -eq 0 ]; then
+if bin/rails test:system; then
   echo -e "${GREEN}✅ System tests passed!${NC}"
 else
   echo -e "${RED}❌ System tests failed. Review the output above.${NC}"
@@ -61,4 +86,252 @@ else
 fi
 
 echo -e "\n${GREEN}✨ All checks completed successfully! Your work is verified.${NC}"
-echo -e "${BLUE}Note: Don't forget to manually commit your changes.${NC}"
+
+if [ "$SHIP" -ne 1 ]; then
+  echo -e "${BLUE}Note: local verification only (--no-ship); changes were not committed or shipped.${NC}"
+  exit 0
+fi
+
+echo -e "\n${BLUE}🚢 Shipping verified work to GitHub (${PROD_BRANCH})...${NC}"
+if python3 - "$SHIP_MESSAGE" "$PROD_BRANCH" <<'PY'
+import json
+import os
+import re
+import subprocess
+import sys
+import time
+import urllib.error
+import urllib.request
+from pathlib import Path
+
+ship_message = sys.argv[1].strip()
+base_branch = sys.argv[2]
+
+
+def fail(message):
+    print(f"❌ {message}", file=sys.stderr)
+    sys.exit(1)
+
+
+def git(*args, check=True):
+    result = subprocess.run(["git", *args], text=True, capture_output=True)
+    if check and result.returncode != 0:
+        print(result.stdout, end="")
+        print(result.stderr, end="", file=sys.stderr)
+        fail(f"git {' '.join(args)} failed")
+    return result
+
+
+branch = git("branch", "--show-current").stdout.strip()
+if not branch:
+    fail("Cannot ship from a detached HEAD.")
+
+# Commit any working-tree changes first. Without an explicit message, generate a
+# concise generic subject from the changed files.
+status = git("status", "--porcelain").stdout.strip()
+if status:
+    changed_files = []
+    for line in status.splitlines():
+        path = line[3:].strip()
+        if " -> " in path:
+            path = path.split(" -> ", 1)[1]
+        changed_files.append(path.strip('"'))
+
+    message = ship_message
+    if not message:
+        first = os.path.basename(changed_files[0])
+        if len(changed_files) == 1:
+            message = f"Update {first}"
+        else:
+            message = f"Update {first} and {len(changed_files) - 1} other file(s)"
+
+    git("add", "-A")
+    git("commit", "-m", message)
+    print(f"Committed: {message}")
+else:
+    print("No uncommitted changes to commit.")
+
+git("fetch", "origin", base_branch)
+
+push = git("push", "-u", "origin", branch, check=False)
+if push.returncode != 0:
+    print(push.stdout, end="")
+    print(push.stderr, end="", file=sys.stderr)
+    fail("git push failed")
+
+credential = subprocess.run(
+    ["git", "credential", "fill"],
+    input="protocol=https\nhost=github.com\n\n",
+    text=True,
+    capture_output=True,
+)
+credentials = dict(
+    line.split("=", 1) for line in credential.stdout.splitlines() if "=" in line
+)
+token = credentials.get("password")
+if not token:
+    fail("No GitHub credential is available from git's credential helper.")
+
+remote_url = git("remote", "get-url", "origin").stdout.strip()
+match = re.search(r"github\.com[:/]([^/]+)/([^/]+?)(?:\.git)?$", remote_url)
+if not match:
+    fail(f"Could not parse GitHub repository from origin URL: {remote_url}")
+owner, repo = match.groups()
+api_base = f"https://api.github.com/repos/{owner}/{repo}"
+headers = {
+    "Authorization": f"Bearer {token}",
+    "Accept": "application/vnd.github+json",
+    "X-GitHub-Api-Version": "2022-11-28",
+}
+
+
+def api(method, path, data=None):
+    request = urllib.request.Request(
+        api_base + path,
+        method=method,
+        headers=headers,
+        data=json.dumps(data).encode() if data is not None else None,
+    )
+    try:
+        with urllib.request.urlopen(request) as response:
+            return response.status, json.loads(response.read().decode() or "null")
+    except urllib.error.HTTPError as error:
+        return error.code, json.loads(error.read().decode() or "null")
+
+
+commits = git(
+    "log", "--reverse", "--pretty=format:- %s", f"origin/{base_branch}..HEAD"
+).stdout.strip()
+title = ship_message or (
+    commits.splitlines()[0][2:] if commits else "Update project"
+)
+body = (
+    f"## Summary\n{ship_message or title}\n\n"
+    f"## Changes\n{commits or '- See diff'}\n\n"
+    "## Testing\n"
+    "- `./bin/verify` passed locally (RuboCop, Brakeman, standard tests, system tests)\n"
+)
+Path(".thinkrail/context").mkdir(parents=True, exist_ok=True)
+Path(".thinkrail/context/pr-body.md").write_text(body)
+
+status_code, pulls = api(
+    "GET",
+    f"/pulls?state=open&head={owner}:{branch}&base={base_branch}",
+)
+if status_code != 200:
+    fail(f"Could not check existing pull requests ({status_code}): {pulls}")
+
+if pulls:
+    pr = pulls[0]
+    api("PATCH", f"/pulls/{pr['number']}", {"body": body})
+    print(f"Using existing PR #{pr['number']}: {pr['html_url']}")
+else:
+    ahead = int(
+        git("rev-list", "--count", f"origin/{base_branch}..HEAD").stdout.strip()
+    )
+    if ahead == 0:
+        print(f"Nothing to ship: {branch} is not ahead of origin/{base_branch}.")
+        sys.exit(0)
+
+    status_code, pr = api(
+        "POST",
+        "/pulls",
+        {
+            "title": title,
+            "head": branch,
+            "base": base_branch,
+            "body": body,
+        },
+    )
+    if status_code not in (200, 201):
+        fail(f"Could not open PR ({status_code}): {pr}")
+    print(f"Opened PR #{pr['number']}: {pr['html_url']}")
+
+pr_number = pr["number"]
+pr_url = pr["html_url"]
+
+# Wait for every check on the PR head to finish.
+print("Waiting for GitHub CI checks...")
+deadline = time.time() + 30 * 60
+seen = None
+checks_ok = False
+while time.time() < deadline:
+    status_code, pull = api("GET", f"/pulls/{pr_number}")
+    head_sha = pull.get("head", {}).get("sha") if isinstance(pull, dict) else None
+    if not head_sha:
+        fail(f"Could not read the PR head ({status_code}): {pull}")
+    status_code, runs = api(
+        "GET", f"/commits/{head_sha}/check-runs?per_page=100"
+    )
+    latest = {}
+    if status_code == 200 and isinstance(runs, dict):
+        for run in runs.get("check_runs", []):
+            if run["name"] not in latest or run["id"] > latest[run["name"]]["id"]:
+                latest[run["name"]] = run
+    summary = sorted(
+        (name, run["status"], run["conclusion"])
+        for name, run in latest.items()
+    )
+    if summary != seen:
+        print("  " + ", ".join(f"{name}:{status or 'pending'}({conclusion or '-'})" for name, status, conclusion in summary) or "  waiting for checks to register...")
+        seen = summary
+    if summary and all(status == "completed" for _, status, _ in summary):
+        failed = [
+            (name, run)
+            for name, run in latest.items()
+            if run["conclusion"] not in ("success", "neutral", "skipped")
+        ]
+        if failed:
+            for name, run in failed:
+                print(
+                    f"❌ CI check failed: {name} ({run['conclusion']}) — "
+                    f"{run.get('details_url') or run.get('html_url') or 'no details URL'}",
+                    file=sys.stderr,
+                )
+            fail("CI failed; the PR is left open. Fix the issue and rerun bin/verify --ship.")
+        checks_ok = True
+        break
+    time.sleep(10)
+
+if not checks_ok:
+    fail("Timed out waiting for GitHub CI checks; the PR is left open.")
+
+# Wait for GitHub to compute mergeability, then merge only a clean PR.
+pull = None
+for _ in range(30):
+    status_code, pull = api("GET", f"/pulls/{pr_number}")
+    if isinstance(pull, dict) and pull.get("mergeable_state") != "unknown":
+        break
+    time.sleep(5)
+
+if not isinstance(pull, dict):
+    fail("Could not read the PR state before merging.")
+if pull.get("draft"):
+    fail("The PR is still a draft; not merging.")
+if not pull.get("mergeable") or pull.get("mergeable_state") not in ("clean", "has_hooks"):
+    fail(
+        f"PR is not merge-ready: mergeable={pull.get('mergeable')!r}, "
+        f"mergeable_state={pull.get('mergeable_state')!r}, "
+        f"reviewDecision={pull.get('reviewDecision')!r}"
+    )
+
+status_code, merged = api(
+    "PUT",
+    f"/pulls/{pr_number}/merge",
+    {
+        "merge_method": "merge",
+        "commit_title": f"Merge pull request #{pr_number} from {owner}/{branch}",
+    },
+)
+if status_code != 200 or not isinstance(merged, dict) or not merged.get("merged"):
+    fail(f"Could not merge PR #{pr_number} ({status_code}): {merged}")
+
+print(f"✅ Merged PR #{pr_number}: {pr_url}")
+print(f"   Merge commit: {merged.get('sha')}")
+PY
+then
+  echo -e "${GREEN}✅ Verified, committed, pushed, PR merged, and ${PROD_BRANCH} updated!${NC}"
+else
+  echo -e "${RED}❌ Shipping failed. Review the output above; the PR was left intact.${NC}"
+  exit 1
+fi

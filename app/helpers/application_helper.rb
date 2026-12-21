@@ -45,6 +45,15 @@ module ApplicationHelper
     value.negative? ? "−#{formatted}" : formatted
   end
 
+  # Initial value for an editable Percentage cell: a numeric percentage with
+  # enough precision for editing, without the % sign or trailing zeroes.
+  def percent_input_value(cents, total_cents)
+    return "" if total_cents.to_i.zero? || cents.to_i.zero?
+
+    value = cents.to_f / total_cents.to_f * 100
+    format("%.6f", value).sub(/(\.\d*?)0+\z/, '\1').sub(/\.\z/, "")
+  end
+
   # The symbol of an ISO currency code, e.g. "$" for AUD — the code itself when
   # Money does not know the currency.
   def currency_symbol(currency)

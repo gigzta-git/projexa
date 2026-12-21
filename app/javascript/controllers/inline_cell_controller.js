@@ -1,10 +1,10 @@
 import { Controller } from "@hotwired/stimulus"
 
 // One editable cell in the Summary grid: click the value to open a small amount
-// input, Enter or blur saves it through Turbo, Escape cancels. Leaving the cell
-// always closes it (deselects) straight away, whether or not the value changed.
+// or percentage input, Enter or blur saves it through Turbo, Escape cancels.
+// Invalid values stay in the editor with an inline error and are never submitted.
 export default class extends Controller {
-  static targets = ["container", "display", "form", "input", "refocus"]
+  static targets = ["container", "display", "form", "input", "refocus", "error"]
 
   connect() {
     this.submitting = false
@@ -19,6 +19,7 @@ export default class extends Controller {
   }
 
   edit() {
+    this.clearError()
     this.displayTarget.classList.add("hidden")
     this.formTarget.classList.remove("hidden")
     this.formTarget.classList.add("flex")
@@ -37,6 +38,10 @@ export default class extends Controller {
     }
   }
 
+  input() {
+    this.clearError()
+  }
+
   blur() {
     this.save(false)
   }
@@ -48,6 +53,13 @@ export default class extends Controller {
       return
     }
 
+    const error = this.validationError(this.inputTarget.value)
+    if (error) {
+      this.showError(error)
+      return
+    }
+
+    this.clearError()
     this.submitting = true
     if (this.hasRefocusTarget) this.refocusTarget.value = refocus ? "1" : ""
     this.formTarget.addEventListener("turbo:submit-end", () => { this.submitting = false }, { once: true })
@@ -57,16 +69,71 @@ export default class extends Controller {
     this.formTarget.requestSubmit()
   }
 
+  validationError(value) {
+    const trimmed = value.trim()
+    if (trimmed === "") return null
+
+    if (this.mode === "percent") {
+      const match = trimmed.match(/^(\d+(?:\.\d+)?)\s*%?$/)
+      if (!match) return "Enter a valid percentage such as 12.5 or 12.5%."
+      const percentage = Number(match[1])
+      if (!Number.isFinite(percentage) || percentage < 0 || percentage > 100) {
+        return "Enter a percentage between 0 and 100."
+      }
+      const total = Number(this.element.dataset.inlineCellSideTotalCents)
+      const cap = Number(this.element.dataset.inlineCellCapCents)
+      if (Number.isFinite(total) && total <= 0 && percentage > 0) {
+        return "The project total is zero — a percentage cannot be applied."
+      }
+      if (Number.isFinite(total) && Number.isFinite(cap) &&
+          Math.round(percentage * total / 100) > cap) {
+        return "This percentage would exceed the trade's total."
+      }
+      return null
+    }
+
+    if (!/^(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d{1,2})?$/.test(trimmed)) {
+      return "Enter a valid amount such as 140,000 or 140,000.50."
+    }
+    const cap = Number(this.element.dataset.inlineCellCapCents)
+    const amountCents = Math.round(Number(trimmed.replace(/,/g, "")) * 100)
+    if (Number.isFinite(cap) && amountCents > cap) {
+      return "This amount would exceed the trade's total."
+    }
+    return null
+  }
+
+  showError(message) {
+    if (!this.hasErrorTarget) return
+    this.errorTarget.textContent = message
+    this.errorTarget.classList.remove("hidden")
+    this.containerTarget.classList.add("inline-cell-invalid")
+  }
+
+  clearError() {
+    if (this.hasErrorTarget) {
+      this.errorTarget.textContent = ""
+      this.errorTarget.classList.add("hidden")
+    }
+    this.containerTarget.classList.remove("inline-cell-invalid")
+  }
+
   cancel() {
     this.inputTarget.value = this.original
     this.close()
   }
 
   close() {
+    this.clearError()
     this.formTarget.classList.add("hidden")
     this.formTarget.classList.remove("flex")
     this.displayTarget.classList.remove("hidden")
     this.containerTarget.classList.remove("inline-cell-editing")
     this.inputTarget.blur()
+  }
+
+  get mode() {
+    const field = this.element.querySelector("input[name='mode']")
+    return field && field.value === "percent" ? "percent" : "amount"
   }
 }

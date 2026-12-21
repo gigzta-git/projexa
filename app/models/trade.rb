@@ -155,9 +155,15 @@ class Trade < ApplicationRecord
   # touching the other months. A single on-date lump is converted to monthly rows
   # first (its date's month keeps the lump, unless that is the edited month, which
   # takes the new amount). Clearing a month to zero removes that month's cost.
-  def adjust_month!(month:, amount_cents:)
+  #
+  # With balance_to_budget: true, increasing a month uses any available headroom
+  # first, then reduces the other months proportionally so the trade never exceeds
+  # its budget. Returns false and rolls back when the month's amount itself exceeds
+  # the budget.
+  def adjust_month!(month:, amount_cents:, balance_to_budget: false)
     month = month.beginning_of_month
     amount_cents = amount_cents.to_i
+    balanced = true
 
     transaction do
       # A trade imported before budgets were tracked: its pre-edit total becomes the
@@ -177,9 +183,50 @@ class Trade < ApplicationRecord
       end
       update_columns(spread: "even") if lumps.any? && !spread.in?(%w[even s_curve])
 
-      period = project.periods_for!([ month ]).first
       existing = trade_costs.monthly.joins(:project_period)
                              .where(project_periods: { starts_on: month }).first
+
+      if balance_to_budget
+        cap_cents = budget_cents.to_i
+        if amount_cents > cap_cents
+          balanced = false
+          raise ActiveRecord::Rollback
+        end
+
+        others = trade_costs.monthly.joins(:project_period)
+                            .where.not(project_periods: { starts_on: month })
+                            .includes(:project_period).to_a
+        current_cell_cents = existing&.amount_cents.to_i
+        other_total = others.sum { |cost| cost.amount_cents.to_i }
+        current_total = current_cell_cents + other_total
+        difference = amount_cents - current_cell_cents
+        target_total = if difference >= 0
+                         [ current_total + difference, cap_cents ].min
+        elsif current_total <= cap_cents
+                         current_total
+        else
+                         [ current_total + difference, cap_cents ].max
+        end
+        desired_other_total = target_total - amount_cents
+        if desired_other_total.negative?
+          balanced = false
+          raise ActiveRecord::Rollback
+        end
+
+        if others.any? && desired_other_total != other_total
+          weights = others.map { |cost| [ cost.amount_cents.to_i, 0 ].max }
+          allocations = MoneySplitter.allocate(desired_other_total, weights)
+          others.each_with_index do |cost, index|
+            if allocations[index].zero?
+              cost.destroy!
+            elsif cost.amount_cents != allocations[index]
+              cost.update!(amount_cents: allocations[index])
+            end
+          end
+        end
+      end
+
+      period = project.periods_for!([ month ]).first
       if amount_cents.zero?
         existing&.destroy!
       elsif existing
@@ -190,7 +237,7 @@ class Trade < ApplicationRecord
       end
       reload
     end
-    self
+    balanced ? self : false
   end
 
   private

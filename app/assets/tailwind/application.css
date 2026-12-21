@@ -437,6 +437,11 @@
         background-color: var(--color-surface-group-open);
     }
 
+    .inline-cell-invalid .form-control {
+        border-color: var(--color-danger) !important;
+        box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-danger) 20%, transparent) !important;
+    }
+
     .project-row-expanded {
         background-color: var(--color-surface-group-open);
     }

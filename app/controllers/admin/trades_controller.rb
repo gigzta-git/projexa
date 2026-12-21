@@ -12,7 +12,8 @@ module Admin
     before_action :require_project_member_or_staff
     before_action :set_project
     before_action :set_trade, only: %i[ show edit update destroy adjust_month ]
-    before_action :require_project_editor, only: %i[ new create edit update destroy adjust_month ]
+    before_action :require_project_editor, only: %i[ new create edit update destroy ]
+    before_action :require_summary_cell_editor, only: %i[ adjust_month ]
 
     def show
       load_trade_page
@@ -87,6 +88,7 @@ module Admin
       @cash_flow = @summary_cash_flow
 
       @summary_side = params[:side].to_s == "forecast" ? :forecast : :baseline
+      @percent = params[:mode].to_s == "percent"
 
       month = parse_month(params[:month])
       if month.nil?
@@ -103,36 +105,71 @@ module Admin
       end
 
       raw = params[:amount].to_s.strip
-      cents = raw.blank? ? 0 : MoneySplitter.to_cents(raw)
-      if cents.nil?
-        return redirect_to summary_return_path,
-                           alert: "That amount could not be read — enter a number such as 140,000."
+      if @percent
+        percentage = parse_percent(raw)
+        if percentage.nil?
+          return redirect_to summary_return_path,
+                             alert: "That percentage could not be read — enter a number between 0 and 100 such as 12.5%."
+        end
+        result = CashFlowForecast.new(@project).call
+        total_cents = @summary_side == :baseline ? result.baseline_total_cents : result.forecast_total_cents
+        if total_cents.zero? && !percentage.zero?
+          return redirect_to summary_return_path,
+                             alert: "The project total is zero — a percentage cannot be applied."
+        end
+        cents = (percentage * total_cents / 100).round
+      else
+        cents = parse_cell_amount(raw)
+        if cents.nil?
+          return redirect_to summary_return_path,
+                             alert: "That amount could not be read — enter a valid amount such as 140,000 or 140,000.50."
+        end
       end
 
-      @trade.adjust_month!(month: month, amount_cents: cents)
+      cap_cents = @trade.budget_cents || @trade.total_cents
+      cap_label = Money.new(cap_cents.to_i, @project.money_currency).format
+      kind_label = @percent ? "percentage" : "amount"
+      if cents > cap_cents
+        return redirect_to summary_return_path,
+                           alert: "That #{kind_label} would take #{@trade.name} over its total of " \
+                                  "#{cap_label} — lower it or reduce another month first."
+      end
+
+      adjusted = @trade.adjust_month!(month: month, amount_cents: cents, balance_to_budget: true)
+      unless adjusted
+        return redirect_to summary_return_path,
+                           alert: "That #{kind_label} would take #{@trade.name} over its total of " \
+                                  "#{cap_label} — lower it or reduce another month first."
+      end
       audit!(@trade, :updated, metadata: { "month" => month.iso8601, "amount_cents" => cents })
 
       respond_to do |format|
         format.turbo_stream do
-          @percent = false
           load_summary(@summary_side)
           @edited_cell = { trade_id: @trade.id, month: month }
           discipline = @trade.trade_discipline
           trades = @trades_by_discipline[discipline.id] || []
-          # Only the pieces a Baseline cell edit can move: the tiles, the edited trade
-          # row, its discipline subtotal row and the totals footer. The grid, its scroll
-          # container and the rest of the page are left untouched, so nothing jumps.
-          render turbo_stream: [
+          # In Amounts mode only the edited trade row, its discipline subtotal and the
+          # totals change. In Percentage mode every displayed percentage depends on
+          # the project total, so all rows must be refreshed against the new total.
+          streams = [
             turbo_stream.replace("summary-alerts", partial: "admin/projects/summary_alerts"),
             turbo_stream.replace("summary-tiles", partial: "admin/projects/summary_tiles"),
-            turbo_stream.replace("summary-trade-#{@trade.id}",
-                                 partial: "admin/projects/summary_trade_row",
-                                 locals: { trade: @trade, refocus: params[:refocus] == "1" }),
-            turbo_stream.replace("summary-discipline-#{discipline.id}",
-                                 partial: "admin/projects/summary_discipline_row",
-                                 locals: { discipline: discipline, trades: trades }),
             turbo_stream.replace("summary-totals", partial: "admin/projects/summary_totals_row")
           ]
+          if @percent
+            streams.insert(2, turbo_stream.replace("summary-rows", partial: "admin/projects/summary_rows"))
+          else
+            streams.insert(2,
+                           turbo_stream.replace("summary-trade-#{@trade.id}",
+                                                partial: "admin/projects/summary_trade_row",
+                                                locals: { trade: @trade, refocus: params[:refocus] == "1" }))
+            streams.insert(3,
+                           turbo_stream.replace("summary-discipline-#{discipline.id}",
+                                                partial: "admin/projects/summary_discipline_row",
+                                                locals: { discipline: discipline, trades: trades }))
+          end
+          render turbo_stream: streams
         end
         format.html { redirect_to summary_return_path }
       end
@@ -153,13 +190,49 @@ module Admin
     # The Summary grid of the open cash flow when the edit came from it, otherwise
     # the project's default Summary.
     def summary_return_path
+      opts = @percent ? { cells: "percent" } : {}
       if @summary_cash_flow
-        summary_project_cash_flow_path(@project, @summary_cash_flow, side: @summary_side.to_s)
+        summary_project_cash_flow_path(@project, @summary_cash_flow, side: @summary_side.to_s, **opts)
       elsif @summary_side == :forecast
-        summary_project_path(@project)
+        summary_project_path(@project, **opts)
       else
-        summary_project_path(@project, side: "baseline")
+        summary_project_path(@project, side: "baseline", **opts)
       end
+    end
+
+    # A client may edit Summary cells only in Percentage mode; every other
+    # project change stays read-only for them.
+    def require_summary_cell_editor
+      return unless Current.user&.client?
+      return if params[:mode].to_s == "percent"
+
+      target = defined?(@project) && @project&.persisted? ? project_path(@project) : projects_path
+      redirect_to target, alert: "Clients have read-only access to amounts — only Summary percentages can be edited."
+    end
+
+    def parse_percent(raw)
+      cleaned = raw.to_s.strip
+      return BigDecimal("0") if cleaned.blank?
+
+      match = cleaned.match(/\A(\d+(?:\.\d+)?)\s*%?\z/)
+      return nil unless match
+
+      percentage = BigDecimal(match[1])
+      return nil if percentage.negative? || percentage > 100
+
+      percentage
+    rescue ArgumentError, TypeError
+      nil
+    end
+
+    def parse_cell_amount(raw)
+      cleaned = raw.to_s.strip
+      return 0 if cleaned.blank?
+      return nil unless cleaned.match?(/\A(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d{1,2})?\z/)
+
+      (BigDecimal(cleaned.delete(",")) * 100).round
+    rescue ArgumentError, TypeError
+      nil
     end
 
     def set_trade

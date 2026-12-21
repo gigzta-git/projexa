@@ -63,6 +63,45 @@ class TradeMonthAdjustmentTest < ActiveSupport::TestCase
     assert_equal "even", lump.spread, "the trade is no longer a single on-date amount"
   end
 
+  test "balanced adjustment uses available headroom before reducing other months" do
+    @trade.adjust_month!(month: Date.new(2027, 2, 1), amount_cents: 100_000_00)
+    assert_equal 550_000_00, @trade.reload.total_cents
+
+    @trade.adjust_month!(month: Date.new(2027, 1, 1), amount_cents: 200_000_00, balance_to_budget: true)
+
+    assert_equal({ Date.new(2027, 1, 1) => 200_000_00, Date.new(2027, 2, 1) => 100_000_00,
+                   Date.new(2027, 3, 1) => 150_000_00, Date.new(2027, 4, 1) => 150_000_00 }, monthly)
+    assert_equal 600_000_00, @trade.reload.total_cents
+    assert_not @trade.over_budget?
+  end
+
+  test "balanced adjustment reduces the other months proportionally to stay within the budget" do
+    @trade.adjust_month!(month: Date.new(2027, 2, 1), amount_cents: 210_000_00, balance_to_budget: true)
+
+    assert_equal({ Date.new(2027, 1, 1) => 130_000_00, Date.new(2027, 2, 1) => 210_000_00,
+                   Date.new(2027, 3, 1) => 130_000_00, Date.new(2027, 4, 1) => 130_000_00 }, monthly)
+    assert_equal 600_000_00, @trade.reload.total_cents
+    assert_not @trade.over_budget?
+  end
+
+  test "balanced reduction shares the freed amount proportionally across the other months" do
+    @trade.adjust_month!(month: Date.new(2027, 2, 1), amount_cents: 90_000_00, balance_to_budget: true)
+
+    assert_equal({ Date.new(2027, 1, 1) => 170_000_00, Date.new(2027, 2, 1) => 90_000_00,
+                   Date.new(2027, 3, 1) => 170_000_00, Date.new(2027, 4, 1) => 170_000_00 }, monthly)
+    assert_equal 600_000_00, @trade.reload.total_cents
+    assert_not @trade.over_budget?
+  end
+
+  test "balanced adjustment rejects an amount above the trade budget and rolls back" do
+    result = @trade.adjust_month!(month: Date.new(2027, 2, 1), amount_cents: 610_000_00, balance_to_budget: true)
+
+    assert_equal false, result
+    assert_equal({ Date.new(2027, 1, 1) => 150_000_00, Date.new(2027, 2, 1) => 150_000_00,
+                   Date.new(2027, 3, 1) => 150_000_00, Date.new(2027, 4, 1) => 150_000_00 }, monthly)
+    assert_equal 600_000_00, @trade.reload.total_cents
+  end
+
   test "the trade's original total is its budget; going over flags over_budget_cents" do
     assert_equal 600_000_00, @trade.budget_cents
     assert_not @trade.over_budget?
