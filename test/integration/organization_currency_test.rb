@@ -57,9 +57,10 @@ class OrganizationCurrencyTest < ActionDispatch::IntegrationTest
     trade.set_cost!(amount_cents: 1_000_000_00)
     sign_in_as @admin
 
-    get cash_flow_view_path(project)
+    ensure_cash_flow(project)
+    get overview_project_path(project)
     assert_response :success
-    assert_select "p", text: /\u00a31,000,000\.00/
+    assert_select "[data-cash-flow-dashboard]", text: /\u00a31,000,000\.00/
   end
 
   test "a project created in the organization's currency shows it" do
@@ -71,9 +72,10 @@ class OrganizationCurrencyTest < ActionDispatch::IntegrationTest
     trade.set_cost!(amount_cents: 500_000_00)
     sign_in_as @admin
 
-    get cash_flow_view_path(project)
+    ensure_cash_flow(project)
+    get overview_project_path(project)
     assert_response :success
-    assert_select "p", text: /\u00a3500,000\.00/
+    assert_select "[data-cash-flow-dashboard]", text: /\u00a3500,000\.00/
   end
 
   test "the money field shows the currency symbol and code" do

@@ -1,3 +1,6 @@
+<% if chart.gantt? %>
+  <%= render "admin/reporting/gantt", chart: chart %>
+<% else %>
 <% chart_id = "reporting-chart-#{chart.key.to_s.dasherize}" %>
 <% chart_options = {
      prefix: currency_symbol(@project.money_currency),
@@ -32,7 +35,7 @@
             <%= link_to output.label,
                   reporting_output_project_path(@project, chart_key: chart.key, output: output.key, **chart.timeframe.query_params),
                   class: "app-button app-button--secondary",
-                  data: { reporting_output: output.key } %>
+                  data: { turbo_frame: "_top", reporting_output: output.key } %>
           <% else %>
             <button type="button"
                     class="app-button app-button--secondary"
@@ -61,3 +64,4 @@
     <% end %>
   </div>
 </section>
+<% end %>

@@ -1,0 +1,191 @@
+<div class="space-y-5" data-cash-flow-dashboard>
+  <div class="flex flex-wrap items-end justify-between gap-4">
+    <div>
+      <p class="text-xs font-semibold uppercase tracking-wider text-muted">
+        <%= link_to @project.name, project_path(@project), class: "hover:text-accent-strong" %> ·
+        <%= @cash_flow.name %> · <%= @cash_flow.stance_label %>
+      </p>
+      <h1 class="text-2xl font-bold text-foreground tracking-tight mt-1">Cash flow control</h1>
+      <p class="text-sm text-muted mt-1">Where the project stands and what needs attention.</p>
+    </div>
+    <div class="flex flex-wrap items-center gap-2">
+      <%= link_to "Open Summary", summary_project_cash_flow_path(@project, @cash_flow),
+            class: "app-button app-button--secondary" %>
+      <%= link_to "Reports", reporting_report_project_path(@project, "cash_flow"),
+            class: "app-button app-button--primary" %>
+    </div>
+  </div>
+
+  <section class="grid grid-cols-1 gap-3 md:grid-cols-3" aria-label="Cash flow headlines">
+    <article class="rounded-2xl bg-surface border border-card-border shadow-panel p-4 min-w-0">
+      <p class="text-[11px] font-bold uppercase tracking-[.07em] text-muted">Forecast at completion</p>
+      <p class="text-[27px] font-bold tracking-tight leading-tight mt-2 text-foreground tabular-nums">
+        <%= cash(@dashboard.projected_total_cents, @project) %>
+      </p>
+      <div class="mt-2.5 flex flex-wrap items-center gap-2 text-xs text-muted">
+        <span class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-bold <%= @dashboard.variance_cents.zero? ? 'bg-surface-group-open/60 text-teal-dark' : 'bg-amber-bg/60 text-amber-text' %>">
+          <span class="inline-block h-1.5 w-1.5 rounded-full bg-current"></span>
+          <%= @dashboard.variance_cents.zero? ? "Matches" : signed_cash(@dashboard.variance_cents, @project) %>
+        </span>
+        <span>vs revised contract sum <strong class="font-semibold text-foreground"><%= cash(@dashboard.revised_contract_sum_cents, @project) %></strong></span>
+      </div>
+    </article>
+
+    <article class="rounded-2xl bg-surface border border-card-border shadow-panel p-4 min-w-0">
+      <p class="text-[11px] font-bold uppercase tracking-[.07em] text-muted">Lowest cash point</p>
+      <% if @dashboard.lowest_row %>
+        <p class="text-[25px] font-bold tracking-tight leading-tight mt-2 text-foreground tabular-nums">
+          <%= cash(@dashboard.lowest_row.forecast_cents, @project) %>
+        </p>
+        <div class="mt-2.5 flex flex-wrap items-center gap-2 text-xs text-muted">
+          <% if @dashboard.peak_funding_cents.positive? %>
+            <span class="inline-flex items-center gap-1.5 rounded-full bg-danger/10 px-2.5 py-1 text-[11px] font-bold text-danger-ink">
+              <span class="inline-block h-1.5 w-1.5 rounded-full bg-current"></span>
+              Funding gap
+            </span>
+          <% else %>
+            <span class="inline-flex items-center gap-1.5 rounded-full bg-surface-group-open/60 px-2.5 py-1 text-[11px] font-bold text-teal-dark">
+              <span class="inline-block h-1.5 w-1.5 rounded-full bg-current"></span>
+              Cash positive
+            </span>
+          <% end %>
+          <span>in <strong class="font-semibold text-foreground"><%= @dashboard.lowest_row.month.strftime("%b %Y") %></strong></span>
+        </div>
+      <% else %>
+        <p class="text-[25px] font-bold tracking-tight leading-tight mt-2 text-foreground">—</p>
+        <div class="mt-2.5 text-xs text-muted">No cash flow data yet</div>
+      <% end %>
+    </article>
+
+    <article class="rounded-2xl bg-surface border border-card-border shadow-panel p-4 min-w-0">
+      <p class="text-[11px] font-bold uppercase tracking-[.07em] text-muted">Latest certificate</p>
+      <% if @dashboard.latest_certificate %>
+        <% certificate = @dashboard.latest_certificate %>
+        <p class="text-[25px] font-bold tracking-tight leading-tight mt-2 text-foreground tabular-nums">
+          <%= signed_cash(certificate.difference_cents, @project) %>
+        </p>
+        <div class="mt-2.5 flex flex-wrap items-center gap-2 text-xs text-muted">
+          <span class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-bold <%= certificate.difference_cents.zero? ? 'bg-surface-group-open/60 text-teal-dark' : 'bg-amber-bg/60 text-amber-text' %>">
+            <span class="inline-block h-1.5 w-1.5 rounded-full bg-current"></span>
+            <%= certificate.difference_cents.zero? ? "As claimed" : "Follow up" %>
+          </span>
+          <span>Schedule <%= certificate.number %> · due <strong class="font-semibold text-foreground"><%= certificate.payment_due_on.strftime("%d %b") %></strong></span>
+        </div>
+      <% else %>
+        <p class="text-[25px] font-bold tracking-tight leading-tight mt-2 text-foreground">—</p>
+        <div class="mt-2.5 flex flex-wrap items-center gap-2 text-xs text-muted">
+          <span class="inline-flex items-center gap-1.5 rounded-full bg-surface-2 px-2.5 py-1 text-[11px] font-bold text-muted">
+            <span class="inline-block h-1.5 w-1.5 rounded-full bg-current"></span>
+            No certificate yet
+          </span>
+          <span>Upload a payment schedule to compare</span>
+        </div>
+      <% end %>
+    </article>
+  </section>
+
+  <div class="grid grid-cols-1 gap-3 lg:grid-cols-[minmax(0,1.75fr)_minmax(260px,1fr)]">
+    <section class="rounded-2xl bg-surface border border-card-border shadow-panel overflow-hidden">
+      <div class="flex flex-wrap items-start justify-between gap-3 px-5 pt-4 pb-3">
+        <div>
+          <h2 class="text-sm font-bold tracking-tight text-foreground">Cumulative cash position</h2>
+          <p class="text-xs text-muted mt-0.5">Forecast compared with the baseline plan</p>
+        </div>
+        <div class="flex items-center gap-3 pt-0.5 text-[11px] font-semibold text-muted">
+          <span class="inline-flex items-center gap-1.5">
+            <span class="inline-block w-4 border-t-2 border-accent"></span>
+            Forecast
+          </span>
+          <span class="inline-flex items-center gap-1.5">
+            <span class="inline-block w-4 border-t-2 border-dashed border-muted/70"></span>
+            Baseline
+          </span>
+        </div>
+      </div>
+
+      <% if @dashboard.cumulative_rows.any? %>
+        <div class="px-3 pb-3">
+          <%= render "admin/projects/cash_flow_chart", dashboard: @dashboard %>
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-3 border-t border-border/40 mx-5 py-3 text-xs text-muted">
+          <span>
+            <strong class="font-semibold text-foreground/80">Peak funding required:</strong>
+            <% if @dashboard.peak_funding_cents.positive? && @dashboard.lowest_row %>
+              <%= cash(@dashboard.peak_funding_cents, @project) %> around <%= @dashboard.lowest_row.month.strftime("%b %Y") %>
+            <% else %>
+              None — cash stays positive
+            <% end %>
+          </span>
+          <span>Baseline plan for comparison</span>
+        </div>
+      <% else %>
+        <p class="px-5 pb-5 pt-2 text-sm text-muted">
+          No cash flow data yet — add trades or import the cash flow workbook, and the chart will appear here.
+        </p>
+      <% end %>
+    </section>
+
+    <aside class="rounded-2xl bg-surface border border-card-border shadow-panel overflow-hidden">
+      <div class="px-5 pt-4 pb-2">
+        <h2 class="text-sm font-bold tracking-tight text-foreground">Next actions</h2>
+        <p class="text-xs text-muted mt-0.5">
+          <%= @dashboard.actions.any? ? "#{pluralize(@dashboard.actions.size, 'thing')} worth checking" : "Nothing needs attention right now" %>
+        </p>
+      </div>
+      <% if @dashboard.actions.any? %>
+        <ul class="px-2.5 pb-1">
+          <% @dashboard.actions.each do |action| %>
+            <% icon_classes = case action.tone
+                              when "red" then "bg-danger/10 text-danger-ink"
+                              when "amber" then "bg-amber-bg/60 text-amber-text"
+                              else "bg-surface-group-open/60 text-teal-dark"
+                              end %>
+            <li class="flex items-start gap-2.5 border-t border-border/40 first:border-t-0 px-2.5 py-3">
+              <span class="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-[9px] text-xs font-extrabold <%= icon_classes %>"><%= action.symbol %></span>
+              <div class="min-w-0 flex-1">
+                <p class="text-[13px] font-semibold text-foreground"><%= action.title %></p>
+                <p class="mt-0.5 text-xs text-muted"><%= action.detail %></p>
+              </div>
+              <%= link_to "View", action.href, class: "text-xs font-bold text-teal-dark whitespace-nowrap hover:underline" %>
+            </li>
+          <% end %>
+        </ul>
+      <% else %>
+        <p class="px-5 py-3 text-sm text-muted">Certificates, trades and budgets look up to date.</p>
+      <% end %>
+      <div class="border-t border-border/40 px-5 py-3">
+        <%= link_to "Manage delays & variations →", project_cash_flow_path(@project, @cash_flow),
+              class: "text-xs font-bold text-teal-dark hover:underline" %>
+      </div>
+    </aside>
+  </div>
+
+  <section class="rounded-2xl bg-surface border border-card-border shadow-panel overflow-hidden">
+    <div class="flex flex-wrap items-start justify-between gap-3 px-5 pt-4 pb-3">
+      <div>
+        <h2 class="text-sm font-bold tracking-tight text-foreground">Why cash moved</h2>
+        <p class="text-xs text-muted mt-0.5">Recent delays, variations and certificate changes</p>
+      </div>
+    </div>
+    <% if @dashboard.recent_changes.any? %>
+      <div class="grid grid-cols-1 gap-3 px-5 pb-5 md:grid-cols-3">
+        <% @dashboard.recent_changes.each do |change| %>
+          <% badge_classes = case change.tone
+                             when "down" then "text-danger-ink"
+                             when "up", "ok" then "text-teal-dark"
+                             else "text-muted"
+                             end %>
+          <article class="min-w-0 rounded-xl border border-border/50 bg-background/60 px-3.5 py-3">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[10px] font-bold uppercase tracking-[.07em] text-muted"><%= change.kind %></span>
+              <span class="text-xs font-bold tabular-nums whitespace-nowrap <%= badge_classes %>"><%= change.badge %></span>
+            </div>
+            <p class="mt-1.5 text-xs text-muted"><strong class="font-semibold text-foreground"><%= change.title %></strong> · <%= change.detail %></p>
+          </article>
+        <% end %>
+      </div>
+    <% else %>
+      <p class="px-5 pb-5 text-sm text-muted">No delays, variations or confirmed certificates recorded yet.</p>
+    <% end %>
+  </section>
+</div>

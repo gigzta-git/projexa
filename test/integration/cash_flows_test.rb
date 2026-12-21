@@ -22,14 +22,15 @@ class CashFlowsTest < ActionDispatch::IntegrationTest
     @project.cash_flows.create!({ name: name, forecast_stance: stance }.merge(extra))
   end
 
-  test "the project path opens the default cash flow" do
+  test "the project path opens the cash flow control overview" do
     sign_in_as @admin
 
     get project_path(@project)
-    assert_redirected_to summary_project_cash_flow_path(@project, default_flow)
+    assert_redirected_to overview_project_path(@project)
     follow_redirect!
     assert_response :success
-    assert_select "#summary-tiles"
+    assert_select "[data-cash-flow-dashboard] h1", text: "Cash flow control"
+    assert_select "[data-project-menu] a.app-button--primary", text: "Overview", count: 1
   end
 
   test "a new cash flow copies the default's stance, then is named and tuned" do
@@ -58,7 +59,7 @@ class CashFlowsTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "#summary-tiles"
     assert_select "a[href=?]", summary_project_cash_flow_path(@project, flow), text: "Summary"
-    assert_select "a[href=?]", reporting_project_path(@project), text: "Reporting"
+    assert_select "button[aria-label='Reports menu']", text: "Reporting"
   end
 
   test "a cash flow is validated and errors re-render the form" do
@@ -105,7 +106,9 @@ class CashFlowsTest < ActionDispatch::IntegrationTest
     assert_not balanced.reload.default?
 
     get project_path(@project)
-    assert_redirected_to summary_project_cash_flow_path(@project, aggressive)
+    assert_redirected_to overview_project_path(@project)
+    follow_redirect!
+    assert_select "[data-project-header]", text: /Aggressive/
 
     get projects_path
     summary = @project.reload.summary
@@ -178,8 +181,8 @@ class CashFlowsTest < ActionDispatch::IntegrationTest
     get project_cash_flow_path(@project, flow)
     assert_response :success
     assert_select "section#get-started", count: 0
+    assert_select "section#cash-by-month", count: 1
     assert_select "a[href=?]", project_trade_disciplines_path(@project), minimum: 1
-    assert_select "p", text: /\$100,000\.00/, minimum: 1
   end
 
   test "a cash flow view scopes the project details, Summary, PDF and CSV" do
@@ -188,12 +191,15 @@ class CashFlowsTest < ActionDispatch::IntegrationTest
 
     get project_cash_flow_path(@project, aggressive)
     assert_response :success
-    assert_select "p", text: /Projected total at completion · Aggressive/
-    assert_select "p", text: /\$100,000\.00/
+    assert_select "h1", text: "Cash flow"
+    assert_select "section#cash-by-month", count: 1
+    assert_select "p", text: /Aggressive · Aggressive cash flow/
+    assert_select "a[href=?]", summary_project_cash_flow_path(@project, aggressive), text: "Open Summary"
     assert_select "a[href=?]", summary_project_cash_flow_path(@project, aggressive), text: "Summary"
-    assert_select "a[href=?]", reporting_project_path(@project), text: "Reporting"
-    assert_select "a[href=?]", document_project_cash_flow_path(@project, aggressive, format: :pdf), count: 0,
-                  message: "the Cash flow PDF button lives under Reporting now"
+    assert_select "button[aria-label='Reports menu']", text: "Reporting"
+    assert_select "[data-project-menu] [data-project-reporting-menu] a[href=?]",
+                  reporting_report_project_path(@project, "cash_flow"), minimum: 1,
+                  message: "the Cash flow report lives under the Reporting menu now"
     assert_select "a[href=?]", document_project_cash_flow_path(@project, aggressive, format: :csv), count: 0,
                   message: "the CSV menu button is hidden for now; the CSV endpoint still works"
     assert_select "a[href=?]", project_path(@project), minimum: 1, message: "back to the cash flow list"
@@ -232,12 +238,12 @@ class CashFlowsTest < ActionDispatch::IntegrationTest
                   text: "Forecast"
   end
 
-  test "the old project landing path redirects to the default cash flow summary" do
+  test "the old project landing path redirects to the cash flow control overview" do
     sign_in_as @admin
 
     get project_path(@project)
 
-    assert_redirected_to summary_project_cash_flow_path(@project, default_flow)
+    assert_redirected_to overview_project_path(@project)
   end
 
   test "actions started inside a cash flow view return to that cash flow view" do

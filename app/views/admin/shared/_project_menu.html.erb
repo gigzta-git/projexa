@@ -20,6 +20,10 @@
      data-project-menu data-controller="sticky-below-header">
   <div class="flex flex-wrap items-center gap-2" data-project-menu-links>
     <%= render "admin/shared/project_nav_links",
-          link_class: ->(active) { "app-button #{active ? 'app-button--primary' : 'app-button--secondary'}" } %>
+          link_class: ->(active) { "app-button #{active ? 'app-button--primary' : 'app-button--secondary'}" },
+          reporting_menu_id: "project-reporting-menu",
+          report_trigger_class: ->(active) { "app-button #{active ? 'app-button--primary' : 'app-button--secondary'}" },
+          report_link_class: -> { "block rounded-lg px-3 py-2 text-sm font-semibold text-foreground hover:bg-surface-2" },
+          report_menu_panel_class: "hidden absolute left-0 top-full z-50 mt-2 w-64 rounded-xl border border-line-strong bg-surface p-1.5 shadow-panel" %>
   </div>
 </div>

@@ -53,6 +53,8 @@ module Reporting
       points.empty?
     end
 
+    def gantt? = false
+
     # Chartkick takes amounts in the currency's major unit, with category labels.
     def chartkick_data
       points.map { |point| [ point.label, point.cents / 100.0 ] }
@@ -60,6 +62,10 @@ module Reporting
 
     def filename(extension)
       "#{project.name.parameterize}-#{key.to_s.dasherize}.#{extension}"
+    end
+
+    def pdf_report(document: nil, new_page: false, footer: true)
+      Reporting::PdfChartReport.new(self, document: document, new_page: new_page, footer: footer)
     end
   end
 end

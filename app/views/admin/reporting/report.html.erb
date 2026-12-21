@@ -1,0 +1,53 @@
+<div class="space-y-6" data-reporting-report-page="<%= @report_key %>">
+  <% if @report_key == "cash_flow" %>
+    <div class="flex flex-wrap items-end justify-between gap-4">
+      <div>
+        <p class="text-xs font-semibold uppercase tracking-wider text-muted">
+          <%= link_to @project.name, project_home_path, class: "hover:text-accent-strong" %> ·
+          Reporting · cash flow report
+        </p>
+        <h1 class="text-2xl font-bold text-foreground tracking-tight mt-1"><%= @report_title %></h1>
+        <p class="text-sm text-muted mt-1"><%= @report_description %></p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <% if @download_path %>
+          <%= link_to "Download PDF", @download_path, target: "_blank", rel: "noopener",
+                class: "app-button app-button--primary", data: { reporting_output: "pdf" } %>
+        <% end %>
+      </div>
+    </div>
+
+    <% if @cash_flow_data %>
+      <%= render "admin/reporting/cash_flow_report", data: @cash_flow_data %>
+    <% else %>
+      <section class="rounded-2xl bg-surface border border-card-border shadow-panel p-6">
+        <p class="text-sm text-muted">No cash flow yet — create a cash flow to view and download its report.</p>
+      </section>
+    <% end %>
+  <% else %>
+    <%= turbo_frame_tag "reporting-graphs", data: { turbo_action: "advance" } do %>
+      <div class="space-y-4">
+        <div class="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <p class="text-xs font-semibold uppercase tracking-wider text-muted">
+              <%= link_to @project.name, project_home_path, class: "hover:text-accent-strong",
+                    data: { turbo_frame: "_top" } %> ·
+              Reporting · report
+            </p>
+            <h1 class="text-2xl font-bold text-foreground tracking-tight mt-1"><%= @report_title %></h1>
+            <p class="text-sm text-muted mt-1"><%= @report_description %></p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <%= link_to "Download PDF", @download_path, target: "_blank", rel: "noopener",
+                  class: "app-button app-button--primary",
+                  data: { turbo_frame: "_top", reporting_output: "pdf" } %>
+          </div>
+        </div>
+
+        <%= render "admin/reporting/timeframe", timeframe: @timeframe,
+              base_path: reporting_report_project_path(@project, @report_key) %>
+        <%= render "admin/reporting/chart", chart: @chart %>
+      </div>
+    <% end %>
+  <% end %>
+</div>

@@ -1,0 +1,384 @@
+<%# locals: (data:) %>
+<div class="space-y-6" data-cash-flow-report>
+  <section class="rounded-2xl bg-surface border border-card-border shadow-panel p-5">
+    <p class="text-xs font-bold uppercase tracking-wider text-teal-dark"><%= data[:title] %></p>
+    <p class="text-sm font-semibold text-navy mt-2">
+      Project: <%= data[:project_name] %>
+      <% if data[:client_name].present? %> · Client: <%= data[:client_name] %><% end %>
+    </p>
+    <p class="text-xs text-muted mt-1">
+      Currency: <%= data[:currency] %> · Prepared <%= data[:prepared_at] %> ·
+      Forecast stance: <%= data[:stance] %> (<%= data[:contingency_pct] %> allowance)
+    </p>
+  </section>
+
+  <section class="rounded-2xl bg-surface border border-card-border shadow-panel overflow-hidden">
+    <div class="px-4 py-3 bg-card-head border-b border-card-border">
+      <h2 class="text-xs font-bold uppercase tracking-wider text-navy">Project details</h2>
+    </div>
+    <div class="p-4 space-y-4">
+      <div class="overflow-x-auto">
+        <table class="min-w-full text-sm">
+          <tbody class="divide-y divide-border">
+            <% data[:project_details][:rows].each do |row| %>
+              <tr>
+                <td class="py-2 pr-3 w-8 text-xs font-bold text-navy"><%= row[:letter] %></td>
+                <td class="py-2 pr-3 text-foreground"><%= row[:label] %></td>
+                <td class="py-2 text-right font-semibold text-foreground whitespace-nowrap"><%= row[:value] %></td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+
+      <p class="rounded-lg border px-3 py-2 text-xs <%= data[:project_details][:check_passes] ? 'border-teal/30 bg-surface-group-open/50 text-teal-dark' : 'border-warning/30 bg-warning-bg/40 text-warning-ink' %>">
+        <%= data[:project_details][:check_text] %>
+      </p>
+      <p class="rounded-lg border border-border bg-surface-2/60 px-3 py-2 text-xs text-muted">
+        <%= data[:project_details][:certificate_text] %>
+      </p>
+
+      <div class="overflow-x-auto">
+        <table class="min-w-full text-sm">
+          <thead>
+            <tr class="border-b border-border text-left text-[10px] font-bold uppercase tracking-wider text-navy">
+              <th class="py-2 pr-3 w-8"></th>
+              <th class="py-2 pr-3">Item</th>
+              <th class="py-2 pr-3 text-right">%</th>
+              <th class="py-2 text-right">Months / $</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-border">
+            <% data[:project_details][:progress].each do |row| %>
+              <tr>
+                <td class="py-2 pr-3 text-xs font-bold text-navy"><%= row[:letter] %></td>
+                <td class="py-2 pr-3 text-foreground"><%= row[:label] %></td>
+                <td class="py-2 pr-3 text-right whitespace-nowrap"><%= row[:percent] %></td>
+                <td class="py-2 text-right whitespace-nowrap"><%= row[:value] %></td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="min-w-full text-sm">
+          <tbody class="divide-y divide-border">
+            <% data[:project_details][:counts].each do |row| %>
+              <tr>
+                <td class="py-2 pr-3 text-foreground"><%= row[:label] %></td>
+                <td class="py-2 text-right font-semibold text-navy whitespace-nowrap"><%= row[:value] %></td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="rounded-2xl bg-surface border border-card-border shadow-panel overflow-hidden">
+    <div class="px-4 py-3 bg-card-head border-b border-card-border">
+      <h2 class="text-xs font-bold uppercase tracking-wider text-navy">Cashflow forecast summary</h2>
+    </div>
+    <div class="p-4 space-y-2">
+      <div class="overflow-x-auto">
+        <table class="min-w-full text-sm">
+          <thead>
+            <tr class="border-b border-border text-right text-[10px] font-bold uppercase tracking-wider text-navy">
+              <th class="py-2 pr-3 text-left">Financial year</th>
+              <% data[:forecast_summary][:years].each do |year| %>
+                <th class="py-2 pr-3 whitespace-nowrap"><%= year %></th>
+              <% end %>
+              <th class="py-2 whitespace-nowrap">Total</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-border">
+            <% data[:forecast_summary][:rows].each do |row| %>
+              <tr class="<%= row[:emphasis] ? 'font-semibold' : '' %>">
+                <td class="py-2 pr-3 text-left text-foreground"><%= row[:label] %></td>
+                <% row[:values].each do |value| %>
+                  <td class="py-2 pr-3 text-right whitespace-nowrap"><%= value %></td>
+                <% end %>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+      <p class="text-xs text-muted">
+        Previous Month is the baseline as imported; Current Month is the forecast with recorded delays, approved additions/variations and confirmed payment certificates applied.
+      </p>
+    </div>
+  </section>
+
+  <section class="rounded-2xl bg-surface border border-card-border shadow-panel overflow-hidden">
+    <div class="px-4 py-3 bg-card-head border-b border-card-border">
+      <h2 class="text-xs font-bold uppercase tracking-wider text-navy">Current month progress claim</h2>
+    </div>
+    <div class="p-4 space-y-2">
+      <div class="overflow-x-auto">
+        <table class="min-w-full text-sm">
+          <thead>
+            <tr class="border-b border-border text-left text-[10px] font-bold uppercase tracking-wider text-navy">
+              <th class="py-2 pr-3">Progress Claim No</th>
+              <th class="py-2 pr-3">Month</th>
+              <th class="py-2 pr-3 text-right">Draft Claim Value</th>
+              <th class="py-2 pr-3 text-right">Likely Certified Value</th>
+              <th class="py-2 pr-3 text-right">Difference</th>
+              <th class="py-2">Reason for Difference</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="py-2 pr-3"><%= data[:current_claim][:number] %></td>
+              <td class="py-2 pr-3 whitespace-nowrap"><%= data[:current_claim][:month] %></td>
+              <td class="py-2 pr-3 text-right whitespace-nowrap"><%= data[:current_claim][:claimed] %></td>
+              <td class="py-2 pr-3 text-right whitespace-nowrap"><%= data[:current_claim][:assessed] %></td>
+              <td class="py-2 pr-3 text-right whitespace-nowrap"><%= data[:current_claim][:difference] %></td>
+              <td class="py-2 text-xs text-muted"><%= data[:current_claim][:reason] %></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="text-xs text-muted">
+        The Likely Certified Value is the amount assessed and applied to the forecast; the Draft Claim Value is what was claimed.
+      </p>
+    </div>
+  </section>
+
+  <section class="rounded-2xl bg-surface border border-card-border shadow-panel overflow-hidden">
+    <div class="px-4 py-3 bg-card-head border-b border-card-border">
+      <h2 class="text-xs font-bold uppercase tracking-wider text-navy">Net cash position</h2>
+    </div>
+    <div class="p-4 space-y-2">
+      <div class="overflow-x-auto">
+        <table class="min-w-full text-sm">
+          <thead>
+            <tr class="border-b border-border text-left text-[10px] font-bold uppercase tracking-wider text-navy">
+              <th class="py-2 pr-3 w-8"></th>
+              <th class="py-2 pr-3">Net cash position</th>
+              <th class="py-2 pr-3 text-right">Current Month</th>
+              <th class="py-2 text-right">Previous Month</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-border">
+            <% data[:net_cash_rows].each do |letter, label, current, previous| %>
+              <tr>
+                <td class="py-2 pr-3 text-xs font-bold text-navy"><%= letter %></td>
+                <td class="py-2 pr-3 text-foreground"><%= label %></td>
+                <td class="py-2 pr-3 text-right whitespace-nowrap"><%= current %></td>
+                <td class="py-2 text-right whitespace-nowrap"><%= previous %></td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+      <p class="text-xs text-muted">
+        Rows F-K (JobPac actuals, pending invoices and pending claims) are not recorded in Projexa; the net position shows certified revenue only.
+      </p>
+    </div>
+  </section>
+
+  <section class="rounded-2xl bg-surface border border-card-border shadow-panel overflow-hidden">
+    <div class="px-4 py-3 bg-card-head border-b border-card-border">
+      <h2 class="text-xs font-bold uppercase tracking-wider text-navy">General comments on cashflow</h2>
+    </div>
+    <div class="p-4 space-y-2">
+      <% data[:comments].each do |paragraph| %>
+        <p class="text-sm text-foreground"><%= paragraph %></p>
+      <% end %>
+    </div>
+  </section>
+
+  <section class="rounded-2xl bg-surface border border-card-border shadow-panel overflow-hidden">
+    <div class="px-4 py-3 bg-card-head border-b border-card-border">
+      <h2 class="text-xs font-bold uppercase tracking-wider text-navy">Cashflow forecast</h2>
+    </div>
+    <div class="p-4 space-y-2">
+      <div class="overflow-x-auto">
+        <table class="min-w-full text-xs">
+          <thead>
+            <tr class="border-b border-border text-left text-[10px] font-bold uppercase tracking-wider text-navy">
+              <th class="py-2 pr-2">No.</th>
+              <th class="py-2 pr-2">Month</th>
+              <th class="py-2 pr-2">FY</th>
+              <th class="py-2 pr-2">Previous Month (Status)</th>
+              <th class="py-2 pr-2 text-right">Certified/Forecast</th>
+              <th class="py-2 pr-2 text-right">Cumulative</th>
+              <th class="py-2 pr-2">Current Month (Status)</th>
+              <th class="py-2 pr-2 text-right">Certified/Forecast</th>
+              <th class="py-2 text-right">Cumulative</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-border">
+            <% data[:monthly_forecast][:rows].each do |row| %>
+              <tr <%= "style=\"background-color: ##{row[:background]}\"".html_safe if row[:background] %>>
+                <td class="py-1.5 pr-2"><%= row[:number] %></td>
+                <td class="py-1.5 pr-2 whitespace-nowrap"><%= row[:month] %></td>
+                <td class="py-1.5 pr-2 whitespace-nowrap"><%= row[:fy] %></td>
+                <td class="py-1.5 pr-2"><%= row[:baseline_status] %></td>
+                <td class="py-1.5 pr-2 text-right whitespace-nowrap"><%= row[:baseline] %></td>
+                <td class="py-1.5 pr-2 text-right whitespace-nowrap"><%= row[:baseline_cumulative] %></td>
+                <td class="py-1.5 pr-2"><%= row[:current_status] %></td>
+                <td class="py-1.5 pr-2 text-right whitespace-nowrap"><%= row[:current] %></td>
+                <td class="py-1.5 text-right whitespace-nowrap"><%= row[:current_cumulative] %></td>
+              </tr>
+            <% end %>
+            <tr class="border-t border-border font-semibold">
+              <td class="py-2 pr-2" colspan="4">TOTAL</td>
+              <td class="py-2 pr-2 text-right whitespace-nowrap"><%= data[:monthly_forecast][:total][:baseline] %></td>
+              <td class="py-2 pr-2 text-right whitespace-nowrap"><%= data[:monthly_forecast][:total][:baseline] %></td>
+              <td class="py-2 pr-2"></td>
+              <td class="py-2 pr-2 text-right whitespace-nowrap"><%= data[:monthly_forecast][:total][:current] %></td>
+              <td class="py-2 text-right whitespace-nowrap"><%= data[:monthly_forecast][:total][:current] %></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="text-xs text-muted">
+        Shading: blue = certified actuals from payment certificates; purple = the current payment month (latest certificate payable); amber = months after the approved PC date (15% time allowance). Previous Month is the baseline as imported; Current Month is the forecast with delays, additions/variations and payment certificates applied.
+      </p>
+    </div>
+  </section>
+
+  <section class="rounded-2xl bg-surface border border-card-border shadow-panel overflow-hidden">
+    <div class="px-4 py-3 bg-card-head border-b border-card-border">
+      <h2 class="text-xs font-bold uppercase tracking-wider text-navy">Appendix — basis and supporting detail</h2>
+    </div>
+    <div class="p-4 space-y-5">
+      <% if data[:appendix][:delays].any? %>
+        <div>
+          <h3 class="text-[10px] font-bold uppercase tracking-wider text-teal-dark mb-2">Recorded delays</h3>
+          <div class="overflow-x-auto">
+            <table class="min-w-full text-xs">
+              <thead>
+                <tr class="border-b border-border text-left text-[10px] font-bold uppercase tracking-wider text-navy">
+                  <th class="py-2 pr-2">Kind</th>
+                  <th class="py-2 pr-2">Note</th>
+                  <th class="py-2 pr-2">Window</th>
+                  <th class="py-2 pr-2 text-right">Days lost</th>
+                  <th class="py-2 pr-2">Applies to</th>
+                  <th class="py-2">Effect</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-border">
+                <% data[:appendix][:delays].each do |delay| %>
+                  <tr>
+                    <td class="py-1.5 pr-2"><%= delay[:kind] %></td>
+                    <td class="py-1.5 pr-2"><%= delay[:label] %></td>
+                    <td class="py-1.5 pr-2 whitespace-nowrap"><%= delay[:window] %></td>
+                    <td class="py-1.5 pr-2 text-right whitespace-nowrap"><%= delay[:days] %></td>
+                    <td class="py-1.5 pr-2"><%= delay[:applies_to] %></td>
+                    <td class="py-1.5"><%= delay[:effect] %></td>
+                  </tr>
+                <% end %>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      <% end %>
+
+      <div>
+        <h3 class="text-[10px] font-bold uppercase tracking-wider text-teal-dark mb-2">Additions and variations</h3>
+        <% if data[:appendix][:variations].any? %>
+          <div class="overflow-x-auto">
+            <table class="min-w-full text-xs">
+              <thead>
+                <tr class="border-b border-border text-left text-[10px] font-bold uppercase tracking-wider text-navy">
+                  <th class="py-2 pr-2">Description</th>
+                  <th class="py-2 pr-2">Window</th>
+                  <th class="py-2 pr-2">PC date effect</th>
+                  <th class="py-2 text-right">Amount</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-border">
+                <% data[:appendix][:variations].each do |variation| %>
+                  <tr>
+                    <td class="py-1.5 pr-2"><%= variation[:description] %></td>
+                    <td class="py-1.5 pr-2 whitespace-nowrap"><%= variation[:window] %></td>
+                    <td class="py-1.5 pr-2"><%= variation[:effect] %></td>
+                    <td class="py-1.5 text-right whitespace-nowrap"><%= variation[:amount] %></td>
+                  </tr>
+                <% end %>
+                <tr class="border-t border-border font-semibold">
+                  <td class="py-2 pr-2" colspan="3">Total</td>
+                  <td class="py-2 text-right whitespace-nowrap"><%= data[:appendix][:variation_total] %></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        <% else %>
+          <p class="text-sm text-muted">No additions or variations recorded.</p>
+        <% end %>
+      </div>
+
+      <% if data[:appendix][:certificates].any? %>
+        <div>
+          <h3 class="text-[10px] font-bold uppercase tracking-wider text-teal-dark mb-2">Payment certificates applied</h3>
+          <div class="overflow-x-auto">
+            <table class="min-w-full text-xs">
+              <thead>
+                <tr class="border-b border-border text-left text-[10px] font-bold uppercase tracking-wider text-navy">
+                  <th class="py-2 pr-2">No.</th>
+                  <th class="py-2 pr-2">Issued</th>
+                  <th class="py-2 pr-2">Reference</th>
+                  <th class="py-2 pr-2">Due</th>
+                  <th class="py-2 pr-2 text-right">Assessed this claim</th>
+                  <th class="py-2 pr-2 text-right">Certified to date</th>
+                  <th class="py-2 text-right">Contract total</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-border">
+                <% data[:appendix][:certificates].each do |certificate| %>
+                  <tr>
+                    <td class="py-1.5 pr-2"><%= certificate[:number] %></td>
+                    <td class="py-1.5 pr-2 whitespace-nowrap"><%= certificate[:issued] %></td>
+                    <td class="py-1.5 pr-2 whitespace-nowrap"><%= certificate[:reference] %></td>
+                    <td class="py-1.5 pr-2 whitespace-nowrap"><%= certificate[:due] %></td>
+                    <td class="py-1.5 pr-2 text-right whitespace-nowrap"><%= certificate[:assessed] %></td>
+                    <td class="py-1.5 pr-2 text-right whitespace-nowrap"><%= certificate[:to_date] %></td>
+                    <td class="py-1.5 text-right whitespace-nowrap"><%= certificate[:contract_total] %></td>
+                  </tr>
+                <% end %>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      <% end %>
+
+      <div>
+        <h3 class="text-[10px] font-bold uppercase tracking-wider text-teal-dark mb-2">Trade disciplines</h3>
+        <div class="overflow-x-auto">
+          <table class="min-w-full text-xs">
+            <thead>
+              <tr class="border-b border-border text-left text-[10px] font-bold uppercase tracking-wider text-navy">
+                <th class="py-2 pr-2">Trade discipline</th>
+                <th class="py-2 pr-2">Section</th>
+                <th class="py-2 pr-2 text-right">Trades</th>
+                <th class="py-2 text-right">Baseline value</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-border">
+              <% data[:appendix][:disciplines].each do |discipline| %>
+                <tr>
+                  <td class="py-1.5 pr-2"><%= discipline[:name] %></td>
+                  <td class="py-1.5 pr-2"><%= discipline[:section] %></td>
+                  <td class="py-1.5 pr-2 text-right"><%= discipline[:trades] %></td>
+                  <td class="py-1.5 text-right whitespace-nowrap"><%= discipline[:baseline] %></td>
+                </tr>
+              <% end %>
+              <tr class="border-t border-border font-semibold">
+                <td class="py-2 pr-2" colspan="2">Total</td>
+                <td class="py-2 pr-2 text-right"><%= data[:appendix][:trade_total][:trades] %></td>
+                <td class="py-2 text-right whitespace-nowrap"><%= data[:appendix][:trade_total][:baseline] %></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <p class="text-xs text-muted">
+        Generated by Projexa from the project's imported cash flow, programme dates, recorded delays, approved additions/variations and confirmed payment certificates.
+      </p>
+    </div>
+  </section>
+</div>

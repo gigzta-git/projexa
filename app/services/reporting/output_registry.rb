@@ -16,7 +16,7 @@ module Reporting
         label: "Download PDF",
         mime_type: "application/pdf",
         server: true,
-        renderer: ->(chart) { Reporting::PdfChartReport.new(chart).render }
+        renderer: ->(chart) { chart.pdf_report.render }
       ),
       png: Output.new(
         key: :png,

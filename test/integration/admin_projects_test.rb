@@ -248,10 +248,10 @@ class AdminProjectStanceTest < ActionDispatch::IntegrationTest
     trade = discipline.trades.create!(name: "FRP", starts_on: Date.new(2027, 1, 4), finishes_on: Date.new(2027, 2, 26))
     trade.set_cost!(amount_cents: 100_000_00)
 
-    get cash_flow_view_path(project, cash_flow)
+    get overview_project_path(project)
 
     assert_response :success
-    assert_select "p", text: /Projected total at completion/
+    assert_select "p", text: /Forecast at completion/
     assert_select "p", text: /\$105,000\.00/ # 100k + 5%
   end
 
@@ -272,7 +272,7 @@ class AdminProjectStanceTest < ActionDispatch::IntegrationTest
     assert_equal 10.0, cash_flow.contingency_pct.to_f
     assert_not cash_flow.include_provisional_sums
 
-    get cash_flow_view_path(project, cash_flow)
+    get overview_project_path(project)
     assert_select "p", text: /\$55,000\.00/
   end
 end
@@ -993,14 +993,14 @@ class AdminImportReportTest < ActionDispatch::IntegrationTest
     assert report.partially_correlated?
   end
 
-  test "the project page links to the import report from its menu and Import section, with no strip" do
+  test "the project page links to the import report from its menu, with no strip or duplicate import card" do
     upload
 
     get cash_flow_view_path(@project)
 
     assert_response :success
     assert_select "a[href=?]", project_imports_path(@project), text: "Imports"
-    assert_select "section#import a[href=?]", project_imports_path(@project), text: /Open Imports/
+    assert_select "section#import", count: 0
     refute_match(/Last import/, response.body)
     refute_match(/View import report/, response.body)
     # The detail lives on the report page.

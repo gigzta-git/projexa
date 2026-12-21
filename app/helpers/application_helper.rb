@@ -28,6 +28,29 @@ module ApplicationHelper
     Money.new(cents.to_i, currency).format
   end
 
+  # A cents amount with an explicit sign ("+$1,200.00", "−$1,200.00").
+  def signed_cash(cents, project = nil)
+    return cash(0, project) if cents.to_i.zero?
+
+    "#{cents.to_i.positive? ? '+' : '−'}#{cash(cents.to_i.abs, project)}"
+  end
+
+  # A short currency label for chart axes, e.g. "$1.3m", "−$82k", "$500".
+  def compact_cash(cents, currency)
+    amount = cents.to_f / 100.0
+    symbol = currency_symbol(currency)
+    sign = amount.negative? ? "−" : ""
+    absolute = amount.abs
+    value = if absolute >= 1_000_000
+              "#{(absolute / 1_000_000).round(1)}m"
+    elsif absolute >= 1_000
+              "#{(absolute / 1_000).round}k"
+    else
+              absolute.round.to_s
+    end
+    "#{sign}#{symbol}#{value}"
+  end
+
   # A cell's share of a total as a signed percentage ("25%"), or "—" when either is
   # zero (no base to take a percentage of). Small non-zero shares keep enough
   # decimals to stay accurate instead of rounding to misleading repeated values.

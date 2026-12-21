@@ -29,6 +29,87 @@ class ReportingChartsTest < ActiveSupport::TestCase
     assert_equal %w[pdf png], c.output_definitions.map { |output| output.key.to_s }
   end
 
+  test "the schedule gantt lists baseline and delay-adjusted forecast dates for trades" do
+    @project.delays.create!(kind: "weather", starts_on: Date.new(2027, 2, 1), finishes_on: Date.new(2027, 2, 28),
+                            days_lost: 5, scope: "project", method: "shift")
+
+    c = Reporting::ChartRegistry.find("schedule_gantt", @project.reload, cash_flow: @cash_flow)
+    assert_equal "Schedule / Gantt", c.title
+    assert_equal %i[pdf], c.output_formats
+    assert_equal [ "Jan 27", "Feb 27", "Mar 27", "Apr 27" ], c.months.map { |month| month.strftime("%b %y") }
+
+    row = c.rows.sole
+    assert_equal @trade, row.trade
+    assert_equal Date.new(2027, 1, 4), row.baseline_start
+    assert_equal Date.new(2027, 3, 31), row.baseline_finish
+    assert row.delayed?
+    assert_operator row.forecast_finish, :>, row.baseline_finish
+
+    baseline_bar = c.bar_for(row.baseline_start, row.baseline_finish)
+    forecast_bar = c.bar_for(row.forecast_start, row.forecast_finish)
+    assert_operator baseline_bar[:width], :>, 0
+    assert_operator forecast_bar[:width], :>, 0
+    assert_nil c.bar_for(Date.new(2026, 12, 1), Date.new(2026, 12, 31))
+
+    pdf = c.pdf_report.render
+    assert pdf.start_with?("%PDF")
+    text = PDF::Reader.new(StringIO.new(pdf)).pages.map(&:text).join("\n").gsub(/\s+/, " ")
+    assert_includes text, "Schedule / Gantt"
+    assert_includes text, "Project: Reporting job"
+    assert_includes text, "Timeframe: All months"
+    assert_includes text, "Formwork"
+    assert_includes text, "Jan 27"
+  end
+
+  test "the schedule gantt marks the current month and past months" do
+    current = Date.current.beginning_of_month
+    @trade.update!(starts_on: current.prev_month(2).beginning_of_month, finishes_on: current.next_month(2).end_of_month)
+    c = Reporting::ChartRegistry.find("schedule_gantt", @project.reload, cash_flow: @cash_flow)
+
+    assert c.current_month_in_window?
+    assert c.past_months?
+    assert c.current_month?(current)
+    assert c.past_month?(current.prev_month)
+    assert_not c.past_month?(current)
+    assert_not c.current_month?(current.next_month)
+
+    pdf = c.pdf_report.render
+    text = PDF::Reader.new(StringIO.new(pdf)).pages.map(&:text).join("\n").gsub(/\s+/, " ")
+    assert_includes text, "Past months are shaded; the current month is highlighted."
+    assert_includes text, current.strftime("%b %y")
+  end
+
+  test "the schedule gantt honours the timeframe and clips hidden months" do
+    @project.delays.create!(kind: "weather", starts_on: Date.new(2027, 2, 1), finishes_on: Date.new(2027, 2, 28),
+                            days_lost: 5, scope: "project", method: "shift")
+    custom = Reporting::Timeframe.from_params({ from: "2027-02", to: "2027-02" })
+    c = Reporting::ChartRegistry.find("schedule_gantt", @project.reload, cash_flow: @cash_flow, timeframe: custom)
+
+    assert_equal [ "Feb 27" ], c.months.map { |month| month.strftime("%b %y") }
+    assert_equal 1, c.rows.size
+    bar = c.bar_for(Date.new(2027, 1, 4), Date.new(2027, 3, 31))
+    assert_in_delta 0, bar[:left], 0.001
+    assert_in_delta 100, bar[:width], 0.001
+
+    outside = Reporting::Timeframe.from_params({ from: "2028-01", to: "2028-01" })
+    c_out = Reporting::ChartRegistry.find("schedule_gantt", @project.reload, cash_flow: @cash_flow, timeframe: outside)
+    assert_predicate c_out, :empty?
+
+    pdf = Reporting::PdfGanttReport.new(c_out).render
+    text = PDF::Reader.new(StringIO.new(pdf)).pages.map(&:text).join("\n").gsub(/\s+/, " ")
+    assert_includes text, "No scheduled trades in this timeframe."
+  end
+
+  test "the Cash flow PDF can append the schedule gantt graph with its timeframe" do
+    c = Reporting::ChartRegistry.find("schedule_gantt", @project.reload, cash_flow: @cash_flow)
+    pdf = CashFlowReport.new(@project, cash_flow: @cash_flow, charts: [ c ]).render
+    assert pdf.start_with?("%PDF")
+    reader = PDF::Reader.new(StringIO.new(pdf))
+    page = reader.pages.find { |p| p.text.include?("Schedule / Gantt") }
+    assert page, "expected a Schedule / Gantt page in the report"
+    assert_includes page.text.gsub(/\s+/, " "), "Formwork"
+  end
+
   test "the chart PDF is a real A4 landscape document with the chart title, project and month labels" do
     pdf = Reporting::PdfChartReport.new(chart).render
     assert pdf.start_with?("%PDF"), "a real PDF"

@@ -1,5 +1,6 @@
-<%# locals: (link_class:) %>
+<%# locals: (link_class:, reporting_menu_id:, report_link_class:, report_trigger_class:, report_menu_panel_class:) %>
 <% cash_flow = current_cash_flow %>
+<% on_overview_view = controller_name == "projects" && action_name == "overview" %>
 <% on_cash_flow_view = controller_name == "cash_flows" && action_name == "show" %>
 <% on_summary_view = (controller_name == "projects" && action_name == "summary") ||
                      (controller_name == "cash_flows" && action_name == "summary") %>
@@ -10,6 +11,8 @@
 <% edit_cash_flow_active = controller_name == "cash_flows" &&
                             %w[edit new setup confirm_destroy].include?(action_name) %>
 <% if cash_flow %>
+  <%= link_to "Overview", overview_project_path(@project),
+        class: link_class.call(on_overview_view) %>
   <%= link_to "Summary", summary_project_cash_flow_path(@project, cash_flow),
         class: link_class.call(on_summary_view) %>
   <%= link_to "Cash flow", project_cash_flow_path(@project, cash_flow),
@@ -19,8 +22,44 @@
       class: link_class.call(trade_active) %>
 <%= link_to "Payment certificates", project_payment_certificates_path(@project),
       class: link_class.call(certificates_active) %>
-<%= link_to "Reporting", reporting_project_path(@project),
-      class: link_class.call(reporting_active) %>
+<% reporting_timeframe = controller_name == "reporting" ? Reporting::Timeframe.from_params(params) : Reporting::Timeframe.new %>
+<% report_items = [] %>
+<% if cash_flow %>
+  <% report_items << { label: "Cash flow report",
+                       path: reporting_report_project_path(@project, "cash_flow") } %>
+<% end %>
+<% Reporting::ChartRegistry::CHARTS.each do |chart_class| %>
+  <% next unless chart_class.outputs.include?(:pdf) %>
+  <% report_items << { label: "#{chart_class.title} report",
+                       path: reporting_report_project_path(@project, chart_class.key,
+                                                           **reporting_timeframe.query_params) } %>
+<% end %>
+<div class="relative inline-flex w-full lg:w-auto"
+     data-controller="nav-menu" data-project-reporting-menu>
+  <button type="button"
+          class="<%= report_trigger_class.call(reporting_active) %>"
+          aria-label="Reports menu"
+          aria-haspopup="true"
+          aria-expanded="false"
+          aria-controls="<%= reporting_menu_id %>"
+          data-nav-menu-target="trigger"
+          data-action="click->nav-menu#toggle">
+    <span>Reporting</span>
+    <%= icon "caret-down", class: "w-4 h-4" %>
+  </button>
+  <div id="<%= reporting_menu_id %>"
+       role="menu"
+       aria-label="Reports"
+       class="<%= report_menu_panel_class %>"
+       data-nav-menu-target="menu">
+    <% report_items.each do |item| %>
+      <%= link_to item[:label], item[:path],
+            role: "menuitem",
+            class: report_link_class.call,
+            data: { action: "click->nav-menu#close" } %>
+    <% end %>
+  </div>
+</div>
 <%= link_to "Imports", project_imports_path(@project),
       class: link_class.call(imports_active) %>
 <% unless Current.user.client? %>

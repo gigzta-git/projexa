@@ -10,12 +10,29 @@ module Admin
     before_action :set_project
     before_action :set_cash_flow
 
-    def show
+    def report
       remember_cash_flow(@cash_flow) if @cash_flow
+      @report_key = params[:report_key].to_s
       @timeframe = Reporting::Timeframe.from_params(params)
       @result = CashFlowForecast.new(@project).call
-      @reports = reports
-      @charts = Reporting::ChartRegistry.all(@project, cash_flow: @cash_flow, timeframe: @timeframe, result: @result)
+      if @report_key == "cash_flow"
+        @report_title = "Cash flow report"
+        @report_description = "FRM-013 PM Report — Section 4: Cashflow Management"
+        if @cash_flow
+          @cash_flow_report = CashFlowReport.new(@project, cash_flow: @cash_flow, result: @result)
+          @cash_flow_data = @cash_flow_report.html_data
+          @download_path = document_project_cash_flow_path(@project, @cash_flow, format: :pdf)
+        end
+      else
+        @chart = Reporting::ChartRegistry.find(@report_key, @project, cash_flow: @cash_flow,
+                                                                   timeframe: @timeframe, result: @result)
+        raise ActiveRecord::RecordNotFound unless @chart && @chart.output_formats.include?(:pdf)
+
+        @report_title = @chart.title
+        @report_description = @chart.description
+        @download_path = reporting_output_project_path(@project, chart_key: @chart.key, output: :pdf,
+                                                                 **@timeframe.query_params)
+      end
     end
 
     def output
@@ -35,21 +52,6 @@ module Admin
     end
 
     private
-
-    def reports
-      return [] unless @cash_flow
-
-      [
-        {
-          key: "cash_flow_pdf",
-          title: "Cash flow PDF",
-          description: "FRM-013 PM Report — Section 4: Cashflow Management (A4 portrait PDF)",
-          hint: "#{@cash_flow.name} · #{@cash_flow.stance_label} cash flow",
-          action: "Open Cash flow PDF",
-          path: document_project_cash_flow_path(@project, @cash_flow, format: :pdf)
-        }
-      ]
-    end
 
     def require_organization
       return if current_organization

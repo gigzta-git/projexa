@@ -62,11 +62,12 @@ Rails.application.routes.draw do
   # shared with work here too.
   resources :projects, controller: "admin/projects" do
     member do
+      get :overview
       get :cash_flow, defaults: { format: :pdf }
       # The trade × month cash flow grid (Forecast, with a Baseline switch).
       get :summary
-      # Reporting page and its graph output downloads.
-      get :reporting, to: "admin/reporting#show"
+      # Reporting report pages and their graph output downloads.
+      get "reporting/reports/:report_key", to: "admin/reporting#report", as: :reporting_report
       get "reporting/charts/:chart_key/:output", to: "admin/reporting#output", as: :reporting_output
       # One upload for both files: the cash flow workbook and the programme.
       post :import

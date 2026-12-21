@@ -27,8 +27,9 @@ class ProjectMenuTest < ActionDispatch::IntegrationTest
     sign_in_as @admin
 
     paths = [
+      overview_project_path(@project),
       project_cash_flow_path(@project, @flow),
-      reporting_project_path(@project),
+      reporting_report_project_path(@project, "cash_flow"),
       summary_project_cash_flow_path(@project, @flow),
       project_trade_disciplines_path(@project),
       project_trade_discipline_path(@project, @structure),
@@ -53,12 +54,20 @@ class ProjectMenuTest < ActionDispatch::IntegrationTest
       assert_select "header button[aria-label='Open menu'][aria-controls='app-menu-panel']"
       assert_select "header #app-menu-panel[data-nav-drawer-target='panel']"
       assert_select "header [data-nav-drawer-target='backdrop']"
-      assert_select "header [data-app-project-links] a[href=?]", reporting_project_path(@project), text: "Reporting"
+      assert_select "header [data-app-project-links] button[aria-label='Reports menu']", text: "Reporting"
       main_nav = css_select("#app-menu-panel nav[aria-label='Mobile navigation'] a").map { |a| a.text.strip }
       assert_equal "Projects", main_nav.first
-      assert_select "[data-project-menu] a[href=?]", reporting_project_path(@project), text: "Reporting"
+      assert_select "[data-project-menu] [data-project-reporting-menu] > button[aria-label='Reports menu']", text: "Reporting"
+      assert_select "[data-project-menu] a[href=?]", overview_project_path(@project), text: "Overview"
       assert_select "[data-project-menu] a[href=?]", summary_project_cash_flow_path(@project, @flow), text: "Summary"
-      assert_select "[data-project-menu] a[href=?]", document_project_cash_flow_path(@project, @flow, format: :pdf), count: 0
+      assert_select "[data-project-menu] [data-project-reporting-menu] a[href=?]",
+                    reporting_report_project_path(@project, "cash_flow"), text: "Cash flow report"
+      assert_select "[data-project-menu] [data-project-reporting-menu] a[href=?]",
+                    reporting_report_project_path(@project, "monthly_cash_flow_forecast"),
+                    text: "Monthly Cash Flow Forecast report"
+      assert_select "[data-project-menu] [data-project-reporting-menu] a[href=?]",
+                    reporting_report_project_path(@project, "schedule_gantt"),
+                    text: "Schedule / Gantt report"
       assert_select "[data-project-menu] a[href=?]", project_trade_disciplines_path(@project), text: "Trade disciplines"
       assert_select "[data-project-menu] a[href=?]", project_payment_certificates_path(@project), text: "Payment certificates"
       assert_select "[data-project-menu] a[href=?]", project_imports_path(@project), text: "Imports"
@@ -87,7 +96,7 @@ class ProjectMenuTest < ActionDispatch::IntegrationTest
     [ project_trade_disciplines_path(@project),
       summary_project_cash_flow_path(@project, @flow),
       project_cash_flow_path(@project, @flow),
-      reporting_project_path(@project) ].each do |path|
+      reporting_report_project_path(@project, "cash_flow") ].each do |path|
       get path
       assert_response :success
       assert_select "[data-project-header] a[aria-label='Back']", count: 0
@@ -96,21 +105,26 @@ class ProjectMenuTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "Summary is the first menu button and the selected button is highlighted" do
+  test "Overview is the first menu button and the selected button is highlighted" do
     sign_in_as @admin
+
+    get overview_project_path(@project)
+    assert_response :success
+    buttons = css_select("[data-project-menu-links] > a, [data-project-menu-links] [data-project-reporting-menu] > button").map { |el| el.text.strip }
+    assert_equal [ "Overview", "Summary", "Cash flow", "Trade disciplines", "Payment certificates", "Reporting", "Imports", "Edit cash flow" ], buttons
+    assert_select "[data-project-menu] a.app-button--primary", text: "Overview", count: 1
+    assert_select "[data-project-menu] a.app-button--primary", count: 1
 
     get summary_project_cash_flow_path(@project, @flow)
     assert_response :success
-    buttons = css_select("[data-project-menu-links] > a").map(&:text)
-    assert_equal [ "Summary", "Cash flow", "Trade disciplines", "Payment certificates", "Reporting", "Imports", "Edit cash flow" ], buttons
     assert_select "[data-project-menu] a.app-button--primary", text: "Summary", count: 1
     assert_select "[data-project-menu] a.app-button--primary", count: 1
 
     get project_cash_flow_path(@project, @flow)
     assert_select "[data-project-menu] a.app-button--primary", text: "Cash flow", count: 1
 
-    get reporting_project_path(@project)
-    assert_select "[data-project-menu] a.app-button--primary", text: "Reporting", count: 1
+    get reporting_report_project_path(@project, "cash_flow")
+    assert_select "[data-project-menu] button[aria-label='Reports menu'].app-button--primary", text: "Reporting", count: 1
 
     get project_trade_disciplines_path(@project)
     assert_select "[data-project-menu] a.app-button--primary", text: "Trade disciplines", count: 1
@@ -166,7 +180,7 @@ class ProjectMenuTest < ActionDispatch::IntegrationTest
 
     get project_cash_flow_path(@project, @flow)
     assert_response :success
-    assert_select "[data-project-menu] a", text: "Reporting"
+    assert_select "[data-project-menu] button[aria-label='Reports menu']", text: "Reporting"
     assert_select "[data-project-menu] a", text: "Summary"
     assert_select "[data-project-menu] a", text: "Trade disciplines"
     assert_select "[data-project-menu] a", text: "Add trade", count: 0
@@ -184,9 +198,9 @@ class ProjectMenuTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "[data-project-menu]"
     assert_match(/no cash flow yet/, css_select("[data-project-header]").first.text)
-    assert_select "[data-project-menu] a[href=?]", reporting_project_path(@project), text: "Reporting"
+    assert_select "[data-project-menu] button[aria-label='Reports menu']", text: "Reporting"
     assert_select "[data-project-menu] a", text: "Summary", count: 0
-    assert_select "[data-project-menu] a", text: "Cash flow PDF", count: 0
+    assert_select "[data-project-menu] a", text: "Cash flow report", count: 0
     assert_select "[data-project-menu] a", text: "CSV", count: 0
     assert_select "[data-project-menu] a", text: "Add trade", count: 0
     assert_select "[data-project-menu] a", text: "Edit cash flow", count: 0
@@ -203,5 +217,29 @@ class ProjectMenuTest < ActionDispatch::IntegrationTest
     get admin_dashboard_path
     assert_response :success
     assert_select "[data-project-menu]", count: 0
+  end
+
+  test "the Reporting navigation is a dropdown menu listing each report PDF" do
+    sign_in_as @admin
+
+    get summary_project_cash_flow_path(@project, @flow)
+    assert_response :success
+    assert_select "[data-project-menu] #project-reporting-menu[role='menu'][aria-label='Reports']", count: 1
+    assert_select "[data-project-menu] button[aria-label='Reports menu'][aria-haspopup='true'][aria-expanded='false'][aria-controls='project-reporting-menu']", count: 1
+    assert_select "#project-reporting-menu a[role='menuitem']", count: 3
+    assert_select "#project-reporting-menu a[role='menuitem']", text: "Cash flow report"
+    assert_select "#project-reporting-menu a[role='menuitem']", text: "Monthly Cash Flow Forecast report"
+    assert_select "#project-reporting-menu a[role='menuitem']", text: "Schedule / Gantt report"
+
+    get reporting_report_project_path(@project, "monthly_cash_flow_forecast", range: "fy")
+    assert_response :success
+    assert_select "#project-reporting-menu a[href=?]",
+                  reporting_report_project_path(@project, "monthly_cash_flow_forecast", range: "fy"),
+                  text: "Monthly Cash Flow Forecast report"
+    assert_select "#project-reporting-menu a[href=?]",
+                  reporting_report_project_path(@project, "schedule_gantt", range: "fy"),
+                  text: "Schedule / Gantt report"
+    assert_select "#project-reporting-menu a[href=?]",
+                  reporting_report_project_path(@project, "cash_flow"), text: "Cash flow report"
   end
 end
