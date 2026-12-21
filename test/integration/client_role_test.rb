@@ -104,13 +104,13 @@ class ClientRoleTest < ActionDispatch::IntegrationTest
     assert_select "a[href=?]", edit_project_cash_flow_path(@project, @project.default_cash_flow), count: 0
     assert_select "form[action=?]", project_delays_path(@project), count: 0
     assert_select "form[action=?]", import_project_path(@project), count: 0
-    assert_select "section#import a[href=?]", project_imports_path(@project), text: /View import report/
+    assert_select "section#import", count: 0
     # …but the forecast, delays, trade structure, certificates and reports are all there.
     assert_select "section#cash-by-month", count: 1
     assert_select "a[href=?]", project_trade_disciplines_path(@project), minimum: 1
     assert_select "a[href=?]", summary_project_cash_flow_path(@project, @project.default_cash_flow), text: "Summary"
     assert_select "a[href=?]", project_payment_certificates_path(@project), minimum: 1
-    assert_select "a[href=?]", reporting_project_path(@project), text: "Reporting"
+    assert_select "button[aria-label='Reports menu']", text: "Reporting"
 
     # With one shared project the list skips itself; with two, both are listed.
     second = @org.projects.create!(name: "Second shared #{SecureRandom.hex(3)}", currency: "AUD")
@@ -125,7 +125,7 @@ class ClientRoleTest < ActionDispatch::IntegrationTest
   test "a client's top navigation shows Projects only" do
     sign_in_as @client
     get project_path(@project)
-    assert_redirected_to summary_project_cash_flow_path(@project, @project.default_cash_flow)
+    assert_redirected_to overview_project_path(@project)
     follow_redirect!
 
     assert_response :success

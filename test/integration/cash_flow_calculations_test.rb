@@ -120,10 +120,11 @@ class CashFlowCalculationsTest < ActionDispatch::IntegrationTest
     end
     forecast_after_delay = rows.to_h { |row| [ row["Month"], row["Forecast"].to_i ] }
 
-    get cash_flow_view_path(project)
+    ensure_cash_flow(project)
+    get overview_project_path(project)
     assert_response :success
-    assert_match(/5 days/, response.body)
-    assert_match(/3 trades delayed/, response.body)
+    assert_select "[data-cash-flow-dashboard]", text: /5 days/
+    assert_select "[data-cash-flow-dashboard]", text: /Why cash moved/
 
     # 3. Uploading a payment certificate is a draft: nothing changes yet.
     draft = add_certificate_draft(project)

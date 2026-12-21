@@ -3,9 +3,9 @@
 require "test_helper"
 require "stringio"
 
-# The project Reporting section: the shared project menu carries Reporting (in
-# place of the old Cash flow PDF button), the page lists the Cash flow PDF and the
-# Monthly Cash Flow Forecast graph, and the graph can output a PDF or PNG.
+# Project Reporting: the shared project menu's Reporting dropdown links to each
+# HTML report page (cash flow, Monthly Cash Flow Forecast, Schedule / Gantt), and
+# every report page offers its PDF output.
 class ReportingTest < ActionDispatch::IntegrationTest
   setup do
     @admin = users(:admin_user)
@@ -22,26 +22,22 @@ class ReportingTest < ActionDispatch::IntegrationTest
     PDF::Reader.new(StringIO.new(body)).pages.map(&:text).join("\n").gsub(/\s+/, " ")
   end
 
-  test "Reporting lists the Cash flow PDF and the Monthly Cash Flow Forecast graph with its outputs" do
+  test "the Monthly Cash Flow Forecast report page shows the graph with its outputs and timeframe" do
     sign_in_as @admin
 
-    get reporting_project_path(@project)
+    get reporting_report_project_path(@project, "monthly_cash_flow_forecast")
     assert_response :success
 
-    assert_select "h1", text: "Reporting"
-    assert_select "[data-project-menu] a[href=?]", reporting_project_path(@project), text: "Reporting"
-    assert_select "#reports h2", text: "Reports"
-    assert_select "#reports a[href=?]", document_project_cash_flow_path(@project, @flow, format: :pdf),
-                  text: "Open Cash flow PDF"
-    assert_select "#reports input[type='checkbox'][value='monthly_cash_flow_forecast']"
-    assert_select "#reports label", text: /Include Monthly Cash Flow Forecast graph \(current timeframe\)/
-    assert_select "#reports[data-controller='reporting-pdf']"
+    assert_select "h1", text: "Monthly Cash Flow Forecast"
+    assert_select "[data-project-menu] button[aria-label='Reports menu']", text: "Reporting"
+    assert_select "[data-project-menu] #project-reporting-menu a[role='menuitem']", count: 3
+    assert_select "[data-project-menu] #project-reporting-menu a", text: "Reporting overview", count: 0
 
-    assert_select "#graphs [data-reporting-chart='monthly_cash_flow_forecast']"
+    assert_select "[data-reporting-chart='monthly_cash_flow_forecast']"
     assert_select "#graph-monthly-cash-flow-forecast h2", text: "Monthly Cash Flow Forecast"
     assert_select "[data-reporting-chart] div[role='img'][aria-label=?]",
                   "Monthly Cash Flow Forecast: All months"
-    assert_select "[data-reporting-chart='monthly_cash_flow_forecast'] a[href=?]",
+    assert_select "[data-reporting-chart='monthly_cash_flow_forecast'] a[href=?][data-turbo-frame='_top']",
                   reporting_output_project_path(@project, chart_key: "monthly_cash_flow_forecast", output: "pdf"),
                   text: "Download PDF"
     assert_select "[data-reporting-chart='monthly_cash_flow_forecast'] button[data-reporting-output='png']",
@@ -61,10 +57,53 @@ class ReportingTest < ActionDispatch::IntegrationTest
     assert_equal [ [ "Jan 27", 100_000.0 ], [ "Feb 27", 100_000.0 ], [ "Mar 27", 100_000.0 ] ], data
   end
 
+  test "the Schedule / Gantt report highlights the current month and shades past months" do
+    sign_in_as @admin
+    current = Date.current.beginning_of_month
+    @trade.update!(starts_on: current.prev_month(2).beginning_of_month, finishes_on: current.next_month(2).end_of_month)
+
+    get reporting_report_project_path(@project, "schedule_gantt")
+    assert_response :success
+
+    assert_select "[data-gantt-month][data-current-month='true'][aria-current='date']", count: 1
+    assert_select "[data-gantt-month][data-current-month='true']", text: current.strftime("%b %y")
+    assert_select "[data-gantt-month][data-past-month='true']", minimum: 1
+    assert_select "#graph-schedule-gantt", text: /Past/
+    assert_select "#graph-schedule-gantt", text: /Current month \(#{Regexp.escape(current.strftime('%b %y'))}\)/
+  end
+
+  test "the Schedule / Gantt report page shows the gantt and its PDF download" do
+    sign_in_as @admin
+
+    get reporting_report_project_path(@project, "schedule_gantt")
+    assert_response :success
+
+    assert_select "h1", text: "Schedule / Gantt"
+    assert_select "#graph-schedule-gantt h2", text: "Schedule / Gantt"
+    assert_select "#graph-schedule-gantt a[href=?]",
+                  reporting_output_project_path(@project, chart_key: "schedule_gantt", output: "pdf"),
+                  text: "Download PDF"
+    assert_select "#graph-schedule-gantt a[href=?][data-turbo-frame='_top']",
+                  project_trade_path(@project, @trade), text: /Formwork/
+    assert_select "#graph-schedule-gantt a[data-reporting-output='pdf'][data-turbo-frame='_top']"
+    assert_select "#graph-schedule-gantt", text: /Baseline/
+    assert_select "#graph-schedule-gantt", text: /Forecast \(delays applied\)/
+    assert_select "[data-reporting-report-page='schedule_gantt'] a[data-reporting-output='pdf'][href=?]",
+                  reporting_output_project_path(@project, chart_key: "schedule_gantt", output: :pdf),
+                  text: "Download PDF"
+    assert_select "[data-controller='gantt-zoom'][data-gantt-zoom-months-value='3']"
+    assert_select "button[aria-label='Zoom out']"
+    assert_select "button[aria-label='Zoom in']"
+    assert_select "button[data-gantt-zoom-target='fit']", text: "Fit"
+    assert_select "[data-gantt-zoom-target='label']", text: "100%"
+    assert_select "[data-gantt-month-label='Jan 27']", minimum: 1
+    assert_select "[data-gantt-month-label='Jan 27']", text: "Jan 27"
+  end
+
   test "a custom From/To month range filters the graph and its PDF output" do
     sign_in_as @admin
 
-    get reporting_project_path(@project, from: "2027-02", to: "2027-03")
+    get reporting_report_project_path(@project, "monthly_cash_flow_forecast", from: "2027-02", to: "2027-03")
     assert_response :success
 
     assert_match(/Custom range \(Feb 27 - Mar 27\)/, css_select("#reporting-timeframe").first.text)
@@ -91,7 +130,7 @@ class ReportingTest < ActionDispatch::IntegrationTest
   test "the Current financial year preset selects that July-June range" do
     sign_in_as @admin
 
-    get reporting_project_path(@project, range: "fy")
+    get reporting_report_project_path(@project, "monthly_cash_flow_forecast", range: "fy")
     assert_response :success
 
     assert_select "#reporting-timeframe [data-timeframe-preset='fy'].app-button--primary", text: "Current financial year"
@@ -103,6 +142,15 @@ class ReportingTest < ActionDispatch::IntegrationTest
 
   test "the graph PDF output downloads a real PDF with the chart title, project and months" do
     sign_in_as @admin
+
+    get reporting_output_project_path(@project, chart_key: "schedule_gantt", output: "pdf")
+    assert_response :success
+    assert_equal "application/pdf", response.media_type
+    assert_match(/schedule-gantt\.pdf/, response.headers["Content-Disposition"])
+    gantt_text = pdf_text(response.body)
+    assert_includes gantt_text, "Schedule / Gantt"
+    assert_includes gantt_text, "Formwork"
+    assert_includes gantt_text, "Jan 27"
 
     get reporting_output_project_path(@project, chart_key: "monthly_cash_flow_forecast", output: "pdf")
     assert_response :success
@@ -147,6 +195,106 @@ class ReportingTest < ActionDispatch::IntegrationTest
     assert_not_includes text, "Monthly Cash Flow Forecast"
   end
 
+  test "the Cash flow report has an HTML version with a PDF download" do
+    sign_in_as @admin
+
+    get reporting_report_project_path(@project, "cash_flow")
+    assert_response :success
+    assert_select "h1", text: "Cash flow report"
+    assert_select "[data-cash-flow-report]"
+    assert_select "[data-reporting-report-page='cash_flow'] a[data-reporting-output='pdf'][href=?]",
+                  document_project_cash_flow_path(@project, @flow, format: :pdf), text: "Download PDF"
+    [
+      "FRM-013 PM Report — Section 4: Cashflow Management",
+      "Project details",
+      "Cashflow forecast summary",
+      "Current month progress claim",
+      "Net cash position",
+      "General comments on cashflow",
+      "Cashflow forecast",
+      "Appendix — basis and supporting detail",
+      "Structure"
+    ].each do |text|
+      assert_select "[data-cash-flow-report]", text: /#{Regexp.escape(text)}/
+    end
+    assert_select "[data-cash-flow-report]", text: /No payment certificate has been imported/
+    assert_select "[data-cash-flow-report]", text: /No additions or variations recorded/
+  end
+
+  test "the Cash flow report HTML includes payment certificates and variations" do
+    sign_in_as @admin
+    @project.project_variations.create!(description: "Extra facade glazing", amount_cents: 30_000_00,
+                                        starts_on: Date.new(2027, 2, 1), finishes_on: Date.new(2027, 2, 28),
+                                        effect: "extend_pc")
+    @project.payment_certificates.create!(
+      number: 11, date_issued: Date.new(2027, 1, 10), reference_date: Date.new(2026, 12, 31),
+      payment_due_on: Date.new(2027, 1, 21), claimed_cents: 31_000_00, assessed_cents: 30_000_00,
+      previously_certified_cents: 60_000_00, assessed_to_date_cents: 90_000_00,
+      contract_works_cents: 300_000_00, variations_cents: 0, contract_total_cents: 300_000_00,
+      reasons: [ { "description" => "Pre-cast", "amount_cents" => -1_000_00, "reason" => "Unfixed materials not payable" } ],
+      confirmed_at: Time.current
+    )
+
+    get reporting_report_project_path(@project, "cash_flow")
+    assert_response :success
+    assert_select "[data-cash-flow-report]", text: /Payment Schedule No\. 11 confirmed/
+    assert_select "[data-cash-flow-report]", text: /Pre-cast: -\$1,000\.00 - Unfixed materials not payable/
+    assert_select "[data-cash-flow-report]", text: /Extra facade glazing/
+    assert_select "[data-cash-flow-report]", text: /Payment certificates applied/
+    assert_select "[data-cash-flow-report]", text: /Nov 2026/
+  end
+
+  test "the graph reports have HTML pages with timeframe controls and a PDF download" do
+    sign_in_as @admin
+
+    get reporting_report_project_path(@project, "monthly_cash_flow_forecast")
+    assert_response :success
+    assert_select "h1", text: "Monthly Cash Flow Forecast"
+    assert_select "#reporting-timeframe [data-timeframe-preset='all'].app-button--primary", text: "All months"
+    assert_select "#graph-monthly-cash-flow-forecast"
+    assert_select "[data-reporting-report-page='monthly_cash_flow_forecast'] a[data-reporting-output='pdf'][href=?]",
+                  reporting_output_project_path(@project, chart_key: "monthly_cash_flow_forecast", output: :pdf),
+                  text: "Download PDF"
+    assert_select "[data-reporting-chart='monthly_cash_flow_forecast'] a[data-reporting-output='pdf'][href=?]",
+                  reporting_output_project_path(@project, chart_key: "monthly_cash_flow_forecast", output: :pdf),
+                  text: "Download PDF"
+
+    get reporting_report_project_path(@project, "monthly_cash_flow_forecast", from: "2027-02", to: "2027-03")
+    assert_response :success
+    assert_select "#reporting-timeframe input[name='from'][value='2027-02']"
+    assert_select "#reporting-timeframe input[name='to'][value='2027-03']"
+    assert_select "[data-reporting-report-page='monthly_cash_flow_forecast'] a[data-reporting-output='pdf'][href=?]",
+                  reporting_output_project_path(@project, chart_key: "monthly_cash_flow_forecast", output: :pdf,
+                                                                                          from: "2027-02", to: "2027-03"),
+                  text: "Download PDF"
+
+    get reporting_report_project_path(@project, "schedule_gantt")
+    assert_response :success
+    assert_select "h1", text: "Schedule / Gantt"
+    assert_select "#graph-schedule-gantt", text: /Formwork/
+    assert_select "[data-reporting-report-page='schedule_gantt'] a[data-reporting-output='pdf'][href=?]",
+                  reporting_output_project_path(@project, chart_key: "schedule_gantt", output: :pdf),
+                  text: "Download PDF"
+
+    get reporting_report_project_path(@project, "nope")
+    assert_response :not_found
+  end
+
+  test "a project with no cash flow still has the graph report pages and a Cash flow report note" do
+    sign_in_as @admin
+    @project.cash_flows.delete_all
+
+    get reporting_report_project_path(@project, "cash_flow")
+    assert_response :success
+    assert_select "[data-cash-flow-report]", count: 0
+    assert_select "[data-reporting-report-page='cash_flow']", text: /No cash flow yet/
+    assert_select "[data-reporting-report-page='cash_flow'] a[data-reporting-output='pdf']", count: 0
+
+    get reporting_report_project_path(@project, "schedule_gantt")
+    assert_response :success
+    assert_select "h1", text: "Schedule / Gantt"
+  end
+
   test "unknown charts and outputs are not found" do
     sign_in_as @admin
 
@@ -161,29 +309,26 @@ class ReportingTest < ActionDispatch::IntegrationTest
     assert_response :not_found
   end
 
-  test "a project with no cash flow still gets Reporting with a note instead of the PDF report" do
-    sign_in_as @admin
-    @project.cash_flows.delete_all
-
-    get reporting_project_path(@project)
-    assert_response :success
-    assert_select "h1", text: "Reporting"
-    assert_select "#reports a", text: "Open Cash flow PDF", count: 0
-    assert_match(/No cash flow yet/, css_select("#reports").first.text)
-  end
-
-  test "clients can open Reporting and download the Cash flow PDF and graph PDF" do
+  test "clients can open each report page and download its PDF" do
     client = @org.users.create!(username: "reporting_client", email: "reporting_client@example.com",
                                 password: "Secret1*3*5*", password_confirmation: "Secret1*3*5*", role: :client)
     client.project_memberships.create!(project: @project)
     @flow.cash_flow_shares.create!(user: client)
     sign_in_as client
 
-    get reporting_project_path(@project)
+    get reporting_report_project_path(@project, "monthly_cash_flow_forecast")
     assert_response :success
-    assert_select "#reports a[href=?]", document_project_cash_flow_path(@project, @flow, format: :pdf)
     assert_select "[data-reporting-chart='monthly_cash_flow_forecast'] a[href=?]",
                   reporting_output_project_path(@project, chart_key: "monthly_cash_flow_forecast", output: "pdf")
+
+    get reporting_report_project_path(@project, "cash_flow")
+    assert_response :success
+    assert_select "[data-cash-flow-report]"
+    assert_select "[data-reporting-report-page='cash_flow'] a[data-reporting-output='pdf']"
+
+    get reporting_report_project_path(@project, "schedule_gantt")
+    assert_response :success
+    assert_select "#graph-schedule-gantt"
 
     get document_project_cash_flow_path(@project, @flow, format: :pdf)
     assert_response :success

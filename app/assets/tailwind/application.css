@@ -351,6 +351,15 @@
         @apply bg-white/10 border-accent text-on-dark;
     }
 
+    [data-project-reporting-menu] button[aria-expanded="true"] svg,
+    [data-project-reporting-menu] button[aria-expanded="false"] svg {
+        transition: transform 150ms ease;
+    }
+
+    [data-project-reporting-menu] button[aria-expanded="true"] svg {
+        transform: rotate(180deg);
+    }
+
     /* --- Shared buttons --------------------------------------------------
        One button component for the whole app. Change the :root button tokens
        above or these base rules to restyle every button at once. */

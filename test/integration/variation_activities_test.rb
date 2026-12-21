@@ -94,10 +94,11 @@ class VariationActivitiesTest < ActionDispatch::IntegrationTest
     assert_equal 660_000_00, CashFlowForecast.new(@project.reload).call.forecast_total_cents,
                  "the variation's activities raise the forecast total"
 
-    get cash_flow_view_path(@project)
+    @project.cash_flows.create!(name: "Balanced", forecast_stance: "balanced", default: true)
+    get overview_project_path(@project)
     assert_response :success
-    assert_match(/Forecast cash/, response.body)
-    assert_select "p", text: /\$660,000\.00/
+    assert_select "[data-cash-flow-dashboard]", text: /Forecast at completion/
+    assert_select "[data-cash-flow-dashboard]", text: /\$660,000\.00/
   end
 
   test "a variation raises the Forecast total on the Summary page while the Baseline stays the plan" do

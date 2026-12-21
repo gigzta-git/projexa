@@ -34,7 +34,7 @@ class ProjectMenuMobileDrawerTest < ApplicationSystemTestCase
       assert_equal "Projects", page.evaluate_script(
         "document.querySelector(\"#app-menu-panel nav[aria-label='Mobile navigation'] a\").textContent.trim()"
       )
-      assert_selector "#app-menu-panel [data-app-project-links] a", text: "Reporting", visible: true
+      assert_selector "#app-menu-panel [data-app-project-links] button[aria-label='Reports menu']", text: "Reporting", visible: true
       assert_selector "button[aria-expanded='true'][aria-label='Open menu']", visible: true
 
       find("button[aria-label='Close menu']").click
@@ -54,7 +54,7 @@ class ProjectMenuMobileDrawerTest < ApplicationSystemTestCase
 
       assert_no_selector "button[aria-label='Open menu']", visible: true
       assert_selector "header nav[aria-label='Main navigation'] a", text: "Projects", visible: true
-      assert_selector "[data-project-menu] a", text: "Reporting", visible: true
+      assert_selector "[data-project-menu] button[aria-label='Reports menu']", text: "Reporting", visible: true
       assert_no_selector "#app-menu-panel", visible: true
     end
   end

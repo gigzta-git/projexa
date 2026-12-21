@@ -11,7 +11,7 @@ module Admin
     before_action :require_organization
     before_action :require_project_member_or_staff
     before_action :require_admin_for_new_project, only: %i[ new create ]
-    before_action :set_project, only: %i[ show edit update destroy cash_flow import summary ]
+    before_action :set_project, only: %i[ show overview edit update destroy cash_flow import summary ]
     before_action :require_project_editor, only: %i[ edit update destroy import ]
     before_action :require_admin_for_project_settings, only: %i[ edit update ]
 
@@ -36,18 +36,35 @@ module Admin
       end
     end
 
-    # The project has no landing screen any more: open its default cash flow
-    # directly, or start the new-cash-flow wizard when it has none yet.
+    # The project landing is the cash flow control overview: summarise the
+    # current cash flow and send the PM to the report that needs attention, or
+    # start the new-cash-flow wizard when there is none yet.
     def show
       visible_flow = remembered_cash_flow || visible_cash_flows(@project).ordered.first
       if visible_flow
         remember_cash_flow(visible_flow)
-        redirect_to summary_project_cash_flow_path(@project, visible_flow)
+        redirect_to overview_project_path(@project)
       elsif Current.user.client?
         redirect_to projects_path, alert: "This project has no cash flow shared with you yet."
       else
         redirect_to new_project_cash_flow_path(@project)
       end
+    end
+
+    # Cash flow control: the read-only overview of the current cash flow — where
+    # the forecast lands, the lowest cash point, the latest certificate and the
+    # next actions worth checking.
+    def overview
+      @cash_flow = current_cash_flow
+      if @cash_flow.nil?
+        if Current.user.client?
+          return redirect_to projects_path, alert: "This project has no cash flow shared with you yet."
+        end
+        return redirect_to new_project_cash_flow_path(@project)
+      end
+      remember_cash_flow(@cash_flow)
+      @result = CashFlowForecast.new(@project).call
+      @dashboard = CashFlowDashboard.new(@project, cash_flow: @cash_flow, result: @result)
     end
 
     def new

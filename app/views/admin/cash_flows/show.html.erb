@@ -11,6 +11,14 @@
         </p>
       </div>
     </div>
+    <div class="flex flex-wrap items-center gap-2">
+      <%= link_to "Open Summary", summary_project_cash_flow_path(@project, @cash_flow),
+            class: "app-button app-button--secondary" %>
+      <% unless Current.user.client? %>
+        <%= link_to "Change the stance", edit_project_cash_flow_path(@project, @cash_flow),
+              class: "app-button app-button--secondary" %>
+      <% end %>
+    </div>
   </div>
 
   <% if @project.trades.none? %>
@@ -42,55 +50,6 @@
       </div>
     </section>
   <% end %>
-
-  <div class="p-4 rounded-2xl bg-navy border border-navy shadow-panel">
-    <div class="flex flex-wrap items-end justify-between gap-4">
-      <div>
-        <% cash_flow_label = @cash_flow.name.casecmp?(@cash_flow.stance_label) ? @cash_flow.name : "#{@cash_flow.name} · #{@cash_flow.stance_label}" %>
-        <p class="text-[10px] font-bold uppercase tracking-wider text-navy-label">Projected total at completion · <%= cash_flow_label %></p>
-        <p class="text-2xl font-bold text-on-dark mt-1"><%= cash(@forecast.projected_cents, @project) %></p>
-      </div>
-      <div class="text-xs text-navy-label space-y-0.5 text-right">
-        <p>Costed trades <span class="font-semibold"><%= cash(@forecast.committed_cents, @project) %></span></p>
-        <% if @forecast.provisional_cents.positive? %>
-          <p>less provisional sums <span class="font-semibold">−<%= cash(@forecast.provisional_cents, @project) %></span></p>
-        <% end %>
-        <p>Allowance (<%= number_to_percentage(@forecast.contingency_pct, precision: 1) %>)
-          <span class="font-semibold">+<%= cash(@forecast.contingency_cents, @project) %></span></p>
-        <% unless Current.user.client? %>
-          <p><%= link_to "Change the stance", edit_project_cash_flow_path(@project, @cash_flow), class: "font-medium text-teal-light hover:underline" %></p>
-        <% end %>
-      </div>
-    </div>
-  </div>
-
-  <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
-    <div class="p-4 rounded-2xl bg-surface border border-card-border border-t-[3px] border-t-teal shadow-panel">
-      <p class="text-[10px] font-medium uppercase tracking-wider text-navy-soft">Baseline cash</p>
-      <p class="text-xl font-bold text-navy mt-1"><%= cash(@result.baseline_total_cents, @project) %></p>
-    </div>
-    <div class="p-4 rounded-2xl bg-surface border border-card-border border-t-[3px] border-t-teal shadow-panel">
-      <p class="text-[10px] font-medium uppercase tracking-wider text-navy-soft">Forecast cash</p>
-      <p class="text-xl font-bold text-navy mt-1"><%= cash(@result.forecast_total_cents, @project) %></p>
-      <p class="text-xs text-navy-soft mt-1"><%= @delays.size.zero? ? "no delays recorded" : "#{@result.delayed_rows.size} trades delayed" %></p>
-    </div>
-    <div class="p-4 rounded-2xl bg-surface border border-card-border border-t-[3px] border-t-teal shadow-panel">
-      <p class="text-[10px] font-medium uppercase tracking-wider text-navy-soft">Days lost</p>
-      <p class="text-xl font-bold text-navy mt-1"><%= days_text(@result.delay_days) %></p>
-      <p class="text-xs text-navy-soft mt-1"><%= pluralize(@delays.size, "delay event") %></p>
-    </div>
-    <div class="p-4 rounded-2xl bg-surface border border-card-border border-t-[3px] border-t-teal shadow-panel">
-      <p class="text-[10px] font-medium uppercase tracking-wider text-navy-soft">Schedule</p>
-      <p class="text-sm font-semibold text-navy mt-2">
-        <% if @result.rows.map(&:new_finish).compact.any? %>
-          <%= @result.rows.map(&:new_start).compact.min&.strftime("%b %y") %> → <%= @result.rows.map(&:new_finish).compact.max&.strftime("%b %y") %>
-          <span class="block text-xs font-normal text-navy-soft">finish with delays applied</span>
-        <% else %>
-          <span class="text-navy-soft">Not set on the trades yet</span>
-        <% end %>
-      </p>
-    </div>
-  </div>
 
   <section id="delays" class="rounded-2xl bg-surface border border-card-border shadow-panel overflow-hidden">
     <details class="group" <%= "open" if params[:open] == "delays" %>>
@@ -259,29 +218,6 @@
         <% end %>
       </div>
     </details>
-  </section>
-
-  <section id="import" class="rounded-2xl bg-surface border border-border shadow-sm overflow-hidden">
-    <div class="px-4 py-3 border-b border-border flex flex-wrap items-center justify-between gap-2">
-      <h2 class="text-xs font-bold uppercase tracking-wider text-foreground">Import</h2>
-      <span class="text-xs text-muted">the workbook brings the structure and money; the programme brings the dates</span>
-    </div>
-    <div class="p-4 space-y-3 bg-surface-2/60">
-      <%= render "admin/project_imports/status" %>
-      <div class="flex flex-wrap items-center justify-between gap-3">
-        <p class="form-help">
-          <% if Current.user.client? %>
-            The import report shows the workbook and programme behind this forecast.
-          <% else %>
-            <span class="font-semibold text-foreground">Uploads and the import report live on the Imports page.</span>
-            The workbook brings the trades and money; the programme dates them — every import is kept.
-          <% end %>
-        </p>
-        <%= link_to(Current.user.client? ? "View import report →" : "Open Imports →",
-              project_imports_path(@project),
-              class: "app-button app-button--secondary") %>
-      </div>
-    </div>
   </section>
 
   <section id="cash-by-month" class="rounded-2xl bg-surface border border-card-border shadow-panel overflow-hidden">

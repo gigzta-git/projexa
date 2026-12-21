@@ -8,10 +8,10 @@ class ReportingChartTest < ApplicationSystemTestCase
   setup do
     @admin = users(:admin_user)
     @project = organizations(:acme).projects.create!(name: "Chart job #{SecureRandom.hex(3)}", currency: "AUD")
-    trade = @project.trade_disciplines.find_by!(code: "structure").trades.create!(
+    @trade = @project.trade_disciplines.find_by!(code: "structure").trades.create!(
       name: "Formwork", starts_on: Date.new(2027, 1, 4), finishes_on: Date.new(2027, 3, 31)
     )
-    trade.set_cost!(amount_cents: 300_000_00)
+    @trade.set_cost!(amount_cents: 300_000_00)
     @cash_flow = @project.cash_flows.create!(name: "Balanced", forecast_stance: "balanced", default: true)
   end
 
@@ -53,7 +53,7 @@ class ReportingChartTest < ApplicationSystemTestCase
 
   test "the timeframe preset updates the chart in place through its Turbo Frame" do
     sign_in_as @admin
-    visit reporting_project_path(@project)
+    visit reporting_report_project_path(@project, "monthly_cash_flow_forecast")
     wait_for_chart
 
     # Make the project span more than 12 months so the next-12 preset changes the points.
@@ -62,7 +62,7 @@ class ReportingChartTest < ApplicationSystemTestCase
       finishes_on: Date.current.next_month(18).end_of_month
     )
     wide.set_cost!(amount_cents: 180_000_00)
-    visit reporting_project_path(@project)
+    visit reporting_report_project_path(@project, "monthly_cash_flow_forecast")
     wait_for_chart
     chart_id = "reporting-chart-monthly-cash-flow-forecast"
     page.execute_script("window.__reportingMarker = 'kept'")
@@ -77,7 +77,7 @@ class ReportingChartTest < ApplicationSystemTestCase
     assert_equal 12, labels.length
     assert_equal "kept", page.evaluate_script("window.__reportingMarker"),
                  "the timeframe change should update the graphs frame in place, not reload the page"
-    assert_current_path reporting_project_path(@project, range: "next_12")
+    assert_current_path reporting_report_project_path(@project, "monthly_cash_flow_forecast", range: "next_12")
     sleep 0.2
     after_image = page.evaluate_script("document.querySelector('##{chart_id} canvas').toDataURL()")
     refute_equal before_image, after_image, "the rendered chart should be redrawn for the new timeframe"
@@ -85,7 +85,7 @@ class ReportingChartTest < ApplicationSystemTestCase
 
   test "the timeframe toolbar keeps its layout when the timeframe changes" do
     sign_in_as @admin
-    visit reporting_project_path(@project)
+    visit reporting_report_project_path(@project, "monthly_cash_flow_forecast")
     wait_for_chart
     before_toolbar = page.evaluate_script("document.querySelector('#reporting-timeframe').getBoundingClientRect().toJSON()")
     before_controls = page.evaluate_script(
@@ -114,42 +114,9 @@ class ReportingChartTest < ApplicationSystemTestCase
     )
   end
 
-  test "the Report option adds the current graph and timeframe to the Open Cash flow PDF link" do
-    sign_in_as @admin
-    visit reporting_project_path(@project)
-    wait_for_chart
-
-    find("#reports input[value='monthly_cash_flow_forecast']").check
-    href = find("#reports a", text: "Open Cash flow PDF")["href"]
-    pairs = URI.decode_www_form(URI(href).query)
-    assert_includes pairs, [ "charts[]", "monthly_cash_flow_forecast" ]
-
-    click_link "Next 12 months"
-    assert_selector "#reporting-timeframe [data-timeframe-preset='next_12'].app-button--primary", text: "Next 12 months", wait: 5
-    deadline = Time.now + 2
-    pairs = []
-    loop do
-      href = find("#reports a", text: "Open Cash flow PDF")["href"]
-      pairs = URI.decode_www_form(URI(href).query)
-      break if pairs.include?([ "range", "next_12" ])
-      break if Time.now > deadline
-      sleep 0.05
-    end
-    assert_includes pairs, [ "charts[]", "monthly_cash_flow_forecast" ]
-    assert_includes pairs, [ "range", "next_12" ]
-
-    click_link "All months"
-    assert_selector "#reporting-timeframe [data-timeframe-preset='all'].app-button--primary", text: "All months", wait: 5
-    sleep 0.1
-    href = find("#reports a", text: "Open Cash flow PDF")["href"]
-    pairs = URI.decode_www_form(URI(href).query)
-    assert_includes pairs, [ "charts[]", "monthly_cash_flow_forecast" ]
-    refute_includes pairs.map(&:first), "range"
-  end
-
   test "a custom From/To month range updates the chart in place" do
     sign_in_as @admin
-    visit reporting_project_path(@project)
+    visit reporting_report_project_path(@project, "monthly_cash_flow_forecast")
     wait_for_chart
     chart_id = "reporting-chart-monthly-cash-flow-forecast"
     page.execute_script("window.__reportingMarker = 'kept'")
@@ -163,13 +130,84 @@ class ReportingChartTest < ApplicationSystemTestCase
 
     assert_equal "kept", page.evaluate_script("window.__reportingMarker"),
                  "the custom range form should update the graphs frame in place"
-    assert_current_path reporting_project_path(@project, from: "2027-02", to: "2027-03")
+    assert_current_path reporting_report_project_path(@project, "monthly_cash_flow_forecast", from: "2027-02", to: "2027-03")
     assert_equal [ "Feb 27", "Mar 27" ], wait_for_chart_labels([ "Feb 27", "Mar 27" ])
+  end
+
+  test "trade links in the Gantt report open the trade page outside the graph frame" do
+    sign_in_as @admin
+    visit reporting_report_project_path(@project, "schedule_gantt")
+
+    click_link "Formwork"
+    assert_current_path project_trade_path(@project, @trade)
+    assert_no_text "Content missing"
+    assert_selector "h1", text: /Formwork/
+  end
+
+  test "the Schedule / Gantt chart renders on its report page" do
+    sign_in_as @admin
+    visit reporting_report_project_path(@project, "schedule_gantt")
+
+    assert_selector "#graph-schedule-gantt h2", text: /Schedule \/ Gantt/i
+    assert_selector "#graph-schedule-gantt a", text: "Formwork"
+    assert_selector "#graph-schedule-gantt", text: /Baseline/
+    assert_selector "#graph-schedule-gantt", text: /Forecast \(delays applied\)/
+    href = find("#graph-schedule-gantt a", text: "Download PDF")["href"]
+    assert_includes href, "/reporting/charts/schedule_gantt/pdf"
+  end
+
+  test "the Gantt chart zooms out to reveal more months and fits the whole timeframe in view" do
+    wide = @project.trade_disciplines.find_by!(code: "structure").trades.create!(
+      name: "Wide trade", starts_on: Date.new(2027, 1, 1), finishes_on: Date.new(2028, 12, 31)
+    )
+    wide.set_cost!(amount_cents: 240_000_00)
+    sign_in_as @admin
+    visit reporting_report_project_path(@project, "schedule_gantt")
+
+    assert_selector "[data-gantt-zoom-target='label']", text: "100%"
+    writing_mode = page.evaluate_script(
+      "getComputedStyle(document.querySelector(\"[data-gantt-month-label='Jan 27']\")).writingMode"
+    )
+    assert_includes writing_mode, "vertical"
+    assert page.evaluate_script(<<~JS), "the full 24-month timeframe should start wider than the card"
+      (() => {
+        const scroll = document.querySelector("[data-gantt-zoom-target='scroll']")
+        return scroll.scrollWidth > scroll.clientWidth
+      })()
+    JS
+
+    initial_width = page.evaluate_script(
+      "document.querySelector(\"[data-gantt-zoom-target='track']\").style.minWidth"
+    )
+    find("button[aria-label='Zoom out']").click
+    assert_selector "[data-gantt-zoom-target='label']", text: "68%"
+    zoomed_width = page.evaluate_script(
+      "document.querySelector(\"[data-gantt-zoom-target='track']\").style.minWidth"
+    )
+    assert_operator zoomed_width.to_i, :<, initial_width.to_i
+
+    find("button[aria-label='Zoom in']").click
+    assert_selector "[data-gantt-zoom-target='label']", text: "100%"
+
+    click_button "Fit"
+    assert_selector "[data-gantt-zoom-target='label']", text: "Fit"
+    assert page.evaluate_script(<<~JS), "the month labels should remain fully visible once fitted"
+      (() => {
+        const label = document.querySelector("[data-gantt-month-label='Jan 27']")
+        return label.scrollWidth <= label.clientWidth + 1 && label.scrollHeight <= label.clientHeight + 1
+      })()
+    JS
+    assert page.evaluate_script(<<~JS), "Fit should make all months visible without horizontal scrolling"
+      (() => {
+        const scroll = document.querySelector("[data-gantt-zoom-target='scroll']")
+        return scroll.scrollWidth <= scroll.clientWidth + 1
+      })()
+    JS
   end
 
   test "the Monthly Cash Flow Forecast graph renders and Download PNG exports the chart" do
     sign_in_as @admin
-    visit reporting_project_path(@project)
+    visit reporting_report_project_path(@project, "monthly_cash_flow_forecast")
 
     assert_selector "#graph-monthly-cash-flow-forecast h2", text: /Monthly Cash Flow Forecast/i
     assert_selector "#reporting-chart-monthly-cash-flow-forecast canvas", visible: true, wait: 5

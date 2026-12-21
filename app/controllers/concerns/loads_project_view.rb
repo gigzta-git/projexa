@@ -9,12 +9,8 @@ module LoadsProjectView
 
   def load_project_view(cash_flow)
     @cash_flow = cash_flow
-    @disciplines = @project.trade_disciplines.ordered
     @result = CashFlowForecast.new(@project).call
-    @total_cents = @project.total_cents
     @delays = @project.delays.ordered_by_start
-    @forecast = ProjectForecast.for(@project, result: @result, side: :forecast, cash_flow: @cash_flow)
-    @programme_trades = @project.trades.joins(:activity_links).distinct.count
     @delay = @project.delays.new(kind: "weather", scope: "project", method: "stretch", days_lost: 1,
                                  starts_on: Date.current, finishes_on: Date.current)
     @variations = @project.project_variations.ordered.includes(:variation_activities)

@@ -1,3 +1,4 @@
+<%# locals: (timeframe:, base_path:) %>
 <section id="reporting-timeframe" class="rounded-2xl bg-surface border border-card-border shadow-panel p-4">
   <div class="space-y-3">
     <div>
@@ -9,14 +10,14 @@
     <div class="flex flex-wrap items-end gap-3" data-reporting-timeframe-controls>
       <div class="flex flex-wrap items-center gap-2" role="group" aria-label="Timeframe presets">
         <% Reporting::Timeframe::PRESETS.each do |key, label| %>
-          <% path = key == "all" ? reporting_project_path(@project) : reporting_project_path(@project, range: key) %>
+          <% path = key == "all" ? base_path : "#{base_path}?range=#{key}" %>
           <%= link_to label, path,
                 aria: { current: timeframe.preset == key ? "true" : nil },
                 class: "app-button #{timeframe.preset == key ? 'app-button--primary' : 'app-button--secondary'}",
                 data: { timeframe_preset: key } %>
         <% end %>
       </div>
-      <%= form_with url: reporting_project_path(@project), method: :get, class: "flex flex-wrap items-end gap-2",
+      <%= form_with url: base_path, method: :get, class: "flex flex-wrap items-end gap-2",
             data: { turbo_frame: "reporting-graphs" } do |form| %>
         <div>
           <%= form.label :from, "From month", class: "form-label" %>

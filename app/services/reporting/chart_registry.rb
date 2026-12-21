@@ -5,7 +5,8 @@ module Reporting
   # writing a Reporting::Chart subclass and listing it here.
   module ChartRegistry
     CHARTS = [
-      Reporting::Charts::MonthlyCashFlowForecast
+      Reporting::Charts::MonthlyCashFlowForecast,
+      Reporting::Charts::ScheduleGantt
     ].freeze
 
     module_function

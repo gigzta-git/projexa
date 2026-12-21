@@ -1,0 +1,80 @@
+<%# locals: (dashboard:) %>
+<% rows = dashboard.cumulative_rows %>
+<% if rows.any? %>
+  <% values = rows.flat_map { |row| [ row.baseline_cents, row.forecast_cents ] } %>
+  <% min_value = [ values.min, 0 ].min %>
+  <% max_value = [ values.max, 0 ].max %>
+  <% max_value = min_value + 100 if max_value == min_value %>
+  <% span = max_value - min_value %>
+  <% top_value = max_value + span * 0.08 %>
+  <% bottom_value = min_value - span * 0.08 %>
+  <% plot_left = 52.0 %>
+  <% plot_right = 700.0 %>
+  <% plot_top = 18.0 %>
+  <% plot_bottom = 190.0 %>
+  <% x_for = ->(index) { rows.one? ? (plot_left + plot_right) / 2 : plot_left + index * (plot_right - plot_left) / (rows.size - 1) } %>
+  <% y_for = ->(cents) { plot_bottom - (cents - bottom_value) / (top_value - bottom_value) * (plot_bottom - plot_top) } %>
+  <% baseline_points = rows.each_with_index.map { |row, index| "#{x_for.call(index).round(1)},#{y_for.call(row.baseline_cents).round(1)}" }.join(" ") %>
+  <% forecast_points = rows.each_with_index.map { |row, index| "#{x_for.call(index).round(1)},#{y_for.call(row.forecast_cents).round(1)}" }.join(" ") %>
+  <% forecast_path = rows.each_with_index.map { |row, index| "#{index.zero? ? 'M' : 'L'}#{x_for.call(index).round(1)},#{y_for.call(row.forecast_cents).round(1)}" }.join(" ") %>
+  <% label_indices = if rows.size <= 6
+                        (0...rows.size).to_a
+  else
+                        (0..5).map { |index| (index * (rows.size - 1) / 5.0).round }.uniq
+  end %>
+  <% lowest = dashboard.lowest_row %>
+  <% lowest_index = rows.index { |row| row.equal?(lowest) } %>
+  <% ticks = 5.times.map { |index| bottom_value + (top_value - bottom_value) * index / 4.0 } %>
+  <% zero_y = bottom_value < 0 && top_value > 0 ? y_for.call(0) : nil %>
+  <% marker_x = x_for.call(lowest_index) %>
+  <% marker_y = y_for.call(lowest.forecast_cents) %>
+  <% callout_width = 164.0 %>
+  <% callout_x = (marker_x - callout_width / 2).clamp(8.0, 720.0 - callout_width - 8.0) %>
+  <% callout_y = [ marker_y - 46, 8.0 ].max %>
+  <% lowest_label = "Lowest point #{compact_cash(lowest.forecast_cents, dashboard.project.money_currency)}" %>
+  <svg viewBox="0 0 720 232" role="img"
+       aria-label="Cumulative cash position: <%= dashboard.cash_flow.name %>"
+       style="display:block;width:100%;height:auto">
+    <g stroke="var(--color-border)" stroke-width="1" opacity=".55">
+      <% ticks.each do |tick| %>
+        <line x1="<%= plot_left %>" y1="<%= y_for.call(tick).round(1) %>" x2="<%= plot_right %>" y2="<%= y_for.call(tick).round(1) %>"/>
+      <% end %>
+    </g>
+    <% if zero_y %>
+      <line x1="<%= plot_left %>" y1="<%= zero_y.round(1) %>" x2="<%= plot_right %>" y2="<%= zero_y.round(1) %>"
+            stroke="var(--color-foreground)" stroke-width="1.2" opacity=".35"/>
+    <% end %>
+
+    <g fill="var(--color-muted)" font-size="10" text-anchor="end"
+       font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif">
+      <% ticks.reverse_each do |tick| %>
+        <text x="42" y="<%= (y_for.call(tick) + 3).round(1) %>"><%= compact_cash(tick, dashboard.project.money_currency) %></text>
+      <% end %>
+    </g>
+
+    <polyline fill="none" stroke="var(--color-muted)" stroke-opacity=".55" stroke-width="2" stroke-dasharray="5 5"
+              stroke-linejoin="round" stroke-linecap="round" points="<%= baseline_points %>"/>
+    <path d="<%= forecast_path %> L<%= plot_right.round(1) %>,<%= plot_bottom.round(1) %> L<%= plot_left.round(1) %>,<%= plot_bottom.round(1) %> Z"
+          fill="var(--color-accent)" opacity=".07"/>
+    <polyline fill="none" stroke="var(--color-accent)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"
+              points="<%= forecast_points %>"/>
+
+    <line x1="<%= marker_x.round(1) %>" y1="<%= (marker_y - 5).round(1) %>"
+          x2="<%= marker_x.round(1) %>" y2="<%= (callout_y + 24).round(1) %>"
+          stroke="var(--color-accent)" stroke-width="1" stroke-dasharray="3 3"/>
+    <circle cx="<%= marker_x.round(1) %>" cy="<%= marker_y.round(1) %>" r="5"
+            fill="var(--color-surface)" stroke="var(--color-accent)" stroke-width="3"/>
+    <rect x="<%= callout_x.round(1) %>" y="<%= callout_y.round(1) %>" width="<%= callout_width %>" height="24" rx="6"
+          fill="var(--color-surface)" stroke="var(--color-border)"/>
+    <text x="<%= (callout_x + callout_width / 2).round(1) %>" y="<%= (callout_y + 15.5).round(1) %>"
+          text-anchor="middle" fill="var(--color-foreground)" font-size="10.5" font-weight="700"
+          font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif"><%= lowest_label %></text>
+
+    <g fill="var(--color-muted)" font-size="10" text-anchor="middle"
+       font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif">
+      <% label_indices.each do |index| %>
+        <text x="<%= x_for.call(index).round(1) %>" y="214"><%= rows[index].month.strftime("%b %y") %></text>
+      <% end %>
+    </g>
+  </svg>
+<% end %>
