@@ -10,7 +10,7 @@ class DiagnosticMailerTest < ActionMailer::TestCase
 
     assert_equal [ "someone@example.com" ], mail.to
     assert_equal [ ENV.fetch("MAIL_FROM", "no-reply@example.com") ], mail.from
-    assert_match(/Projexa email test/, mail.subject)
+    assert_match(/Flokast email test/, mail.subject)
     assert_match(/If you can read this/, mail.body.to_s)
   end
 end

@@ -36,14 +36,27 @@ if [ -n "${1:-}" ]; then
   exit 2
 fi
 
+TOTAL_STEPS=4
+if [ "$SHIP" -eq 1 ]; then
+  TOTAL_STEPS=9
+fi
+
+print_success() {
+  local detail="$1"
+  echo -e "\n${GREEN}════════════════════════════════════════════════════════════${NC}"
+  echo -e "${GREEN}🎉 SUCCESS — all ${TOTAL_STEPS} steps completed!${NC}"
+  echo -e "${GREEN}   ${detail}${NC}"
+  echo -e "${GREEN}════════════════════════════════════════════════════════════${NC}"
+}
+
 echo -e "${BLUE}🚀 Starting Projexa Work Verification...${NC}"
 
 # 1. RuboCop
-echo -e "\n${BLUE}🔍 Step 1: Running RuboCop (Style & Linting)...${NC}"
+echo -e "\n${BLUE}🔍 Step 1/${TOTAL_STEPS}: Running RuboCop (Style & Linting)...${NC}"
 if bundle exec rubocop -A; then
-  echo -e "${GREEN}✅ RuboCop passed!${NC}"
+  echo -e "${GREEN}✅ Step 1/${TOTAL_STEPS} complete: RuboCop passed.${NC}"
 else
-  echo -e "${RED}❌ RuboCop found issues that could not be auto-fixed.${NC}"
+  echo -e "${RED}❌ Step 1/${TOTAL_STEPS} failed: RuboCop found issues that could not be auto-fixed.${NC}"
   exit 1
 fi
 
@@ -51,49 +64,46 @@ fi
 # The report goes to this project's tmp/ so a failure can never print another
 # project's leftover report (the old /tmp path did exactly that).
 BRAKEMAN_REPORT="tmp/brakeman_output.txt"
-echo -e "\n${BLUE}🔒 Step 2: Running Brakeman (Security Scan)...${NC}"
+echo -e "\n${BLUE}🔒 Step 2/${TOTAL_STEPS}: Running Brakeman (Security Scan)...${NC}"
 rm -f "$BRAKEMAN_REPORT"
 bundle exec brakeman --no-pager -o "$BRAKEMAN_REPORT"
 BRAKEMAN_EXIT=$?
 if [ $BRAKEMAN_EXIT -eq 0 ] || [ $BRAKEMAN_EXIT -eq 3 ]; then
-  echo -e "${GREEN}✅ Brakeman security scan passed!${NC}"
+  echo -e "${GREEN}✅ Step 2/${TOTAL_STEPS} complete: Brakeman security scan passed.${NC}"
   if [ $BRAKEMAN_EXIT -eq 3 ]; then
     echo -e "${BLUE}ℹ️  Note: Brakeman found warnings (non-critical).${NC}"
     cat "$BRAKEMAN_REPORT"
   fi
 else
-  echo -e "${RED}❌ Brakeman security scan failed.${NC}"
+  echo -e "${RED}❌ Step 2/${TOTAL_STEPS} failed: Brakeman security scan failed.${NC}"
   cat "$BRAKEMAN_REPORT" 2>/dev/null || true
   exit 1
 fi
 
 # 3. Standard Tests
-echo -e "\n${BLUE}🧪 Step 3: Running All Standard Tests (Models, Services, etc.)...${NC}"
+echo -e "\n${BLUE}🧪 Step 3/${TOTAL_STEPS}: Running All Standard Tests (Models, Services, etc.)...${NC}"
 if bin/rails test; then
-  echo -e "${GREEN}✅ Standard tests passed!${NC}"
+  echo -e "${GREEN}✅ Step 3/${TOTAL_STEPS} complete: Standard tests passed.${NC}"
 else
-  echo -e "${RED}❌ Standard tests failed. Review the output above.${NC}"
+  echo -e "${RED}❌ Step 3/${TOTAL_STEPS} failed: Standard tests failed. Review the output above.${NC}"
   exit 1
 fi
 
 # 4. System Tests
-echo -e "\n${BLUE}🖥️ Step 4: Running System Tests (Full Stack Verification)...${NC}"
+echo -e "\n${BLUE}🖥️ Step 4/${TOTAL_STEPS}: Running System Tests (Full Stack Verification)...${NC}"
 if bin/rails test:system; then
-  echo -e "${GREEN}✅ System tests passed!${NC}"
+  echo -e "${GREEN}✅ Step 4/${TOTAL_STEPS} complete: System tests passed.${NC}"
 else
-  echo -e "${RED}❌ System tests failed. Review the output above.${NC}"
+  echo -e "${RED}❌ Step 4/${TOTAL_STEPS} failed: System tests failed. Review the output above.${NC}"
   exit 1
 fi
 
-echo -e "\n${GREEN}✨ All checks completed successfully! Your work is verified.${NC}"
-
 if [ "$SHIP" -ne 1 ]; then
-  echo -e "${BLUE}Note: local verification only (--no-ship); changes were not committed or shipped.${NC}"
+  print_success "Local verification passed; nothing was committed or shipped."
   exit 0
 fi
 
-echo -e "\n${BLUE}🚢 Shipping verified work to GitHub (${PROD_BRANCH})...${NC}"
-if python3 - "$SHIP_MESSAGE" "$PROD_BRANCH" <<'PY'
+python3 - "$SHIP_MESSAGE" "$PROD_BRANCH" "$TOTAL_STEPS" <<'PY'
 import json
 import os
 import re
@@ -106,10 +116,28 @@ from pathlib import Path
 
 ship_message = sys.argv[1].strip()
 base_branch = sys.argv[2]
+total_steps = sys.argv[3]
+
+GREEN = "\033[0;32m"
+BLUE = "\033[0;34m"
+RED = "\033[0;31m"
+NC = "\033[0m"
+current_step = None
+
+
+def start_step(number, title):
+    global current_step
+    current_step = number
+    print(f"\n{BLUE}➡️  Step {number}/{total_steps}: {title}...{NC}", flush=True)
+
+
+def complete_step(message):
+    print(f"{GREEN}✅ Step {current_step}/{total_steps} complete: {message}{NC}", flush=True)
 
 
 def fail(message):
-    print(f"❌ {message}", file=sys.stderr)
+    prefix = f"Step {current_step}/{total_steps} failed: " if current_step else ""
+    print(f"{RED}❌ {prefix}{message}{NC}", file=sys.stderr, flush=True)
     sys.exit(1)
 
 
@@ -128,6 +156,7 @@ if not branch:
 
 # Commit any working-tree changes first. Without an explicit message, generate a
 # concise generic subject from the changed files.
+start_step(5, "Committing working-tree changes")
 status = git("status", "--porcelain").stdout.strip()
 if status:
     changed_files = []
@@ -147,18 +176,20 @@ if status:
 
     git("add", "-A")
     git("commit", "-m", message)
-    print(f"Committed: {message}")
+    complete_step(f"committed {message}")
 else:
-    print("No uncommitted changes to commit.")
+    complete_step("no uncommitted changes to commit")
 
+start_step(6, f"Pushing {branch} to origin and refreshing {base_branch}")
 git("fetch", "origin", base_branch)
-
 push = git("push", "-u", "origin", branch, check=False)
 if push.returncode != 0:
     print(push.stdout, end="")
     print(push.stderr, end="", file=sys.stderr)
     fail("git push failed")
+complete_step(f"pushed {branch} to origin")
 
+start_step(7, "Creating or updating the pull request")
 credential = subprocess.run(
     ["git", "credential", "fill"],
     input="protocol=https\nhost=github.com\n\n",
@@ -224,14 +255,14 @@ if status_code != 200:
 if pulls:
     pr = pulls[0]
     api("PATCH", f"/pulls/{pr['number']}", {"body": body})
-    print(f"Using existing PR #{pr['number']}: {pr['html_url']}")
+    complete_step(f"updated existing PR #{pr['number']} — {pr['html_url']}")
 else:
     ahead = int(
         git("rev-list", "--count", f"origin/{base_branch}..HEAD").stdout.strip()
     )
     if ahead == 0:
-        print(f"Nothing to ship: {branch} is not ahead of origin/{base_branch}.")
-        sys.exit(0)
+        complete_step(f"nothing to ship — {branch} is not ahead of origin/{base_branch}")
+        sys.exit(10)
 
     status_code, pr = api(
         "POST",
@@ -245,13 +276,13 @@ else:
     )
     if status_code not in (200, 201):
         fail(f"Could not open PR ({status_code}): {pr}")
-    print(f"Opened PR #{pr['number']}: {pr['html_url']}")
+    complete_step(f"opened PR #{pr['number']} — {pr['html_url']}")
 
 pr_number = pr["number"]
 pr_url = pr["html_url"]
 
-# Wait for every check on the PR head to finish.
-print("Waiting for GitHub CI checks...")
+# Step 8: Wait for every check on the PR head to finish.
+start_step(8, f"Waiting for GitHub CI checks on PR #{pr_number}")
 deadline = time.time() + 30 * 60
 seen = None
 checks_ok = False
@@ -296,7 +327,10 @@ while time.time() < deadline:
 if not checks_ok:
     fail("Timed out waiting for GitHub CI checks; the PR is left open.")
 
-# Wait for GitHub to compute mergeability, then merge only a clean PR.
+complete_step(f"all CI checks passed on PR #{pr_number}")
+
+# Step 9: Wait for GitHub to compute mergeability, then merge only a clean PR.
+start_step(9, f"Merging PR #{pr_number} into {base_branch}")
 pull = None
 for _ in range(30):
     status_code, pull = api("GET", f"/pulls/{pr_number}")
@@ -326,12 +360,16 @@ status_code, merged = api(
 if status_code != 200 or not isinstance(merged, dict) or not merged.get("merged"):
     fail(f"Could not merge PR #{pr_number} ({status_code}): {merged}")
 
-print(f"✅ Merged PR #{pr_number}: {pr_url}")
+complete_step(f"merged PR #{pr_number} — {pr_url}")
 print(f"   Merge commit: {merged.get('sha')}")
 PY
-then
-  echo -e "${GREEN}✅ Verified, committed, pushed, PR merged, and ${PROD_BRANCH} updated!${NC}"
-else
-  echo -e "${RED}❌ Shipping failed. Review the output above; the PR was left intact.${NC}"
+SHIP_EXIT=$?
+if [ "$SHIP_EXIT" -eq 10 ]; then
+  print_success "Verified; there were no new changes to ship."
+  exit 0
+elif [ "$SHIP_EXIT" -ne 0 ]; then
+  echo -e "${RED}❌ Shipping failed at an earlier step. Review the output above; any PR was left intact.${NC}"
   exit 1
 fi
+
+print_success "Verified, committed, pushed, PR merged, and ${PROD_BRANCH} updated."
