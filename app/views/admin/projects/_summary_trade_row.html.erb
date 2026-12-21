@@ -1,6 +1,6 @@
 <% baseline = @side == :baseline %>
 <% current_month = Date.current.beginning_of_month %>
-<% editable = Current.user && !Current.user.client? && !trade.own_activities? && !@percent %>
+<% editable = Current.user && !trade.own_activities? && (!Current.user.client? || @percent) %>
 <% side_series = ->(row) { row ? row.public_send(baseline ? :baseline : :forecast) : {} } %>
 <% side_total = ->(row) { row ? row.public_send(baseline ? :baseline_cents : :forecast_cents) : 0 } %>
 <% row = @rows_by_trade[trade.id] %>
@@ -9,6 +9,7 @@
 <% over_budget = trade.budget_cents.present? && row_total > trade.budget_cents %>
 <% over_by = over_budget ? row_total - trade.budget_cents : 0 %>
 <% display = ->(cents) { @percent ? percent_of(cents, @side_total_cents) : (cents.zero? ? "—" : cash(cents, @project)) } %>
+<% cap_cents = trade.budget_cents || trade.total_cents %>
 <tr id="summary-trade-<%= trade.id %>" class="group">
   <td class="sticky left-0 summary-pinned z-10 w-[15rem] min-w-[15rem] max-w-[15rem] bg-surface group-hover:bg-surface-2/60 border-b border-r border-border px-4 py-1.5">
     <%= link_to trade.name, project_trade_path(@project, trade),
@@ -36,25 +37,31 @@
           <% if over_here %>title="Over budget by <%= cash(over_by, @project) %>"<% end %>>
         <div data-controller="inline-cell"
              data-inline-cell-focus="<%= edited && local_assigns.fetch(:refocus, false) %>"
-             data-inline-cell-target="container" class="flex justify-end">
+             data-inline-cell-cap-cents="<%= cap_cents.to_i %>"
+             data-inline-cell-side-total-cents="<%= @side_total_cents.to_i %>"
+             data-inline-cell-target="container" class="relative flex justify-end">
           <button type="button"
                   class="w-full px-4 py-1.5 text-right tabular-nums cursor-text hover:bg-form-accent/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-teal-accent/40 <%= 'text-danger-ink' if over_here %>"
                   title="<%= over_here ? "Over budget by #{cash(over_by, @project)} — click to edit #{month.strftime('%b %Y')}" : "Click to edit #{month.strftime('%b %Y')}" %>"
                   data-inline-cell-target="display" data-action="click->inline-cell#edit">
-            <%= cents.zero? ? "—" : cash(cents, @project) %>
+            <%= display.call(cents) %>
           </button>
           <%= form_with url: adjust_month_project_trade_path(@project, trade), method: :patch,
                 class: "hidden items-center p-1", data: { inline_cell_target: "form", turbo_frame: "_top" } do |form| %>
             <%= hidden_field_tag :month, month.to_date.iso8601 %>
             <%= hidden_field_tag :side, @side.to_s %>
+            <%= hidden_field_tag :mode, @percent ? "percent" : "amount" %>
             <% if @summary_nested && @cash_flow %><%= hidden_field_tag :cash_flow_id, @cash_flow.id %><% end %>
             <%= hidden_field_tag :refocus, "", data: { inline_cell_target: "refocus" } %>
-            <%= text_field_tag :amount, cents.zero? ? "" : format("%.2f", cents / 100.0),
+            <%= text_field_tag :amount,
+                  @percent ? percent_input_value(cents, @side_total_cents) : (cents.zero? ? "" : format("%.2f", cents / 100.0)),
                   autocomplete: "off", inputmode: "decimal",
-                  "aria-label": "#{trade.name} #{month.strftime('%b %Y')} amount",
-                  data: { inline_cell_target: "input", action: "keydown->inline-cell#keydown blur->inline-cell#blur" },
+                  "aria-label": "#{trade.name} #{month.strftime('%b %Y')} #{@percent ? 'percentage' : 'amount'}",
+                  data: { inline_cell_target: "input", action: "keydown->inline-cell#keydown input->inline-cell#input blur->inline-cell#blur" },
                   class: "form-control w-28 px-2 py-1 text-xs text-right tabular-nums" %>
           <% end %>
+          <p class="pointer-events-none absolute right-0 top-full z-50 mt-1 hidden w-max max-w-xs rounded-lg border border-danger/40 bg-danger/10 px-2 py-1 text-left text-[11px] font-semibold text-danger-ink shadow-sm"
+             role="alert" data-inline-cell-target="error"></p>
         </div>
       </td>
     <% else %>

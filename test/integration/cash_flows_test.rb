@@ -224,7 +224,8 @@ class CashFlowsTest < ActionDispatch::IntegrationTest
     get summary_project_cash_flow_path(@project, default_flow, side: "baseline", cells: "percent")
     assert_response :success
     assert_select "#summary-cell-#{@trade.id}-2027-01-01", text: /50%/
-    assert_select "[data-controller='inline-cell']", count: 0
+    assert_select "[data-controller='inline-cell']", minimum: 1
+    assert_select "input[name='mode'][value='percent']", minimum: 1
     assert_select "a[href=?]", summary_project_cash_flow_path(@project, default_flow, side: "baseline", cells: "amount"),
                   text: "Amounts"
     assert_select "a[href=?]", summary_project_cash_flow_path(@project, default_flow, cells: "percent"),
@@ -279,7 +280,10 @@ class CashFlowsTest < ActionDispatch::IntegrationTest
           params: { month: "2027-01-01", amount: "60,000", cash_flow_id: aggressive.id }
 
     assert_redirected_to summary_project_cash_flow_path(@project, aggressive, side: "baseline")
-    assert_equal 110_000_00, @trade.reload.total_cents
+    assert_equal 100_000_00, @trade.reload.total_cents, "the increase is balanced within the trade total"
+    assert_equal 40_000_00, @trade.trade_costs.joins(:project_period)
+                                      .where(project_periods: { starts_on: Date.new(2027, 2, 1) })
+                                      .sum(:amount_cents), "the other month takes the reduction"
   end
 
   def small_rows

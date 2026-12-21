@@ -33,6 +33,12 @@ built, add it deliberately rather than importing it from a previous project.
 5. `.env` stays gitignored; secrets are never committed, printed, or pasted into
    a commit message.
 
+## Shortcut prompts
+
+- **Never run `bin/verify` unless the user explicitly prompts Verify (or asks to verify/ship in that turn).** Do not run it proactively, as part of finishing a task, or while making code changes.
+- When the user prompts **Verify**, run `./bin/verify` from the repository root immediately. It runs all checks, then commits any changes, pushes, opens/updates the PR to `projexa-prod`, waits for GitHub CI, and merges when all checks are green. If CI fails, report the failing check/job and leave the PR open; fix and rerun after the user approves.
+- Use `./bin/verify --no-ship` only when the user explicitly asks for local checks without committing, pushing, opening a PR, or merging.
+
 ## Where things live
 
 - `app/models/user.rb` — accounts, roles (`admin` / `member` / `super_admin`),

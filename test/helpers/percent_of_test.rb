@@ -23,6 +23,13 @@ class PercentOfTest < ActionView::TestCase
     assert_equal "−<0.0001%", percent_of(-4, 10_000_000)
   end
 
+  test "percentage input values trim trailing zeroes" do
+    assert_equal "21.428571", percent_input_value(150_000_00, 700_000_00)
+    assert_equal "20", percent_input_value(20_000_00, 100_000_00)
+    assert_equal "", percent_input_value(0, 700_000_00)
+    assert_equal "", percent_input_value(100, 0)
+  end
+
   test "zero amounts or totals show a dash" do
     assert_equal "—", percent_of(0, 100_000)
     assert_equal "—", percent_of(50, 0)
