@@ -12,8 +12,26 @@ class LandingPageTest < ActionDispatch::IntegrationTest
     get root_path
 
     assert_response :success
-    assert_select "title", text: /DoshDeck/
-    assert_select "meta[name='robots']", count: 0
+    assert_select "title", text: /DoshDeck — Cash Flow Forecasting/
+    assert_select "meta[name='robots'][content='index, follow']"
+    assert_select "meta[name='description'][content*='cash flow forecasting software']"
+    assert_select "meta[name='keywords'][content*='cashflow tool']"
+    assert_select "link[rel='canonical'][href='https://www.doshdeck.com/']"
+    assert_select "meta[property='og:title'][content*='DoshDeck']"
+    assert_select "meta[property='og:description'][content*='cash flow forecasting']"
+    assert_select "meta[property='og:url'][content='https://www.doshdeck.com/']"
+    assert_select "meta[property='og:image'][content='https://www.doshdeck.com/og-image.png']"
+    assert_select "meta[name='twitter:card'][content='summary_large_image']"
+    assert_select "script[type='application/ld+json']", count: 1
+    data = JSON.parse(css_select("script[type='application/ld+json']").first.text)
+    graph = data["@graph"].index_by { |node| node["@type"] }
+    assert_equal "DoshDeck", graph.dig("SoftwareApplication", "name")
+    assert_equal "FinanceApplication", graph.dig("SoftwareApplication", "applicationCategory")
+    assert_equal 6, graph.dig("FAQPage", "mainEntity").size
+    assert_equal "https://www.doshdeck.com/", graph.dig("WebSite", "url")
+    assert_select "h2", text: /Cash flow forecasting questions/
+    assert_select "#faq details", count: 6
+    assert File.exist?(Rails.root.join("public/og-image.png"))
     assert_select "h1", text: /Know where the cash lands/
     assert_select "a[href=?]", sign_in_path, minimum: 1
     assert_select "a[href=?]", sign_up_path, count: 0
@@ -73,5 +91,20 @@ class LandingPageTest < ActionDispatch::IntegrationTest
     end
     assert_redirected_to root_path(anchor: "interest")
     assert_empty ActionMailer::Base.deliveries
+  end
+
+  test "the sitemap lists the public landing page and robots points to it" do
+    get sitemap_path
+
+    assert_response :success
+    assert_equal "application/xml", response.media_type
+    assert_includes response.body, "<loc>https://www.doshdeck.com/</loc>"
+    assert_includes response.body, "<changefreq>weekly</changefreq>"
+    assert_match(/<lastmod>\d{4}-\d{2}-\d{2}<\/lastmod>/, response.body)
+
+    robots = File.read(Rails.root.join("public/robots.txt"))
+    assert_includes robots, "Sitemap: https://www.doshdeck.com/sitemap.xml"
+    assert_includes robots, "Disallow: /projects"
+    refute_match(/^Disallow: \/\s*$/, robots)
   end
 end
