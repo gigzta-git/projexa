@@ -17,6 +17,16 @@ class LandingPageSystemTest < ApplicationSystemTestCase
     assert_no_selector "article.landing-screen.is-active", text: "Northside project · Balanced"
   end
 
+  test "the product tour auto-advances and resumes after selecting a frame" do
+    visit root_path
+    assert_selector "article.landing-screen.is-active", text: "Northside project · Balanced"
+    assert_selector "article.landing-screen.is-active", text: "Northside project · Structure", wait: 9
+
+    find("button[aria-label='Show Reporting screen']").click
+    assert_selector "article.landing-screen.is-active", text: "One source · every report"
+    assert_selector "article.landing-screen.is-active", text: /cash flow control/i, wait: 11
+  end
+
   test "a visitor submits the show your interest form" do
     email = "landing-#{SecureRandom.hex(4)}@example.com"
     visit root_path
