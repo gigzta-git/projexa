@@ -1,7 +1,8 @@
 import { Controller } from "@hotwired/stimulus"
 
-// The landing product tour: auto-advances through the DoshDeck screens, pauses
-// while hovered or focused, and lets the visitor jump to any frame using the dots.
+// The landing product tour: auto-advances through the DoshDeck screens and lets
+// the visitor jump to any frame using the dots. Selecting a frame shows it
+// immediately and resumes the tour after a short hold.
 export default class extends Controller {
   static targets = ["slide", "dot"]
   static values = { interval: { type: Number, default: 6000 } }
@@ -9,7 +10,6 @@ export default class extends Controller {
   connect() {
     this.currentIndex = Math.max(0, this.slideTargets.findIndex((slide) => slide.classList.contains("is-active")))
     this.reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)")
-    this.hovering = false
     this.show(this.currentIndex)
     if (!this.reducedMotion.matches) this.start()
     this.boundVisibility = () => { document.hidden ? this.stop() : this.resume() }
@@ -35,25 +35,13 @@ export default class extends Controller {
     }
   }
 
-  pause() {
-    this.hovering = true
-    this.clearResumeTimer()
-    this.stop()
-  }
-
   resume() {
-    this.hovering = false
     if (this.reducedMotion?.matches) return
-    if (this.element.contains(document.activeElement)) return
     this.start()
   }
 
   select(event) {
-    const index = Number(event.currentTarget.dataset.landingDemoIndex)
-    this.show(index)
-    this.stop()
-    this.clearResumeTimer()
-    this.resumeTimer = window.setTimeout(() => this.resume(), 12000)
+    this.selectAt(Number(event.currentTarget.dataset.landingDemoIndex))
   }
 
   keydown(event) {
@@ -75,6 +63,13 @@ export default class extends Controller {
     this.show(index)
     this.stop()
     this.clearResumeTimer()
+    if (this.reducedMotion?.matches) return
+    this.resumeTimer = window.setTimeout(() => {
+      this.resumeTimer = null
+      if (this.reducedMotion?.matches) return
+      this.show((this.currentIndex + 1) % this.slideTargets.length)
+      this.start()
+    }, 8000)
   }
 
   show(index) {
