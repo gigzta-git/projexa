@@ -45,6 +45,11 @@ Rails.application.routes.draw do
   # Public ALTCHA challenge for the interest form.
   get "altcha/challenge", to: "altcha#challenge", defaults: { format: :json }, as: :altcha_challenge
 
+  # Public HTML sample reports linked from the landing page.
+  get "demo/cash-flow-report", to: "demo_reports#cash_flow", as: :demo_cash_flow_report
+  get "demo/monthly-cash-flow-forecast", to: "demo_reports#monthly_forecast", as: :demo_monthly_cash_flow_forecast
+  get "demo/schedule-gantt", to: "demo_reports#schedule_gantt", as: :demo_schedule_gantt
+
   resources :sessions, only: [ :destroy ]
 
   # Accepting an invitation sets the first password.

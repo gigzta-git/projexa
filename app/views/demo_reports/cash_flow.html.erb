@@ -1,0 +1,33 @@
+<% content_for :title, "Cash Flow Report Example — DoshDeck Demo" %>
+<% content_for :indexable, true %>
+<% content_for :meta_description, "See a sample DoshDeck cash flow report: project details, forecast summary, current claim, net cash position, monthly forecast and basis appendix." %>
+<% content_for :canonical_url, "https://www.doshdeck.com/demo/cash-flow-report" %>
+<% content_for :full_width_main, true %>
+<% content_for :landing_page, true %>
+
+<div class="bg-background text-foreground">
+  <%= render "demo_reports/topbar" %>
+  <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-6">
+    <div class="flex flex-wrap items-end justify-between gap-4">
+      <div>
+        <p class="text-[11px] font-bold uppercase tracking-[.14em] text-accent-strong">Example report</p>
+        <h1 class="mt-1 text-3xl font-extrabold tracking-[-0.03em] text-foreground">Cash flow report — demo</h1>
+        <p class="mt-2 max-w-2xl text-sm text-muted">A sample FRM-013 style project report generated from fictional data. In the app it updates from the live plan, delays, variations and confirmed payment certificates.</p>
+      </div>
+      <%= link_to "Show your interest →", root_path(anchor: "interest"), class: "app-button app-button--primary" %>
+    </div>
+
+    <%= render "admin/reporting/cash_flow_report", data: @data %>
+
+    <div class="rounded-2xl border border-card-border bg-surface p-5 flex flex-wrap items-center justify-between gap-4">
+      <div>
+        <p class="text-sm font-bold text-foreground">Ready to use your own project numbers?</p>
+        <p class="mt-0.5 text-xs text-muted">DoshDeck is onboarding early-access teams by hand.</p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <%= link_to "Show your interest", root_path(anchor: "interest"), class: "app-button app-button--primary" %>
+        <%= link_to "Back to DoshDeck", root_path, class: "app-button app-button--secondary" %>
+      </div>
+    </div>
+  </div>
+</div>

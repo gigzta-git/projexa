@@ -569,15 +569,17 @@
       </div>
       <div class="mt-10 grid gap-4 md:grid-cols-3">
         <% [
-          [ "Cash flow report", "The FRM-013 style project report: details, forecast summary, current claim, net cash position, monthly forecast and basis appendix.", "HTML + PDF" ],
-          [ "Monthly Cash Flow Forecast", "A clear month-by-month forecast graph with timeframe presets and a custom range — export as PDF or PNG.", "Graph + PDF + PNG" ],
-          [ "Schedule / Gantt", "Work packages grouped by category, baseline vs delay-adjusted dates, current-month highlight, past shading and zoom controls.", "HTML + PDF" ]
-        ].each do |title, body, badge| %>
-          <article class="rounded-2xl border border-white/10 bg-white/5 p-5">
+          [ "Cash flow report", "The FRM-013 style project report: details, forecast summary, current claim, net cash position, monthly forecast and basis appendix.", "HTML + PDF", demo_cash_flow_report_path, "cash_flow" ],
+          [ "Monthly Cash Flow Forecast", "A clear month-by-month forecast graph with timeframe presets and a custom range — export as PDF or PNG.", "Graph + PDF + PNG", demo_monthly_cash_flow_forecast_path, "monthly_forecast" ],
+          [ "Schedule / Gantt", "Work packages grouped by category, baseline vs delay-adjusted dates, current-month highlight, past shading and zoom controls.", "HTML + PDF", demo_schedule_gantt_path, "schedule_gantt" ]
+        ].each do |title, body, badge, path, key| %>
+          <%= link_to path, class: "group block rounded-2xl border border-white/10 bg-white/5 p-5 transition hover:border-teal-light/50 hover:bg-white/[0.08]",
+                data: { demo_report: key } do %>
             <span class="inline-flex rounded-full border border-teal-light/30 bg-teal-light/10 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-teal-light"><%= badge %></span>
             <h3 class="mt-4 text-lg font-bold"><%= title %></h3>
             <p class="mt-2 text-sm text-on-dark/70 leading-relaxed"><%= body %></p>
-          </article>
+            <span class="mt-4 inline-flex items-center gap-1 text-xs font-bold text-teal-light group-hover:underline">View demo report →</span>
+          <% end %>
         <% end %>
       </div>
     </div>

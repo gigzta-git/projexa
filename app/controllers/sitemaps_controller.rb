@@ -9,6 +9,12 @@ class SitemapsController < ApplicationController
     host = ENV["APP_HOST"].to_s.strip.presence || "www.doshdeck.com"
     @site_url = "https://#{host}"
     @lastmod = Date.current.iso8601
+    @urls = [
+      { path: "/", changefreq: "weekly", priority: "1.0" },
+      { path: "/demo/cash-flow-report", changefreq: "monthly", priority: "0.7" },
+      { path: "/demo/monthly-cash-flow-forecast", changefreq: "monthly", priority: "0.7" },
+      { path: "/demo/schedule-gantt", changefreq: "monthly", priority: "0.7" }
+    ]
     render layout: false, formats: :xml
   end
 end
