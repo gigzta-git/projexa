@@ -19,6 +19,8 @@ Rails.application.configure do
     # Active Storage direct uploads XHR straight to the bucket, and the app
     # autosaves to its own origin.
     policy.connect_src :self, "https://storage.googleapis.com"
+    # ALTCHA's proof-of-work runs in a Web Worker built from a local blob.
+    policy.worker_src  :self, :blob
     policy.frame_ancestors :none
     policy.base_uri    :self
     # Paying for a plan posts to our own controller, which redirects to Stripe's

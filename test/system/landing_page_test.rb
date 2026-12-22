@@ -37,11 +37,41 @@ class LandingPageSystemTest < ApplicationSystemTestCase
     fill_in "Organization", with: "Visitor Builders"
     fill_in "Role", with: "Project manager"
     fill_in "What are you managing?", with: "A commercial project"
+    complete_altcha
     click_button "Show my interest"
 
     assert_text "Thanks — your interest has been sent"
     assert Interest.exists?(email: email)
   ensure
     Interest.where(email: email).delete_all if email
+  end
+
+  private
+
+  def complete_altcha
+    assert_selector "altcha-widget", visible: true
+    deadline = Time.now + 10
+    until page.evaluate_script("Boolean(window.customElements && customElements.get('altcha-widget'))")
+      raise "ALTCHA widget did not load" if Time.now > deadline
+      sleep 0.1
+    end
+
+    page.execute_script("document.querySelector('altcha-widget').verify()")
+
+    deadline = Time.now + 20
+    loop do
+      value = page.evaluate_script(<<~JS)
+        (() => {
+          const widget = document.querySelector("altcha-widget")
+          const input = widget?.querySelector('input[name="altcha"]') ||
+                        widget?.shadowRoot?.querySelector('input[name="altcha"]') ||
+                        document.querySelector('input[name="altcha"]')
+          return input && input.value ? input.value : ""
+        })()
+      JS
+      return value unless value.empty?
+      raise "ALTCHA widget did not verify" if Time.now > deadline
+      sleep 0.1
+    end
   end
 end

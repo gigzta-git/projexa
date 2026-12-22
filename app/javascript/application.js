@@ -1,6 +1,7 @@
 import "@hotwired/turbo-rails"
 import "chartkick"
 import "Chart.bundle"
+import "altcha"
 import "controllers"
 
 // Chartkick destroys every chart on any Turbo render (including frame renders),

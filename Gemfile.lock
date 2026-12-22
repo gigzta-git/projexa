@@ -79,6 +79,8 @@ GEM
     addressable (2.8.9)
       public_suffix (>= 2.0.2, < 8.0)
     afm (1.0.1)
+    altcha (3.1.0)
+      base64
     ast (2.4.3)
     base64 (0.3.0)
     bcrypt (3.1.22)
@@ -472,6 +474,7 @@ PLATFORMS
   x86_64-linux-musl
 
 DEPENDENCIES
+  altcha (~> 3.1)
   bcrypt (~> 3.1.21)
   bootsnap
   brakeman (~> 8.1)
