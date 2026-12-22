@@ -1,3 +1,23 @@
-# Projexa is a signed-in application: there is nothing here for a crawler.
+# DoshDeck is a signed-in application; the public landing page is the one
+# indexable page and is listed in the sitemap.
 User-agent: *
-Disallow: /
+Allow: /
+Disallow: /projects
+Disallow: /admin
+Disallow: /sign_in
+Disallow: /sign_up
+Disallow: /sessions
+Disallow: /users
+Disallow: /user
+Disallow: /password
+Disallow: /identity
+Disallow: /invitations
+Disallow: /verify_email
+Disallow: /email_verifications
+Disallow: /interests
+Disallow: /up
+Disallow: /ip
+Disallow: /_sys
+Disallow: /rails
+
+Sitemap: https://www.doshdeck.com/sitemap.xml

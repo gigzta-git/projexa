@@ -1,7 +1,50 @@
-<% content_for :title, "DoshDeck — Cash flow control for projects" %>
+<% content_for :title, "DoshDeck — Cash Flow Forecasting Software for Projects" %>
 <% content_for :indexable, true %>
+<% content_for :robots, "index, follow" %>
+<% content_for :meta_description, "DoshDeck is cash flow forecasting software for project teams. Turn budgets and schedules into monthly cash flow forecasts, track delays, variations and payment certificates, and create client-ready reports." %>
+<% content_for :meta_keywords, "cash flow forecasting software, cashflow tool, project cash flow, cash flow control, construction cash flow software, cash flow management, payment certificates, project finance" %>
+<% content_for :canonical_url, "https://www.doshdeck.com/" %>
+<% content_for :og_image, "https://www.doshdeck.com/og-image.png" %>
 <% content_for :full_width_main, true %>
 <% content_for :landing_page, true %>
+
+<% faqs = [
+  { question: "What is DoshDeck?",
+    answer: "DoshDeck is cash flow forecasting and control software for project teams. It turns a budget workbook and delivery schedule into a monthly cash flow forecast, then updates it as delays, variations and payment certificates are recorded." },
+  { question: "How is DoshDeck different from a spreadsheet?",
+    answer: "Every change recalculates the whole project cash flow — every affected cost line, month, cumulative position, dashboard action and report — from one shared set of facts. The baseline stays untouched, so you can always see what changed." },
+  { question: "Can DoshDeck handle delays, variations and payment certificates?",
+    answer: "Yes. Delays shift or stretch cash without adding cost, approved variations update the forecast and PC date, and confirmed payment certificates replace forecast with actuals and flag differences from the claim." },
+  { question: "Who is DoshDeck for?",
+    answer: "Project managers, commercial and finance teams, and project-based businesses across construction, professional services, technology, manufacturing and field operations." },
+  { question: "Does DoshDeck produce reports?",
+    answer: "Yes — a client-ready cash flow report in HTML and PDF, a Monthly Cash Flow Forecast graph in PDF and PNG, and a Schedule / Gantt report in HTML and PDF, all built from the same live forecast." },
+  { question: "How do I get access?",
+    answer: "DoshDeck is onboarding early-access teams by hand. Use the Show your interest form or email doshdeck@gmail.com — existing customers can sign in to their account now." }
+] %>
+<% structured_data = {
+  "@context" => "https://schema.org",
+  "@graph" => [
+    { "@type" => "Organization", "@id" => "https://www.doshdeck.com/#organization", "name" => "DoshDeck",
+      "url" => "https://www.doshdeck.com/", "logo" => "https://www.doshdeck.com/icon.png",
+      "email" => "doshdeck@gmail.com" },
+    { "@type" => "WebSite", "@id" => "https://www.doshdeck.com/#website", "url" => "https://www.doshdeck.com/",
+      "name" => "DoshDeck", "publisher" => { "@id" => "https://www.doshdeck.com/#organization" } },
+    { "@type" => "SoftwareApplication", "name" => "DoshDeck", "applicationCategory" => "FinanceApplication",
+      "operatingSystem" => "Web", "url" => "https://www.doshdeck.com/",
+      "description" => "Cash flow forecasting and control software for project teams. Forecast monthly cash flow from budgets and schedules, record delays, variations and payment certificates, and share client-ready reports.",
+      "featureList" => [ "Cash flow forecasting", "Cost structure and activities", "Summary forecast grid", "Delay tracking",
+                         "Variation and PC-date tracking", "Payment certificates", "Cash flow dashboard", "Reports and Gantt chart", "CSV export" ],
+      "publisher" => { "@id" => "https://www.doshdeck.com/#organization" } },
+    { "@type" => "FAQPage", "mainEntity" => faqs.map do |faq|
+        { "@type" => "Question", "name" => faq[:question],
+          "acceptedAnswer" => { "@type" => "Answer", "text" => faq[:answer] } }
+      end }
+  ]
+} %>
+<% content_for :structured_data do %>
+  <script type="application/ld+json" nonce="<%= content_security_policy_nonce %>"><%= raw structured_data.to_json %></script>
+<% end %>
 
 <div class="bg-background text-foreground">
   <header class="sticky top-0 z-50 border-b border-border/60 bg-surface/90 backdrop-blur">
@@ -565,6 +608,26 @@
     </div>
   </section>
 
+  <section id="faq" class="bg-background border-b border-border/60 py-20">
+    <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="max-w-2xl">
+        <p class="text-[11px] font-bold uppercase tracking-[.14em] text-accent-strong">FAQ</p>
+        <h2 class="mt-2 text-3xl sm:text-4xl font-extrabold tracking-[-0.03em] text-foreground">Cash flow forecasting questions, answered.</h2>
+      </div>
+      <div class="mt-8 space-y-3">
+        <% faqs.each do |faq| %>
+          <details class="group rounded-2xl border border-card-border bg-surface px-5 py-4">
+            <summary class="flex cursor-pointer list-none items-center justify-between gap-4 text-sm font-bold text-foreground [&::-webkit-details-marker]:hidden">
+              <span><%= faq[:question] %></span>
+              <span class="text-lg leading-none text-teal-dark transition-transform group-open:rotate-45">+</span>
+            </summary>
+            <p class="mt-3 text-sm leading-relaxed text-muted"><%= faq[:answer] %></p>
+          </details>
+        <% end %>
+      </div>
+    </div>
+  </section>
+
   <section id="interest" class="py-20">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
       <div class="grid gap-8 lg:grid-cols-[1.05fr_.95fr] items-start">
@@ -652,6 +715,7 @@
         <a href="#features" class="hover:text-foreground">What it does</a>
         <a href="#reports" class="hover:text-foreground">Reports</a>
         <a href="#security" class="hover:text-foreground">Security</a>
+        <a href="#faq" class="hover:text-foreground">FAQ</a>
         <a href="mailto:doshdeck@gmail.com" class="hover:text-foreground">doshdeck@gmail.com</a>
         <%= link_to "Sign in", sign_in_path, class: "hover:text-foreground" %>
       </div>

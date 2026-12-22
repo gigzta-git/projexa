@@ -7,7 +7,39 @@
   <meta name="theme-color" content="#14263D">
 
   <%# Private application: never index, except the public landing page. %>
-  <% unless content_for?(:indexable) %>
+  <% if content_for?(:indexable) %>
+    <meta name="robots" content="<%= content_for?(:robots) ? yield(:robots) : "index, follow" %>">
+    <% if content_for?(:meta_description) %>
+      <meta name="description" content="<%= yield(:meta_description) %>">
+    <% end %>
+    <% if content_for?(:meta_keywords) %>
+      <meta name="keywords" content="<%= yield(:meta_keywords) %>">
+    <% end %>
+    <% if content_for?(:canonical_url) %>
+      <link rel="canonical" href="<%= yield(:canonical_url) %>">
+    <% end %>
+    <% if content_for?(:meta_description) %>
+      <meta property="og:type" content="website">
+      <meta property="og:site_name" content="DoshDeck">
+      <meta property="og:title" content="<%= content_for?(:title) ? yield(:title) : "DoshDeck" %>">
+      <meta property="og:description" content="<%= yield(:meta_description) %>">
+      <% if content_for?(:canonical_url) %>
+        <meta property="og:url" content="<%= yield(:canonical_url) %>">
+      <% end %>
+      <% if content_for?(:og_image) %>
+        <meta property="og:image" content="<%= yield(:og_image) %>">
+        <meta property="og:image:width" content="1200">
+        <meta property="og:image:height" content="630">
+        <meta property="og:image:alt" content="DoshDeck — cash flow forecasting for project teams">
+      <% end %>
+      <meta name="twitter:card" content="summary_large_image">
+      <meta name="twitter:title" content="<%= content_for?(:title) ? yield(:title) : "DoshDeck" %>">
+      <meta name="twitter:description" content="<%= yield(:meta_description) %>">
+      <% if content_for?(:og_image) %>
+        <meta name="twitter:image" content="<%= yield(:og_image) %>">
+      <% end %>
+    <% end %>
+  <% else %>
     <meta name="robots" content="noindex, nofollow">
   <% end %>
 
@@ -17,6 +49,7 @@
   <%= csp_meta_tag %>
 
   <%= yield :head %>
+  <%= yield :structured_data if content_for?(:structured_data) %>
 
   <meta name="turbo-prefetch" content="false">
   <%= stylesheet_link_tag "application", "data-turbo-track": "reload", preload: false %>

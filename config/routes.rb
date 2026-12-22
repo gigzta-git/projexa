@@ -39,6 +39,9 @@ Rails.application.routes.draw do
   # Early-access interest from the public landing page.
   resources :interests, only: [ :create ]
 
+  # Public SEO sitemap.
+  get "sitemap.xml", to: "sitemaps#show", defaults: { format: :xml }, as: :sitemap
+
   resources :sessions, only: [ :destroy ]
 
   # Accepting an invitation sets the first password.
