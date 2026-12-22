@@ -14,10 +14,14 @@ class InterestsController < ApplicationController
       return redirect_to root_path(anchor: "interest"), notice: "Thanks — we'll be in touch soon."
     end
 
-    interest = Interest.new(interest_params)
-    # The role is just the visitor's job title, not an account privilege; assign
-    # it explicitly rather than mass-assigning a key Brakeman treats as sensitive.
-    interest.role = params.dig(:interest, :role).to_s
+    unless Projexa::Altcha.verified?(params[:altcha])
+      interest = build_interest
+      interest.errors.add(:base, "Please complete the verification challenge and try again.")
+      @interest = interest
+      return render "home/index", status: :unprocessable_entity
+    end
+
+    interest = build_interest
     if interest.save
       notify_interest(interest)
       redirect_to root_path(anchor: "interest"), notice: "Thanks — your interest has been sent. We'll be in touch soon."
@@ -28,6 +32,12 @@ class InterestsController < ApplicationController
   end
 
   private
+
+  def build_interest
+    # The role is just the visitor's job title, not an account privilege; assign
+    # it explicitly rather than mass-assigning a key Brakeman treats as sensitive.
+    Interest.new(interest_params).tap { |interest| interest.role = params.dig(:interest, :role).to_s }
+  end
 
   def interest_params
     params.require(:interest).permit(:name, :email, :organization, :message)

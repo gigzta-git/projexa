@@ -42,6 +42,9 @@ Rails.application.routes.draw do
   # Public SEO sitemap.
   get "sitemap.xml", to: "sitemaps#show", defaults: { format: :xml }, as: :sitemap
 
+  # Public ALTCHA challenge for the interest form.
+  get "altcha/challenge", to: "altcha#challenge", defaults: { format: :json }, as: :altcha_challenge
+
   resources :sessions, only: [ :destroy ]
 
   # Accepting an invitation sets the first password.

@@ -1,11 +1,20 @@
 # frozen_string_literal: true
 
 require "test_helper"
+require "base64"
 
 # The public DoshDeck landing page and its early-access interest form.
 class LandingPageTest < ActionDispatch::IntegrationTest
   setup do
     ActionMailer::Base.deliveries.clear
+  end
+
+  def altcha_payload
+    get altcha_challenge_path
+    assert_response :success
+    challenge = Altcha::V2::Challenge.from_h(JSON.parse(response.body))
+    solution = Altcha::V2.solve_challenge(challenge)
+    Base64.strict_encode64(Altcha::V2::Payload.new(challenge: challenge, solution: solution).to_json)
   end
 
   test "visitors see the DoshDeck landing page with sign in and interest form" do
@@ -45,16 +54,19 @@ class LandingPageTest < ActionDispatch::IntegrationTest
       assert_select "input[name='interest[organization]']"
       assert_select "input[name='interest[role]']"
       assert_select "textarea[name='interest[message]']"
+      assert_select "div.honeypot-field input[name='website']"
+      assert_select "altcha-widget[challenge=?]", altcha_challenge_path
     end
   end
 
   test "submitting interest saves the lead and emails DoshDeck" do
     with_env("INTEREST_EMAIL" => nil, "CONTACT_EMAIL" => "doshdeck@gmail.com") do
+      payload = altcha_payload
       assert_difference -> { Interest.count }, 1 do
         post interests_path, params: { interest: {
           name: "Pat Smith", email: "pat@example.com", organization: "Smith Builders",
           role: "Project manager", message: "Three commercial projects"
-        } }
+        }, altcha: payload }
       end
     end
 
@@ -74,8 +86,9 @@ class LandingPageTest < ActionDispatch::IntegrationTest
   end
 
   test "an invalid interest form re-renders the landing page with errors" do
+    payload = altcha_payload
     assert_no_difference -> { Interest.count } do
-      post interests_path, params: { interest: { name: "Pat", email: "not-an-email" } }
+      post interests_path, params: { interest: { name: "Pat", email: "not-an-email" }, altcha: payload }
     end
 
     assert_response :unprocessable_entity
@@ -90,6 +103,31 @@ class LandingPageTest < ActionDispatch::IntegrationTest
       } }
     end
     assert_redirected_to root_path(anchor: "interest")
+    assert_empty ActionMailer::Base.deliveries
+  end
+
+  test "the ALTCHA challenge endpoint returns a fresh signed challenge" do
+    get altcha_challenge_path
+    assert_response :success
+    assert_equal "application/json", response.media_type
+    assert_equal "no-store", response.headers["Cache-Control"]
+    body = JSON.parse(response.body)
+    assert_equal "PBKDF2/SHA-256", body.dig("parameters", "algorithm")
+    assert body["signature"].present?
+  end
+
+  test "a submission without a valid ALTCHA solution is rejected" do
+    assert_no_difference -> { Interest.count } do
+      post interests_path, params: { interest: { name: "No Bot", email: "nobot@example.com" } }
+    end
+    assert_response :unprocessable_entity
+    assert_select "[role='alert']", text: /verification challenge/i
+    assert_empty ActionMailer::Base.deliveries
+
+    assert_no_difference -> { Interest.count } do
+      post interests_path, params: { interest: { name: "Bad Bot", email: "badbot@example.com" }, altcha: "not-valid" }
+    end
+    assert_response :unprocessable_entity
     assert_empty ActionMailer::Base.deliveries
   end
 

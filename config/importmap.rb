@@ -14,3 +14,5 @@ pin "@rails/actioncable", to: "actioncable.esm.js"
 # Charting: Chartkick with the Chart.js bundle it ships, served locally (CSP self).
 pin "chartkick", to: "chartkick.js"
 pin "Chart.bundle", to: "Chart.bundle.js"
+# ALTCHA proof-of-work widget for the public interest form.
+pin "altcha", to: "altcha.js"

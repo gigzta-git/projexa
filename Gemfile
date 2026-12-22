@@ -106,3 +106,6 @@ gem "rack-timeout"
 gem "exception_notification"
 
 gem "chartkick", "~> 5.3"
+
+# Proof-of-work CAPTCHA for the public interest form.
+gem "altcha", "~> 3.1"

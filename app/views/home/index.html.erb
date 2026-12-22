@@ -682,9 +682,13 @@
               <%= form.label :message, "What are you managing?", class: "form-label" %>
               <%= form.text_area :message, rows: 3, placeholder: "Project types, number of live jobs, what you use today…", class: "form-control w-full px-3.5 py-2.5 text-sm" %>
             </div>
-            <div class="hidden" aria-hidden="true">
+            <div class="honeypot-field" aria-hidden="true">
               <%= label_tag :website, "Website" %>
               <%= text_field_tag :website, "", tabindex: "-1", autocomplete: "off" %>
+            </div>
+            <div class="flex justify-center sm:justify-start">
+              <altcha-widget challenge="<%= altcha_challenge_path %>" name="altcha" type="checkbox"
+                             language="en" auto="off" workers="2"></altcha-widget>
             </div>
             <%= form.submit "Show my interest", class: "app-button app-button--primary app-button--block" %>
             <p class="text-center text-[11px] text-muted">We'll only use these details to contact you about DoshDeck.</p>
