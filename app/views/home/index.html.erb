@@ -36,8 +36,9 @@
         </h1>
         <p class="mt-5 max-w-xl text-base sm:text-lg text-on-dark/80 leading-relaxed">
           DoshDeck turns your budget and delivery schedule into a clear monthly cash flow forecast.
-          Record delays, variations and payment certificates, then see the effect on every month and
-          every report — without rebuilding your spreadsheet.
+          Record a delay, variation or payment certificate — or edit any monthly cell — and every
+          affected cost line, month, chart and report recalculates automatically. The baseline stays
+          untouched, and you never rebuild your spreadsheet.
         </p>
         <div class="mt-7 flex flex-wrap items-center gap-3">
           <%= link_to "Show your interest", root_path(anchor: "interest"), class: "app-button app-button--primary !h-11 !px-5 !text-[15px]" %>
@@ -372,7 +373,7 @@
       <div class="max-w-2xl">
         <p class="text-[11px] font-bold uppercase tracking-[.14em] text-accent-strong">Inside DoshDeck</p>
         <h2 class="mt-2 text-3xl sm:text-4xl font-extrabold tracking-[-0.03em] text-foreground">From imported plan to a forecast you can defend.</h2>
-        <p class="mt-3 text-base text-muted leading-relaxed">See the plan as it changes. DoshDeck keeps the baseline, the forecast and the evidence behind every movement in one place.</p>
+        <p class="mt-3 text-base text-muted leading-relaxed">See the plan as it changes. Every change recalculates the whole project's cash flow — every affected cost line, month, cumulative position and report — while the baseline and the evidence behind each movement stay intact.</p>
       </div>
 
       <div class="mt-10 grid gap-5 lg:grid-cols-3">
@@ -430,7 +431,7 @@
           </div>
           <p class="mt-4 text-[11px] font-bold uppercase tracking-[.12em] text-accent-strong">Step 2 · Record reality</p>
           <h3 class="mt-1 text-lg font-bold text-foreground">Changes update the cash timing</h3>
-          <p class="mt-1.5 text-sm text-muted leading-relaxed">A delay moves money later without changing the contract. A variation changes the total. A confirmed certificate turns forecast into actuals.</p>
+          <p class="mt-1.5 text-sm text-muted leading-relaxed">A delay moves money later without changing the contract. A variation changes the total. A confirmed certificate turns forecast into actuals. Each change recalculates the whole project forecast automatically.</p>
         </article>
 
         <article class="rounded-2xl border border-card-border bg-surface p-4 shadow-panel">
@@ -469,7 +470,7 @@
       <div class="mt-10 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
         <% [
           [ "Cost structure & activities", "Categories, work packages and costed activities with their own dates, spreads and budgets — imported or entered by hand." ],
-          [ "Forecast vs baseline", "A cost line × month Summary grid with editable cells, balanced redistributions, percentages and past-month locking." ],
+          [ "Forecast vs baseline", "A cost line × month Summary grid with editable cells. Edit a cell or record any change and the whole project recalculates, balanced to the cost line total; the baseline stays untouched." ],
           [ "Delays that move timing", "Record weather or project delays and immediately see the cash move later while the contract total stays put." ],
           [ "Variations & PC date", "Approved additions and variations spread over their window, with Extend PC Date or Hold PC Date effect." ],
           [ "Payment certificates", "Upload a payment schedule to turn assessed amounts into actuals, reforecast the remainder and flag differences from the claim." ],
@@ -486,8 +487,8 @@
       </div>
       <div class="mt-8 rounded-2xl border border-accent/25 bg-accent/5 p-5 sm:p-6 flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h3 class="text-base font-bold text-foreground">Cash flow control at a glance</h3>
-          <p class="mt-1 max-w-2xl text-sm text-muted">The project landing view shows forecast vs contract sum, the lowest cash point, the latest certificate difference, next actions and why cash moved.</p>
+          <h3 class="text-base font-bold text-foreground">Change one thing — recalculate the whole project</h3>
+          <p class="mt-1 max-w-2xl text-sm text-muted">A delay, variation, confirmed certificate or monthly cell edit automatically recalculates every affected cost line and month, the cumulative cash position, dashboard actions and reports. The baseline stays intact while the forecast updates from the same set of facts.</p>
         </div>
         <%= link_to "Show your interest →", root_path(anchor: "interest"), class: "text-sm font-bold text-teal-dark hover:underline" %>
       </div>
