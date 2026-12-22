@@ -109,6 +109,8 @@ class CashFlowReport
   # --- Title -----------------------------------------------------------------
 
   def title_block
+    image Rails.root.join("app/assets/images/icon-192.png").to_s, at: [ bounds.width - 24, bounds.top - 2 ],
+                                                                  width: 24, height: 24
     font_size(12) { text "FRM-013 PM Report  |  Section 4 - Cashflow Management", style: :bold, color: NAVY }
     move_down 2
     project_line = "Project: #{@project.name}"

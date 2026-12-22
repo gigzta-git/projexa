@@ -1,0 +1,19 @@
+<%# locals: (size: 36, text_class: "text-2xl", on_dark: false, link: true, href: root_path) %>
+<% first_class = on_dark ? "text-on-dark" : "text-foreground" %>
+<% second_class = on_dark ? "text-teal-light" : "text-accent-strong" %>
+<% logo = capture do %>
+  <svg width="<%= size %>" height="<%= size %>" viewBox="0 0 512 512" role="img" aria-label="DoshDeck mark">
+    <rect width="512" height="512" rx="112" fill="#14263D"/>
+    <rect x="126" y="112" width="60" height="288" rx="30" fill="#FFFFFF"/>
+    <path d="M156 142H230A114 114 0 0 1 230 370H156" fill="none" stroke="#FFFFFF" stroke-width="60" stroke-linejoin="round"/>
+    <circle cx="246" cy="256" r="34" fill="#168C83"/>
+  </svg>
+  <span class="font-extrabold leading-none tracking-[-0.045em] <%= text_class %>">
+    <span class="<%= first_class %>">Dosh</span><span class="<%= second_class %>">Deck</span>
+  </span>
+<% end %>
+<% if link %>
+  <%= link_to href, class: "inline-flex items-center gap-2.5 font-bold transition hover:opacity-90" do %><%= logo %><% end %>
+<% else %>
+  <%= content_tag :span, logo, class: "inline-flex items-center gap-2.5 font-bold" %>
+<% end %>

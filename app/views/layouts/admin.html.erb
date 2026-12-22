@@ -51,12 +51,15 @@
                     data-action="click->nav-drawer#open">
               <%= icon "list", class: "w-5 h-5" %>
             </button>
-            <%= link_to(Current.user.staff? ? admin_dashboard_path : projects_path,
-                  class: "flex items-center gap-2.5 font-bold text-lg text-on-dark hover:text-accent transition min-w-0") do %>
-              <%= org_brand_tag(current_organization, classes: "w-8 h-8 text-sm flex-shrink-0") %>
-              <span class="tracking-tight truncate">
-                <%= current_organization&.name || "DoshDeck" %>
-              </span>
+            <% if current_organization %>
+              <%= link_to(Current.user.staff? ? admin_dashboard_path : projects_path,
+                    class: "flex items-center gap-2.5 font-bold text-lg text-on-dark hover:text-accent transition min-w-0") do %>
+                <%= org_brand_tag(current_organization, classes: "w-8 h-8 text-sm flex-shrink-0") %>
+                <span class="tracking-tight truncate"><%= current_organization.name %></span>
+              <% end %>
+            <% else %>
+              <%= render "shared/brand_logo", size: 34, text_class: "text-lg", on_dark: true,
+                    href: (Current.user.staff? ? admin_dashboard_path : projects_path) %>
             <% end %>
 
             <nav class="hidden lg:flex items-center gap-1" aria-label="Main navigation">
@@ -93,7 +96,11 @@
            class="fixed inset-y-0 left-0 z-[70] flex w-80 max-w-[85vw] -translate-x-full invisible flex-col overflow-y-auto bg-primary text-on-dark shadow-2xl lg:hidden"
            data-nav-drawer-target="panel">
         <div class="flex items-center justify-between gap-3 border-b border-primary-soft px-4 py-3">
-          <span class="min-w-0 truncate text-sm font-bold text-on-dark"><%= current_organization&.name || "DoshDeck" %></span>
+          <% if current_organization %>
+            <span class="min-w-0 truncate text-sm font-bold text-on-dark"><%= current_organization.name %></span>
+          <% else %>
+            <%= render "shared/brand_logo", size: 24, text_class: "text-sm", on_dark: true, link: false %>
+          <% end %>
           <button type="button" class="top-nav-item" aria-label="Close menu" data-action="click->nav-drawer#close">
             <%= icon "x", class: "w-5 h-5" %>
           </button>
@@ -141,6 +148,11 @@
         <%= yield %>
       <% end %>
     </main>
+
+    <footer class="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-8 pt-2 flex items-center justify-center gap-1.5 text-xs text-muted">
+      <span>Powered by</span>
+      <%= render "shared/brand_logo", size: 18, text_class: "text-xs" %>
+    </footer>
   </div>
 </body>
 </html>
