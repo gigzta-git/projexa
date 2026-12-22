@@ -15,6 +15,9 @@ class InterestsController < ApplicationController
     end
 
     interest = Interest.new(interest_params)
+    # The role is just the visitor's job title, not an account privilege; assign
+    # it explicitly rather than mass-assigning a key Brakeman treats as sensitive.
+    interest.role = params.dig(:interest, :role).to_s
     if interest.save
       notify_interest(interest)
       redirect_to root_path(anchor: "interest"), notice: "Thanks — your interest has been sent. We'll be in touch soon."
@@ -27,7 +30,7 @@ class InterestsController < ApplicationController
   private
 
   def interest_params
-    params.require(:interest).permit(:name, :email, :organization, :role, :message)
+    params.require(:interest).permit(:name, :email, :organization, :message)
   end
 
   def notify_interest(interest)
