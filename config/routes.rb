@@ -36,6 +36,9 @@ Rails.application.routes.draw do
   get  "sign_up", to: "sign_ups#new", as: :sign_up
   post "sign_up", to: "sign_ups#create"
 
+  # Early-access interest from the public landing page.
+  resources :interests, only: [ :create ]
+
   resources :sessions, only: [ :destroy ]
 
   # Accepting an invitation sets the first password.

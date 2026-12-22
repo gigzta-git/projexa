@@ -648,3 +648,95 @@
     height: 3px;
     background: linear-gradient(to right, var(--color-accent), var(--color-primary));
 }
+
+/* --- Landing hero product demo ------------------------------------------
+   A small Stimulus controller cycles through the most important DoshDeck
+   screens; the dots select a frame, hover/focus pauses, and reduced motion
+   starts on Summary without auto-advancing. */
+@keyframes landing-pulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(22, 140, 131, 0); }
+    50% { box-shadow: 0 0 0 4px rgba(22, 140, 131, 0.22); }
+}
+
+@keyframes landing-demo-marker-pulse {
+    0%, 100% { transform: scale(1); filter: none; }
+    50% { transform: scale(1.4); filter: drop-shadow(0 0 5px var(--color-accent)); }
+}
+
+.landing-screen-stack {
+    display: grid;
+}
+
+.landing-screen {
+    grid-area: 1 / 1;
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(6px) scale(.995);
+    transition: opacity 450ms ease, transform 450ms ease, visibility 450ms ease;
+}
+
+.landing-screen.is-active {
+    opacity: 1;
+    visibility: visible;
+    transform: none;
+}
+
+.landing-dot {
+    appearance: none;
+    border: 0;
+    padding: 0;
+    width: 22px;
+    height: 22px;
+    background: transparent;
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    border-radius: 999px;
+}
+
+.landing-dot::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-radius: 999px;
+    background-color: var(--color-border);
+    opacity: .45;
+    transition: width 250ms ease, background-color 250ms ease, opacity 250ms ease;
+}
+
+.landing-dot:hover::before,
+.landing-dot:focus-visible::before {
+    opacity: 1;
+}
+
+.landing-dot.is-active::before {
+    width: 18px;
+    background-color: var(--color-accent);
+    opacity: 1;
+}
+
+.landing-dot:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: -2px;
+}
+
+.landing-pulse {
+    animation: landing-pulse 2.6s ease-in-out infinite;
+}
+
+.landing-demo-marker {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: landing-demo-marker-pulse 2.6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .landing-screen {
+        transition: none;
+    }
+
+    .landing-pulse,
+    .landing-demo-marker {
+        animation: none;
+    }
+}

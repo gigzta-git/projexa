@@ -7,7 +7,7 @@ require "application_system_test_case"
 class FileSubmitDisabledTest < ApplicationSystemTestCase
   setup do
     @admin = users(:admin_user)
-    @project = organizations(:acme).projects.create!(name: "File submit test", client_name: "Binah", currency: "AUD")
+    @project = organizations(:acme).projects.create!(name: "File submit test", client_name: "Sample Client", currency: "AUD")
   end
 
   teardown do

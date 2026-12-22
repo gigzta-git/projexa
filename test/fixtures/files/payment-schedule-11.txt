@@ -13,10 +13,10 @@ Address:                                             Level 5, 30-36 Bay Street, 
 Attention:                                           Dan Boman (Fortis) - dan.boman@fortis.com.au
 
 CONTRACTOR (CLAIMANT)
-Name:                                                Binah Constructions (Qld) Pty Ltd
+Name:                                                Sample Constructions (Qld) Pty Ltd
 ABN / ACN:                                           666 186 821
 Address:                                             Suite 7, Level 3, 26 Castlereagh Street, Liverpool NSW 2170
-Attention:                                           Travis Budd (Binah)
+Attention:                                           Test Contact (Sample)
 
 PRINCIPAL'S REPRESENTATIVE
 Name:                                                Josh Clarke
