@@ -2,7 +2,7 @@
 <html lang="en" class="h-full bg-background antialiased scroll-smooth">
 
 <head>
-  <title>Flokast</title>
+  <title>DoshDeck</title>
   <meta name="viewport" content="width=device-width,initial-scale=1, maximum-scale=5, viewport-fit=cover">
   <meta name="theme-color" content="#14263D">
 
@@ -36,7 +36,7 @@
         <div class="flex items-center justify-between h-16 gap-3">
           <%= link_to root_path, class: "flex items-center gap-2.5 font-bold text-lg text-on-dark hover:text-accent transition min-w-0" do %>
             <%= org_brand_tag(Current.user.organization, classes: "w-8 h-8 text-sm flex-shrink-0") %>
-            <span class="tracking-tight truncate"><%= Current.user.organization&.name || "Flokast" %></span>
+            <span class="tracking-tight truncate"><%= Current.user.organization&.name || "DoshDeck" %></span>
           <% end %>
 
           <div class="flex items-center gap-2 flex-shrink-0">

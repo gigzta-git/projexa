@@ -2,7 +2,7 @@
 
 require "test_helper"
 
-# The tab icon is the Flokast mark. Asset paths carry a digest, so the assertions
+# The tab icon is the DoshDeck mark. Asset paths carry a digest, so the assertions
 # match on the name, not the tail.
 class FaviconTest < ActionDispatch::IntegrationTest
   test "the signed-in app advertises the icons" do
@@ -45,7 +45,7 @@ class FaviconTest < ActionDispatch::IntegrationTest
     assert File.exist?(Rails.root.join("public/favicon.ico")), "the /favicon.ico fallback is missing"
   end
 
-  # The tab icon is the Flokast mark in the app's own palette. It shipped once as the
+  # The tab icon is the DoshDeck mark in the app's own palette. It shipped once as the
   # previous product's lime "C", which is the bug this pins shut.
   test "the mark uses the app's palette, not another product's" do
     svg = File.read(Rails.root.join("app/assets/images/icon.svg"))
@@ -54,8 +54,9 @@ class FaviconTest < ActionDispatch::IntegrationTest
     assert_match(/#168C83/i, svg, "the teal accent is missing")
     assert_no_match(/#C6F36B/i, svg, "the old lime belongs to the previous product's palette")
     assert_no_match(/#111C19/i, svg, "the old ink belongs to the previous product's palette")
-    assert_match(/aria-label="Flokast"/, svg, "the icon should identify the Flokast brand")
-    assert_match(/Flokast mark:.*white F/i, svg, "the mark should be the F monogram")
+    assert_match(/aria-label="DoshDeck"/, svg, "the icon should identify the DoshDeck brand")
+    assert_match(/DoshDeck mark:.*white D/i, svg, "the mark should be the D monogram")
     assert_no_match(/white P/, svg, "the old P mark should be gone")
+    assert_no_match(/white F/, svg, "the old F mark should be gone")
   end
 end
