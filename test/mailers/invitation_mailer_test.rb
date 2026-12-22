@@ -16,10 +16,10 @@ class InvitationMailerTest < ActionMailer::TestCase
     mail = InvitationMailer.invite(@invitee, invited_by: @inviter)
 
     assert_equal [ @invitee.email ], mail.to
-    assert_equal "You're invited to #{@org.name} on Flokast", mail.subject
+    assert_equal "You're invited to #{@org.name} on DoshDeck", mail.subject
 
     body = mail.html_part.body.decoded
-    assert_match "Join #{@org.name} on Flokast", body
+    assert_match "Join #{@org.name} on DoshDeck", body
     assert_match @inviter.username, body
     assert_match "Set your password", body
     assert_match "seven days", body
@@ -36,7 +36,7 @@ class InvitationMailerTest < ActionMailer::TestCase
     mail = InvitationMailer.invite(@invitee)
 
     body = mail.html_part.body.decoded
-    assert_match "Join #{@org.name} on Flokast", body
+    assert_match "Join #{@org.name} on DoshDeck", body
     # ERB escapes the apostrophe in the HTML part.
     assert_match(/organization&#39;s admin/, body)
     assert_match "set up an account for you at", body

@@ -23,7 +23,7 @@ class ImportProgressTest < ApplicationSystemTestCase
     click_button "Import"
 
     assert_selector "[role='progressbar']", visible: true
-    assert_text "Flokast is reading the workbook and the programme"
+    assert_text "DoshDeck is reading the workbook and the programme"
     assert_button "Importing…", disabled: true
     assert_no_button "Import"
     assert_equal 0, @project.trades.count

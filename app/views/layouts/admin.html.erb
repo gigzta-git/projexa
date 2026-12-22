@@ -2,7 +2,7 @@
 <html lang="en" class="h-full bg-background antialiased">
 
 <head>
-  <title>Flokast</title>
+  <title>DoshDeck</title>
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
   <meta name="theme-color" content="#14263D">
@@ -55,7 +55,7 @@
                   class: "flex items-center gap-2.5 font-bold text-lg text-on-dark hover:text-accent transition min-w-0") do %>
               <%= org_brand_tag(current_organization, classes: "w-8 h-8 text-sm flex-shrink-0") %>
               <span class="tracking-tight truncate">
-                <%= current_organization&.name || "Flokast" %>
+                <%= current_organization&.name || "DoshDeck" %>
               </span>
             <% end %>
 
@@ -93,7 +93,7 @@
            class="fixed inset-y-0 left-0 z-[70] flex w-80 max-w-[85vw] -translate-x-full invisible flex-col overflow-y-auto bg-primary text-on-dark shadow-2xl lg:hidden"
            data-nav-drawer-target="panel">
         <div class="flex items-center justify-between gap-3 border-b border-primary-soft px-4 py-3">
-          <span class="min-w-0 truncate text-sm font-bold text-on-dark"><%= current_organization&.name || "Flokast" %></span>
+          <span class="min-w-0 truncate text-sm font-bold text-on-dark"><%= current_organization&.name || "DoshDeck" %></span>
           <button type="button" class="top-nav-item" aria-label="Close menu" data-action="click->nav-drawer#close">
             <%= icon "x", class: "w-5 h-5" %>
           </button>
