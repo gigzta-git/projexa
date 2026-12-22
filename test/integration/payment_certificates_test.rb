@@ -9,7 +9,7 @@ class AdminPaymentCertificatesTest < ActionDispatch::IntegrationTest
   setup do
     @admin = users(:admin_user)
     @org = organizations(:acme)
-    @project = @org.projects.create!(name: "Cert project #{SecureRandom.hex(3)}", client_name: "Binah", currency: "AUD")
+    @project = @org.projects.create!(name: "Cert project #{SecureRandom.hex(3)}", client_name: "Sample Client", currency: "AUD")
     structure = @project.trade_disciplines.find_by!(code: "structure")
     @concrete = structure.trades.create!(name: "Concrete Works", starts_on: Date.new(2026, 9, 1),
                                          finishes_on: Date.new(2028, 6, 30))

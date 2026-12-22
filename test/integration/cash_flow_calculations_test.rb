@@ -15,7 +15,7 @@ class CashFlowCalculationsTest < ActionDispatch::IntegrationTest
   end
 
   def create_project(name)
-    post projects_path, params: { project: { name: name, client_name: "Binah", currency: "AUD",
+    post projects_path, params: { project: { name: name, client_name: "Sample Client", currency: "AUD",
                                              data_date: "2027-01-15", working_days: %w[1 2 3 4 5] } }
     Project.find_by!(name: name)
   end
@@ -321,7 +321,7 @@ class CashFlowCalculationsTest < ActionDispatch::IntegrationTest
     five_day_may = month_row(five_day, "2027-05")["Forecast"].to_i
 
     patch project_path(project), params: {
-      project: { name: project.name, client_name: "Binah", currency: "AUD", data_date: "2027-01-15",
+      project: { name: project.name, client_name: "Sample Client", currency: "AUD", data_date: "2027-01-15",
                  working_days: %w[1 2 3 4 5 6] }
     }
     project.reload

@@ -1,0 +1,8 @@
+New DoshDeck interest
+
+Name: <%= @interest.name %>
+Email: <%= @interest.email %>
+Organization: <%= @interest.organization.presence || "—" %>
+Role: <%= @interest.role.presence || "—" %>
+Message: <%= @interest.message.presence || "—" %>
+Received: <%= @interest.created_at.strftime("%d %b %Y, %H:%M") %>

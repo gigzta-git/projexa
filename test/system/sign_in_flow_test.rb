@@ -38,8 +38,12 @@ class SignInFlowTest < ApplicationSystemTestCase
     assert_current_path /\A#{Regexp.escape(sign_in_path)}/
   end
 
-  test "a visitor is sent to the sign-in form, which links on to sign-up" do
+  test "a visitor sees the landing page and can sign in from the landing link" do
     visit root_path
+    assert_selector "h1", text: /Know where the cash lands/
+    assert_selector "a", text: "Sign in"
+
+    click_link "Sign in to your account"
     assert_current_path sign_in_path
     assert_selector "input[name='email']"
     assert_button "Sign in"

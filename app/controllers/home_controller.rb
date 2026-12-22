@@ -1,9 +1,15 @@
 class HomeController < ApplicationController
-  # The front door: whoever is signed in goes straight to where they belong — the
-  # project they were last working in, or their landing page. Visitors sign in.
-  def index
-    return redirect_to sign_in_path if Current.user.nil?
+  skip_before_action :authenticate, only: :index
 
-    redirect_to home_path_for(Current.user)
+  # The front door: signed-in people go straight to where they belong — the
+  # project they were last working in, or their landing page. Visitors see the
+  # public DoshDeck landing page.
+  def index
+    if Current.user
+      redirect_to home_path_for(Current.user)
+    else
+      @interest = Interest.new
+      render :index
+    end
   end
 end

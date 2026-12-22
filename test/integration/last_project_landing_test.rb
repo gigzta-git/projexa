@@ -116,10 +116,12 @@ class LastProjectLandingTest < ActionDispatch::IntegrationTest
     assert_redirected_to edit_user_path
   end
 
-  test "root sends a visitor to sign in" do
+  test "root shows the public landing page to a visitor" do
     get root_path
 
-    assert_redirected_to sign_in_path
+    assert_response :success
+    assert_select "h1", text: /Know where the cash lands/
+    assert_select "a[href=?]", sign_in_path, minimum: 1
   end
 
   test "a deleted project is forgotten and the dashboard takes its place" do

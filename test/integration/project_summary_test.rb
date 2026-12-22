@@ -14,7 +14,7 @@ class ProjectSummaryTest < ActionDispatch::IntegrationTest
   end
 
   def make_project(name)
-    Project.create!(organization: @org, name: name, client_name: "Binah", currency: "AUD",
+    Project.create!(organization: @org, name: name, client_name: "Sample Client", currency: "AUD",
                     working_days: [ 1, 2, 3, 4, 5 ], data_date: Date.new(2027, 1, 15))
   end
 

@@ -7,7 +7,7 @@ require "stringio"
 # from the project's own numbers — baseline, delays and confirmed payment certificates.
 class CashFlowReportTest < ActiveSupport::TestCase
   setup do
-    @project = Project.create!(organization: organizations(:acme), name: "Report job", client_name: "Binah",
+    @project = Project.create!(organization: organizations(:acme), name: "Report job", client_name: "Sample Client",
                                currency: "AUD", data_date: Date.new(2027, 1, 15))
     @structure = @project.trade_disciplines.find_by!(code: "structure")
     @trade = @structure.trades.create!(name: "Formwork", starts_on: Date.new(2027, 1, 4),
@@ -26,7 +26,7 @@ class CashFlowReportTest < ActiveSupport::TestCase
 
     [
       "FRM-013 PM Report | Section 4 - Cashflow Management",
-      "Project: Report job Client: Binah",
+      "Project: Report job Client: Sample Client",
       "PROJECT DETAILS",
       "Reporting Period [month/year]",
       "Commencement Date",

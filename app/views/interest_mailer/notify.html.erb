@@ -1,0 +1,29 @@
+<% content_for :preheader do %>
+  New DoshDeck interest from <%= @interest.name %> — <%= @interest.organization.presence || "individual" %>
+<% end %>
+
+<tr>
+  <td class="content-padding" style="padding: 30px 28px 6px 28px;">
+    <p style="margin: 0 0 8px 0; font-size: 11px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: #14263D; font-family: Arial, Helvetica, sans-serif;">
+      Early access enquiry
+    </p>
+    <h1 style="margin: 0; font-size: 24px; line-height: 1.25; color: #14263D; font-weight: 700; letter-spacing: -0.01em;">
+      New DoshDeck interest
+    </h1>
+  </td>
+</tr>
+
+<tr>
+  <td class="content-padding" style="padding: 16px 28px 28px 28px;">
+    <table border="0" cellpadding="0" cellspacing="0" width="100%" style="font-size: 14px; line-height: 1.6; color: #1F2D4A;">
+      <tr><td style="padding: 4px 0; width: 130px; color: #4A5568;">Name</td><td style="padding: 4px 0;"><strong><%= @interest.name %></strong></td></tr>
+      <tr><td style="padding: 4px 0; color: #4A5568;">Email</td><td style="padding: 4px 0;"><%= @interest.email %></td></tr>
+      <tr><td style="padding: 4px 0; color: #4A5568;">Organization</td><td style="padding: 4px 0;"><%= @interest.organization.presence || "—" %></td></tr>
+      <tr><td style="padding: 4px 0; color: #4A5568;">Role</td><td style="padding: 4px 0;"><%= @interest.role.presence || "—" %></td></tr>
+      <tr><td style="padding: 4px 0; color: #4A5568; vertical-align: top;">Message</td><td style="padding: 4px 0;"><%= simple_format(@interest.message.presence || "—") %></td></tr>
+    </table>
+    <p style="margin: 18px 0 0 0; font-size: 13px; color: #4A5568;">
+      Received <%= @interest.created_at.strftime("%d %b %Y, %H:%M") %> from the DoshDeck landing page.
+    </p>
+  </td>
+</tr>

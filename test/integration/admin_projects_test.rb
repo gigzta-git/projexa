@@ -282,7 +282,7 @@ class AdminProjectReportTest < ActionDispatch::IntegrationTest
   setup do
     @admin = users(:admin_user)
     sign_in_as @admin
-    @project = Project.create!(organization: organizations(:acme), name: "Report job", client_name: "Binah")
+    @project = Project.create!(organization: organizations(:acme), name: "Report job", client_name: "Sample Client")
     discipline = @project.trade_disciplines.find_by(code: "structure")
     trade = discipline.trades.create!(name: "Formwork", starts_on: Date.new(2027, 1, 4), finishes_on: Date.new(2027, 3, 31))
     trade.set_cost!(amount_cents: 300_000_00)

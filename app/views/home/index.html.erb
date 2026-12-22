@@ -1,0 +1,661 @@
+<% content_for :title, "DoshDeck — Cash flow control for projects" %>
+<% content_for :indexable, true %>
+<% content_for :full_width_main, true %>
+<% content_for :landing_page, true %>
+
+<div class="bg-background text-foreground">
+  <header class="sticky top-0 z-50 border-b border-border/60 bg-surface/90 backdrop-blur">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+      <%= render "shared/brand_logo", size: 34, text_class: "text-2xl" %>
+      <nav class="hidden md:flex items-center gap-6 text-sm font-semibold text-muted" aria-label="Landing navigation">
+        <a href="#tour" class="hover:text-foreground transition">Product tour</a>
+        <a href="#features" class="hover:text-foreground transition">What it does</a>
+        <a href="#how-it-works" class="hover:text-foreground transition">How it works</a>
+        <a href="#reports" class="hover:text-foreground transition">Reports</a>
+        <a href="#security" class="hover:text-foreground transition">Security</a>
+      </nav>
+      <div class="flex items-center gap-2">
+        <%= link_to "Sign in", sign_in_path, class: "hidden sm:inline-flex app-button app-button--secondary" %>
+        <%= link_to "Show your interest", root_path(anchor: "interest"), class: "inline-flex app-button app-button--primary" %>
+      </div>
+    </div>
+  </header>
+
+  <section class="relative overflow-hidden bg-primary text-on-dark">
+    <div class="pointer-events-none absolute -right-24 -top-24 h-96 w-96 rounded-full bg-accent/25 blur-3xl"></div>
+    <div class="pointer-events-none absolute -bottom-40 -left-20 h-96 w-96 rounded-full bg-accent/15 blur-3xl"></div>
+    <div class="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 lg:py-24 grid lg:grid-cols-[1.05fr_.95fr] gap-12 items-center">
+      <div>
+        <span class="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1 text-[11px] font-bold uppercase tracking-[.12em] text-teal-light">
+          <span class="h-1.5 w-1.5 rounded-full bg-teal-light"></span>
+          Cash flow control for project teams
+        </span>
+        <h1 class="mt-5 text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-[-0.04em] leading-[1.03]">
+          Know where the cash lands.<br>
+          <span class="text-teal-light">Before it lands.</span>
+        </h1>
+        <p class="mt-5 max-w-xl text-base sm:text-lg text-on-dark/80 leading-relaxed">
+          DoshDeck turns your budget and delivery schedule into a clear monthly cash flow forecast.
+          Record delays, variations and payment certificates, then see the effect on every month and
+          every report — without rebuilding your spreadsheet.
+        </p>
+        <div class="mt-7 flex flex-wrap items-center gap-3">
+          <%= link_to "Show your interest", root_path(anchor: "interest"), class: "app-button app-button--primary !h-11 !px-5 !text-[15px]" %>
+          <%= link_to "See what it does", "#tour", class: "app-button app-button--secondary !h-11 !px-5 !text-[15px]" %>
+        </div>
+        <p class="mt-4 text-sm text-on-dark/65">
+          Already using DoshDeck? <%= link_to "Sign in to your account", sign_in_path, class: "font-semibold text-teal-light hover:underline" %>
+        </p>
+        <ul class="mt-7 flex flex-wrap gap-x-5 gap-y-2 text-xs font-semibold text-on-dark/75">
+          <li class="flex items-center gap-1.5"><span class="text-teal-light">✓</span> Import budget + schedule</li>
+          <li class="flex items-center gap-1.5"><span class="text-teal-light">✓</span> Delays, variations &amp; certificates</li>
+          <li class="flex items-center gap-1.5"><span class="text-teal-light">✓</span> Reports ready for the monthly meeting</li>
+        </ul>
+      </div>
+
+      <div class="relative">
+        <div class="absolute -inset-4 rounded-[2rem] bg-accent/20 blur-2xl" aria-hidden="true"></div>
+        <div class="relative rounded-3xl border border-white/15 bg-surface p-4 sm:p-5 text-foreground shadow-2xl landing-demo"
+             data-controller="landing-demo" data-landing-demo-interval-value="6000"
+             data-action="pointerenter->landing-demo#pause pointerleave->landing-demo#resume focusin->landing-demo#pause focusout->landing-demo#resume">
+          <div class="grid landing-screen-stack">
+            <article class="landing-screen landing-screen--1 is-active"
+                     data-landing-demo-target="slide" aria-hidden="false">
+              <div class="flex items-center justify-between gap-3 border-b border-border/50 pb-3">
+                <div>
+                  <p class="text-[10px] font-bold uppercase tracking-[.12em] text-muted">Summary · Forecast</p>
+                  <p class="text-sm font-bold text-foreground">Northside project · Balanced</p>
+                </div>
+                <span class="rounded-full bg-surface-group-open/70 px-2.5 py-1 text-[10px] font-bold text-teal-dark">Editable grid</span>
+              </div>
+              <div class="mt-3 flex items-center justify-between gap-2 text-[10px] font-bold">
+                <div class="inline-flex rounded-lg border border-border/60 bg-background p-0.5">
+                  <span class="rounded-md bg-surface px-2.5 py-1 text-teal-dark shadow-sm">Forecast</span>
+                  <span class="px-2.5 py-1 text-muted">Baseline</span>
+                </div>
+                <span class="text-muted">Amounts · Percentage</span>
+              </div>
+              <div class="mt-3 overflow-hidden rounded-xl border border-border/60 text-[10px]">
+                <div class="grid grid-cols-[1.25fr_.85fr_repeat(3,1fr)] bg-surface-2/70 font-bold text-navy">
+                  <span class="px-2 py-2">Trade</span><span class="px-1.5 py-2 text-right">Total</span><span class="px-1.5 py-2 text-right">Jan</span><span class="px-1.5 py-2 text-right">Feb</span><span class="px-1.5 py-2 text-right">Mar</span>
+                </div>
+                <div class="grid grid-cols-[1.25fr_.85fr_repeat(3,1fr)] bg-background/70 text-[9px] font-bold uppercase tracking-wider text-navy">
+                  <span class="col-span-5 px-2 py-1.5">Structure</span>
+                </div>
+                <% [ [ "Formwork", "$300k", "100k", "100k", "100k" ], [ "Concrete", "$150k", "50k", "50k", "50k" ], [ "Joinery", "$100k", "—", "50k", "50k" ], [ "Electrical", "$105k", "35k", "35k", "35k" ] ].each_with_index do |(name, total, jan, feb, mar), index| %>
+                  <div class="grid grid-cols-[1.25fr_.85fr_repeat(3,1fr)] border-t border-border/50">
+                    <span class="px-2 py-1.5 font-semibold text-foreground"><%= name %></span>
+                    <span class="px-1.5 py-1.5 text-right font-semibold text-foreground"><%= total %></span>
+                    <span class="px-1.5 py-1.5 text-right text-muted"><%= jan %></span>
+                    <span class="px-1 py-1 text-right">
+                      <% if index.zero? %>
+                        <span class="inline-block rounded-md bg-accent/15 px-1 py-0.5 font-bold text-teal-dark ring-1 ring-accent/60 landing-pulse"><%= feb %></span>
+                      <% else %>
+                        <span class="text-muted"><%= feb %></span>
+                      <% end %>
+                    </span>
+                    <span class="px-1.5 py-1.5 text-right text-muted"><%= mar %></span>
+                  </div>
+                <% end %>
+                <div class="grid grid-cols-[1.25fr_.85fr_repeat(3,1fr)] border-t border-border/60 bg-surface-2/40 font-bold text-navy">
+                  <span class="px-2 py-1.5">Total</span><span class="px-1.5 py-1.5 text-right">$655k</span><span class="px-1.5 py-1.5 text-right">185k</span><span class="px-1.5 py-1.5 text-right">235k</span><span class="px-1.5 py-1.5 text-right">235k</span>
+                </div>
+              </div>
+              <p class="mt-2.5 text-[10px] text-muted">Click any trade cell to edit the plan — the forecast recalculates and balances to the trade total.</p>
+            </article>
+
+            <article class="landing-screen landing-screen--2"
+                     data-landing-demo-target="slide" aria-hidden="true">
+              <div class="flex items-center justify-between gap-3 border-b border-border/50 pb-3">
+                <div>
+                  <p class="text-[10px] font-bold uppercase tracking-[.12em] text-muted">Trade disciplines</p>
+                  <p class="text-sm font-bold text-foreground">Northside project · Structure</p>
+                </div>
+                <span class="rounded-full bg-surface-group-open/70 px-2.5 py-1 text-[10px] font-bold text-teal-dark">12 trades · $600k</span>
+              </div>
+              <div class="mt-3 flex items-center justify-between gap-2">
+                <div class="flex flex-wrap gap-1.5 text-[9px] font-semibold text-muted">
+                  <span class="rounded-full border border-border/60 bg-background px-2 py-0.5">All</span>
+                  <span class="rounded-full border border-accent/40 bg-accent/10 px-2 py-0.5 text-teal-dark">Structure</span>
+                  <span class="rounded-full border border-border/60 bg-background px-2 py-0.5">Facade</span>
+                  <span class="rounded-full border border-border/60 bg-background px-2 py-0.5">Fit Out</span>
+                </div>
+                <span class="rounded-md border border-border/60 bg-background px-2 py-1 text-[9px] font-bold text-muted">Expand all</span>
+              </div>
+              <div class="mt-3 overflow-hidden rounded-xl border border-accent/60 bg-background/40 landing-pulse">
+                <div class="flex items-center justify-between gap-2 border-b border-border/60 bg-surface-group-open/50 px-3 py-2">
+                  <span class="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-navy"><span class="text-teal-dark">▾</span> Structure</span>
+                  <span class="text-[10px] font-semibold text-muted">2 trades · $450,000</span>
+                </div>
+                <div class="flex items-center justify-between gap-2 border-b border-border/40 px-3 py-2 text-[10px]">
+                  <div><p class="font-semibold text-foreground">Formwork</p><p class="text-[9px] text-muted">04 Jan 27 → 31 Mar 27 · 2 activities</p></div>
+                  <span class="font-bold text-foreground">$300,000</span>
+                </div>
+                <div class="flex items-center justify-between gap-2 px-3 py-2 text-[10px]">
+                  <div><p class="font-semibold text-foreground">Concrete</p><p class="text-[9px] text-muted">04 Jan 27 → 28 Feb 27 · 1 activity</p></div>
+                  <span class="font-bold text-foreground">$150,000</span>
+                </div>
+              </div>
+              <div class="mt-2 space-y-1.5">
+                <% [ [ "Facade", "2 trades · $120,000" ], [ "Fit Out", "3 trades · $80,000" ], [ "Services", "2 trades · $60,000" ] ].each do |name, summary| %>
+                  <div class="flex items-center justify-between rounded-lg border border-border/50 bg-background/50 px-3 py-1.5 text-[10px]">
+                    <span class="flex items-center gap-1.5 font-bold uppercase tracking-wider text-navy"><span class="text-muted">▸</span> <%= name %></span>
+                    <span class="font-semibold text-muted"><%= summary %></span>
+                  </div>
+                <% end %>
+              </div>
+            </article>
+
+            <article class="landing-screen landing-screen--3"
+                     data-landing-demo-target="slide" aria-hidden="true">
+              <div class="flex items-center justify-between gap-3 border-b border-border/50 pb-3">
+                <div>
+                  <p class="text-[10px] font-bold uppercase tracking-[.12em] text-muted">Cash flow · Changes</p>
+                  <p class="text-sm font-bold text-foreground">Northside project · Delays &amp; variations</p>
+                </div>
+                <span class="rounded-full bg-surface-group-open/70 px-2.5 py-1 text-[10px] font-bold text-teal-dark">Recalculates</span>
+              </div>
+              <div class="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                <div class="rounded-xl border border-border/60 bg-background/50 p-3 landing-pulse">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="text-[9px] font-bold uppercase tracking-wider text-accent-strong">Delay</span>
+                    <span class="rounded-full bg-amber-bg/60 px-2 py-0.5 text-[9px] font-bold text-amber-text">+5 days</span>
+                  </div>
+                  <p class="mt-1.5 text-xs font-bold text-foreground">March rain</p>
+                  <p class="mt-0.5 text-[10px] text-muted">01 Mar → 31 Mar 27 · all trades</p>
+                  <p class="mt-1.5 text-[10px] text-muted"><strong class="font-semibold text-foreground">Extend PC Date</strong> — cash moves later, total stays $600k.</p>
+                </div>
+                <div class="rounded-xl border border-border/60 bg-background/50 p-3">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="text-[9px] font-bold uppercase tracking-wider text-accent-strong">Variation</span>
+                    <span class="rounded-full bg-surface-group-open/60 px-2 py-0.5 text-[9px] font-bold text-teal-dark">+$30,000</span>
+                  </div>
+                  <p class="mt-1.5 text-xs font-bold text-foreground">Extra facade glazing</p>
+                  <p class="mt-0.5 text-[10px] text-muted">01 Feb → 28 Feb 27 · Hold PC Date</p>
+                  <p class="mt-1.5 text-[10px] text-muted">Adds cost to the forecast while leaving the completion date in place.</p>
+                </div>
+              </div>
+              <div class="mt-3 flex items-center justify-between rounded-xl border border-border/60 bg-background/40 px-3 py-2 text-[10px] text-muted">
+                <span><strong class="font-semibold text-foreground">Baseline</strong> untouched</span>
+                <span class="font-bold text-teal-dark">Forecast updated →</span>
+              </div>
+            </article>
+
+            <article class="landing-screen landing-screen--4"
+                     data-landing-demo-target="slide" aria-hidden="true">
+              <div class="flex items-center justify-between gap-3 border-b border-border/50 pb-3">
+                <div>
+                  <p class="text-[10px] font-bold uppercase tracking-[.12em] text-muted">Payment certificates</p>
+                  <p class="text-sm font-bold text-foreground">Payment Schedule No. 11</p>
+                </div>
+                <span class="rounded-full bg-surface-group-open/70 px-2.5 py-1 text-[10px] font-bold text-teal-dark">Confirmed actuals</span>
+              </div>
+              <div class="mt-3 grid grid-cols-3 gap-2">
+                <div class="rounded-xl border border-border/60 bg-background/60 p-2.5">
+                  <p class="text-[9px] font-bold uppercase tracking-wider text-muted">Claimed</p>
+                  <p class="mt-1 text-base font-bold tracking-tight">$310k</p>
+                </div>
+                <div class="rounded-xl border border-border/60 bg-background/60 p-2.5">
+                  <p class="text-[9px] font-bold uppercase tracking-wider text-muted">Assessed</p>
+                  <p class="mt-1 text-base font-bold tracking-tight">$297.7k</p>
+                </div>
+                <div class="rounded-xl border border-accent/60 bg-background/60 p-2.5 landing-pulse">
+                  <p class="text-[9px] font-bold uppercase tracking-wider text-muted">Difference</p>
+                  <p class="mt-1 text-base font-bold tracking-tight text-danger-ink">−$12.3k</p>
+                </div>
+              </div>
+              <div class="mt-3 rounded-xl border border-border/60 bg-background/50 p-3">
+                <div class="flex items-center justify-between text-[10px] text-muted">
+                  <span>Certified to date</span>
+                  <span class="font-semibold text-foreground">$297,700 of $600,000</span>
+                </div>
+                <div class="mt-2 h-2 overflow-hidden rounded-full bg-surface-2">
+                  <div class="h-full w-[49%] rounded-full bg-accent"></div>
+                </div>
+                <p class="mt-2 text-[10px] text-muted">Assessed <strong class="font-semibold text-danger-ink">−$12,300</strong> below claim · payment due 21 Jan. Remainder reforecast from the payment date.</p>
+              </div>
+            </article>
+
+            <article class="landing-screen landing-screen--5"
+                     data-landing-demo-target="slide" aria-hidden="true">
+              <div class="flex items-center justify-between gap-3 border-b border-border/50 pb-3">
+                <div>
+                  <p class="text-[10px] font-bold uppercase tracking-[.12em] text-muted">Reporting</p>
+                  <p class="text-sm font-bold text-foreground">One source · every report</p>
+                </div>
+                <span class="rounded-full bg-surface-group-open/70 px-2.5 py-1 text-[10px] font-bold text-teal-dark">HTML · PDF · PNG</span>
+              </div>
+              <div class="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                <div class="rounded-xl border border-accent/60 bg-background/50 p-3 landing-pulse">
+                  <p class="text-[9px] font-bold uppercase tracking-wider text-accent-strong">Cash flow report</p>
+                  <p class="mt-1 text-xs font-bold text-foreground">FRM-013 PM Report</p>
+                  <div class="mt-2 space-y-1 text-[9px] text-muted">
+                    <p>Project details &amp; forecast summary</p>
+                    <p>Current claim · net cash position</p>
+                    <p>Monthly forecast · basis appendix</p>
+                  </div>
+                  <span class="mt-2 inline-flex rounded-md bg-primary px-2 py-1 text-[9px] font-bold text-on-dark">Download PDF</span>
+                </div>
+                <div class="space-y-2">
+                  <div class="rounded-xl border border-border/60 bg-background/50 p-2.5">
+                    <p class="text-[9px] font-bold uppercase tracking-wider text-muted">Monthly cash flow forecast</p>
+                    <svg viewBox="0 0 180 38" class="mt-1 w-full" aria-hidden="true">
+                      <polyline fill="none" stroke="#168C83" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" points="4,28 32,31 60,25 88,20 116,15 144,9 176,4"/>
+                    </svg>
+                  </div>
+                  <div class="rounded-xl border border-border/60 bg-background/50 p-2.5">
+                    <p class="text-[9px] font-bold uppercase tracking-wider text-muted">Schedule / Gantt</p>
+                    <div class="mt-2 space-y-1.5">
+                      <div class="relative h-2.5 rounded bg-surface-2"><span class="absolute left-[10%] top-0 h-1.5 w-[55%] rounded bg-line-mid"></span><span class="absolute left-[16%] top-[6px] h-1.5 w-[58%] rounded bg-accent"></span></div>
+                      <div class="relative h-2.5 rounded bg-surface-2"><span class="absolute left-[35%] top-0 h-1.5 w-[45%] rounded bg-line-mid"></span><span class="absolute left-[40%] top-[6px] h-1.5 w-[48%] rounded bg-accent"></span></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </article>
+
+            <article class="landing-screen landing-screen--6"
+                     data-landing-demo-target="slide" aria-hidden="true">
+              <div class="flex items-center justify-between gap-3 border-b border-border/50 pb-3">
+                <div>
+                  <p class="text-[10px] font-bold uppercase tracking-[.12em] text-muted">Cash flow control</p>
+                  <p class="text-sm font-bold text-foreground">Northside project · Balanced</p>
+                </div>
+                <span class="rounded-full bg-surface-group-open/70 px-2.5 py-1 text-[10px] font-bold text-teal-dark">Overview</span>
+              </div>
+              <div class="mt-3 grid grid-cols-3 gap-2">
+                <div class="rounded-xl border border-border/60 bg-background/60 p-2.5">
+                  <p class="text-[9px] font-bold uppercase tracking-wider text-muted">Forecast</p>
+                  <p class="mt-1 text-base font-bold tracking-tight">$1.28m</p>
+                  <p class="text-[10px] font-semibold text-amber-text">+$24,500</p>
+                </div>
+                <div class="rounded-xl border border-accent/60 bg-background/60 p-2.5 landing-pulse">
+                  <p class="text-[9px] font-bold uppercase tracking-wider text-muted">Lowest point</p>
+                  <p class="mt-1 text-base font-bold tracking-tight">−$82.4k</p>
+                  <p class="text-[10px] font-semibold text-danger-ink">Funding gap</p>
+                </div>
+                <div class="rounded-xl border border-border/60 bg-background/60 p-2.5">
+                  <p class="text-[9px] font-bold uppercase tracking-wider text-muted">Certificate</p>
+                  <p class="mt-1 text-base font-bold tracking-tight">−$12.3k</p>
+                  <p class="text-[10px] font-semibold text-amber-text">Follow up</p>
+                </div>
+              </div>
+              <div class="mt-3 rounded-xl border border-border/60 bg-background/60 p-3">
+                <div class="flex items-center justify-between">
+                  <p class="text-[11px] font-bold text-foreground">Cumulative cash position</p>
+                  <p class="text-[10px] text-muted">Forecast vs baseline</p>
+                </div>
+                <svg viewBox="0 0 520 128" class="mt-2 w-full" role="img" aria-label="Cumulative cash chart">
+                  <g stroke="#D9DFEC" stroke-width="1">
+                    <line x1="28" y1="16" x2="510" y2="16"/><line x1="28" y1="46" x2="510" y2="46"/><line x1="28" y1="76" x2="510" y2="76"/><line x1="28" y1="106" x2="510" y2="106"/>
+                  </g>
+                  <polyline fill="none" stroke="#AAB5C8" stroke-width="2" stroke-dasharray="5 5" points="28,90 76,95 124,98 172,96 220,90 268,79 316,63 364,45 412,29 460,16 508,8"/>
+                  <polyline fill="none" stroke="#168C83" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" points="28,92 76,98 124,103 172,105 220,99 268,88 316,72 364,55 412,36 460,19 508,5"/>
+                  <circle cx="172" cy="105" r="4" fill="#FFFFFF" stroke="#168C83" stroke-width="3" class="landing-demo-marker"/>
+                  <g fill="#74849A" font-size="9" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif">
+                    <text x="28" y="124">Aug</text><text x="124" y="124">Oct</text><text x="220" y="124">Dec</text><text x="316" y="124">Feb</text><text x="412" y="124">Apr</text><text x="500" y="124">Jun</text>
+                  </g>
+                </svg>
+              </div>
+              <div class="mt-3 flex items-center justify-between rounded-xl border border-border/60 px-3 py-2 text-xs">
+                <span><strong class="font-semibold">Next action:</strong> Follow up certificate 11</span>
+                <span class="font-bold text-teal-dark">View →</span>
+              </div>
+            </article>
+
+            <article class="landing-screen landing-screen--7"
+                     data-landing-demo-target="slide" aria-hidden="true">
+              <div class="flex items-center justify-between gap-3 border-b border-border/50 pb-3">
+                <div>
+                  <p class="text-[10px] font-bold uppercase tracking-[.12em] text-muted">Imports</p>
+                  <p class="text-sm font-bold text-foreground">Workbook + programme</p>
+                </div>
+                <span class="rounded-full bg-surface-group-open/70 px-2.5 py-1 text-[10px] font-bold text-teal-dark">Matched</span>
+              </div>
+              <div class="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                <div class="rounded-xl border border-accent/60 bg-background/50 p-3 landing-pulse">
+                  <div class="flex items-center justify-between gap-2">
+                    <p class="text-[10px] font-bold text-foreground">cashflow-workbook.xlsx</p>
+                    <span class="rounded-full bg-surface-group-open/60 px-2 py-0.5 text-[9px] font-bold text-teal-dark">Imported</span>
+                  </div>
+                  <p class="mt-1.5 text-[10px] text-muted">12 trades across 6 disciplines · $600,000 budget</p>
+                </div>
+                <div class="rounded-xl border border-border/60 bg-background/50 p-3">
+                  <div class="flex items-center justify-between gap-2">
+                    <p class="text-[10px] font-bold text-foreground">programme.xml</p>
+                    <span class="rounded-full bg-surface-group-open/60 px-2 py-0.5 text-[9px] font-bold text-teal-dark">Imported</span>
+                  </div>
+                  <p class="mt-1.5 text-[10px] text-muted">48 activities · 10 of 12 trades dated from schedule</p>
+                </div>
+              </div>
+              <div class="mt-3 space-y-1.5">
+                <div class="flex items-center justify-between rounded-lg border border-border/50 bg-background/40 px-3 py-2 text-[10px]">
+                  <span class="font-semibold text-foreground">Formwork ↔ Formwork activities</span>
+                  <span class="font-bold text-teal-dark">Matched</span>
+                </div>
+                <div class="flex items-center justify-between rounded-lg border border-border/50 bg-background/40 px-3 py-2 text-[10px]">
+                  <span class="font-semibold text-foreground">Joinery ↔ Joinery fit-out</span>
+                  <span class="font-bold text-teal-dark">Linked by hand</span>
+                </div>
+                <div class="flex items-center justify-between rounded-lg border border-amber-border/70 bg-amber-bg/40 px-3 py-2 text-[10px]">
+                  <span class="font-semibold text-amber-text">2 trades still use money-derived dates</span>
+                  <span class="font-bold text-amber-text">Review</span>
+                </div>
+              </div>
+            </article>
+          </div>
+          <% tour_frames = [ "Summary", "Trade disciplines", "Changes", "Payment certificates", "Reporting", "Overview", "Imports" ] %>
+          <div class="mt-3 flex items-center justify-center gap-0.5" role="tablist" aria-label="Product tour frames">
+            <% tour_frames.each_with_index do |label, index| %>
+              <button type="button" class="landing-dot <%= "is-active" if index.zero? %>" role="tab"
+                      aria-label="Show <%= label %> screen" title="<%= label %>"
+                      aria-selected="<%= index.zero? %>" tabindex="<%= index.zero? ? 0 : -1 %>"
+                      data-landing-demo-target="dot" data-landing-demo-index="<%= index %>"
+                      data-action="click->landing-demo#select keydown->landing-demo#keydown"></button>
+            <% end %>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="border-b border-border/60 bg-surface">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-5 flex flex-wrap items-center justify-center gap-2 text-xs font-semibold text-muted">
+      <span class="mr-1 text-muted">Built for</span>
+      <% [ "Construction & contracting", "Professional services", "Technology & delivery", "Manufacturing", "Field operations", "Project-based teams" ].each do |label| %>
+        <span class="rounded-full border border-border/70 bg-background px-3 py-1"><%= label %></span>
+      <% end %>
+    </div>
+  </section>
+
+  <section id="tour" class="py-20">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="max-w-2xl">
+        <p class="text-[11px] font-bold uppercase tracking-[.14em] text-accent-strong">Inside DoshDeck</p>
+        <h2 class="mt-2 text-3xl sm:text-4xl font-extrabold tracking-[-0.03em] text-foreground">From imported plan to a forecast you can defend.</h2>
+        <p class="mt-3 text-base text-muted leading-relaxed">See the plan as it changes. DoshDeck keeps the baseline, the forecast and the evidence behind every movement in one place.</p>
+      </div>
+
+      <div class="mt-10 grid gap-5 lg:grid-cols-3">
+        <article class="rounded-2xl border border-card-border bg-surface p-4 shadow-panel">
+          <div class="rounded-xl border border-border/60 bg-background p-3">
+            <div class="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-muted">
+              <span>Summary · Forecast</span>
+              <span class="rounded-full bg-surface-group-open/60 px-2 py-0.5 text-teal-dark">Editable</span>
+            </div>
+            <div class="mt-3 overflow-hidden rounded-lg border border-border/60 bg-surface text-[10px]">
+              <div class="grid grid-cols-[1.35fr_repeat(3,1fr)] bg-surface-2/70 font-bold text-navy">
+                <span class="px-2 py-1.5">Cost line</span><span class="px-1 py-1.5 text-right">Jan</span><span class="px-1 py-1.5 text-right">Feb</span><span class="px-1 py-1.5 text-right">Mar</span>
+              </div>
+              <% [ [ "Formwork", "100k", "100k", "100k" ], [ "Joinery", "—", "50k", "50k" ], [ "Electrical", "35k", "35k", "35k" ] ].each do |name, jan, feb, mar| %>
+                <div class="grid grid-cols-[1.35fr_repeat(3,1fr)] border-t border-border/50">
+                  <span class="px-2 py-1.5 font-medium text-foreground"><%= name %></span>
+                  <span class="px-1 py-1.5 text-right text-muted"><%= jan %></span>
+                  <span class="px-1 py-1.5 text-right text-muted"><%= feb %></span>
+                  <span class="px-1 py-1.5 text-right text-muted"><%= mar %></span>
+                </div>
+              <% end %>
+            </div>
+          </div>
+          <p class="mt-4 text-[11px] font-bold uppercase tracking-[.12em] text-accent-strong">Step 1 · Build the plan</p>
+          <h3 class="mt-1 text-lg font-bold text-foreground">Bring in the plan and dates</h3>
+          <p class="mt-1.5 text-sm text-muted leading-relaxed">Import your workbook and schedule, or build cost lines and costed activities yourself. Every month is visible across the whole project.</p>
+        </article>
+
+        <article class="rounded-2xl border border-card-border bg-surface p-4 shadow-panel">
+          <div class="rounded-xl border border-border/60 bg-background p-3 space-y-2">
+            <div class="rounded-lg border border-border/60 bg-surface px-3 py-2">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[10px] font-bold uppercase tracking-wider text-accent-strong">Delay</span>
+                <span class="text-[11px] font-bold text-muted">5 days</span>
+              </div>
+              <p class="mt-1 text-xs font-semibold text-foreground">March rain</p>
+              <p class="text-[10px] text-muted">Moves cash timing · no cost added</p>
+            </div>
+            <div class="rounded-lg border border-border/60 bg-surface px-3 py-2">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[10px] font-bold uppercase tracking-wider text-accent-strong">Variation</span>
+                <span class="text-[11px] font-bold text-teal-dark">+$30,000</span>
+              </div>
+              <p class="mt-1 text-xs font-semibold text-foreground">Extra facade glazing</p>
+              <p class="text-[10px] text-muted">Hold PC date</p>
+            </div>
+            <div class="rounded-lg border border-border/60 bg-surface px-3 py-2">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[10px] font-bold uppercase tracking-wider text-accent-strong">Certificate</span>
+                <span class="text-[11px] font-bold text-danger-ink">−$12,300</span>
+              </div>
+              <p class="mt-1 text-xs font-semibold text-foreground">Payment Schedule 11</p>
+              <p class="text-[10px] text-muted">Assessed below claim</p>
+            </div>
+          </div>
+          <p class="mt-4 text-[11px] font-bold uppercase tracking-[.12em] text-accent-strong">Step 2 · Record reality</p>
+          <h3 class="mt-1 text-lg font-bold text-foreground">Changes update the cash timing</h3>
+          <p class="mt-1.5 text-sm text-muted leading-relaxed">A delay moves money later without changing the contract. A variation changes the total. A confirmed certificate turns forecast into actuals.</p>
+        </article>
+
+        <article class="rounded-2xl border border-card-border bg-surface p-4 shadow-panel">
+          <div class="rounded-xl border border-border/60 bg-background p-3">
+            <div class="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-muted">
+              <span>Reports</span>
+              <span class="rounded-full bg-surface-group-open/60 px-2 py-0.5 text-teal-dark">PDF · PNG · HTML</span>
+            </div>
+            <div class="mt-3 space-y-2">
+              <% [ [ "Cash flow report", "FRM-013 PM Report · A4 PDF", "bg-primary text-on-dark" ], [ "Monthly Cash Flow Forecast", "Month-by-month graph · PDF / PNG", "bg-accent/10 text-teal-dark" ], [ "Schedule / Gantt", "Baseline vs delay-adjusted dates", "bg-surface-group-open/60 text-teal-dark" ] ].each do |title, subtitle, badge| %>
+                <div class="flex items-center justify-between gap-2 rounded-lg border border-border/60 bg-surface px-3 py-2">
+                  <div class="min-w-0">
+                    <p class="truncate text-xs font-semibold text-foreground"><%= title %></p>
+                    <p class="truncate text-[10px] text-muted"><%= subtitle %></p>
+                  </div>
+                  <span class="flex-shrink-0 rounded-md px-1.5 py-0.5 text-[9px] font-bold <%= badge %>">Ready</span>
+                </div>
+              <% end %>
+            </div>
+          </div>
+          <p class="mt-4 text-[11px] font-bold uppercase tracking-[.12em] text-accent-strong">Step 3 · Share the story</p>
+          <h3 class="mt-1 text-lg font-bold text-foreground">Reports for the monthly meeting</h3>
+          <p class="mt-1.5 text-sm text-muted leading-relaxed">Generate the client report, monthly forecast graph and Schedule / Gantt directly from the same live numbers.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section id="features" class="bg-surface border-y border-border/60 py-20">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="max-w-2xl">
+        <p class="text-[11px] font-bold uppercase tracking-[.14em] text-accent-strong">What it does</p>
+        <h2 class="mt-2 text-3xl sm:text-4xl font-extrabold tracking-[-0.03em] text-foreground">One place for the plan, the changes and the cash.</h2>
+        <p class="mt-3 text-base text-muted leading-relaxed">Built around the way project cash flows actually move — not a generic spreadsheet with a forecast column bolted on.</p>
+      </div>
+      <div class="mt-10 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+        <% [
+          [ "Cost structure & activities", "Categories, work packages and costed activities with their own dates, spreads and budgets — imported or entered by hand." ],
+          [ "Forecast vs baseline", "A cost line × month Summary grid with editable cells, balanced redistributions, percentages and past-month locking." ],
+          [ "Delays that move timing", "Record weather or project delays and immediately see the cash move later while the contract total stays put." ],
+          [ "Variations & PC date", "Approved additions and variations spread over their window, with Extend PC Date or Hold PC Date effect." ],
+          [ "Payment certificates", "Upload a payment schedule to turn assessed amounts into actuals, reforecast the remainder and flag differences from the claim." ],
+          [ "Named cash flows", "Compare aggressive, balanced and conservative stances of the same plan with their own allowance and provisional-sum treatment." ]
+        ].each do |title, body| %>
+          <article class="rounded-2xl border border-card-border bg-background/50 p-5">
+            <span class="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-accent/10 text-accent-strong">
+              <svg width="16" height="16" viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="112" fill="currentColor" opacity=".14"/><rect x="126" y="112" width="60" height="288" rx="30" fill="currentColor"/><path d="M156 142H230A114 114 0 0 1 230 370H156" fill="none" stroke="currentColor" stroke-width="60" stroke-linejoin="round"/></svg>
+            </span>
+            <h3 class="mt-3 text-base font-bold text-foreground"><%= title %></h3>
+            <p class="mt-1.5 text-sm text-muted leading-relaxed"><%= body %></p>
+          </article>
+        <% end %>
+      </div>
+      <div class="mt-8 rounded-2xl border border-accent/25 bg-accent/5 p-5 sm:p-6 flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h3 class="text-base font-bold text-foreground">Cash flow control at a glance</h3>
+          <p class="mt-1 max-w-2xl text-sm text-muted">The project landing view shows forecast vs contract sum, the lowest cash point, the latest certificate difference, next actions and why cash moved.</p>
+        </div>
+        <%= link_to "Show your interest →", root_path(anchor: "interest"), class: "text-sm font-bold text-teal-dark hover:underline" %>
+      </div>
+    </div>
+  </section>
+
+  <section id="how-it-works" class="py-20">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="max-w-2xl">
+        <p class="text-[11px] font-bold uppercase tracking-[.14em] text-accent-strong">How it works</p>
+        <h2 class="mt-2 text-3xl sm:text-4xl font-extrabold tracking-[-0.03em] text-foreground">Three steps to a clearer cash flow.</h2>
+      </div>
+      <div class="mt-10 grid gap-5 md:grid-cols-3">
+        <% [
+          [ "1", "Create your account", "Name your organisation, choose an admin and invite your team. Clients can be given a read-only view of the cash flow." ],
+          [ "2", "Import your plan", "Bring in your budget workbook and delivery schedule. DoshDeck links activities to cost lines and sets the baseline." ],
+          [ "3", "Manage the forecast", "Record delays, variations and payment certificates, adjust months when needed, and share reports from the live numbers." ]
+        ].each do |number, title, body| %>
+          <article class="rounded-2xl border border-card-border bg-surface p-6 shadow-panel">
+            <span class="inline-flex h-9 w-9 items-center justify-center rounded-full bg-primary text-sm font-extrabold text-on-dark"><%= number %></span>
+            <h3 class="mt-4 text-lg font-bold text-foreground"><%= title %></h3>
+            <p class="mt-2 text-sm text-muted leading-relaxed"><%= body %></p>
+          </article>
+        <% end %>
+      </div>
+    </div>
+  </section>
+
+  <section id="reports" class="bg-primary text-on-dark py-20">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="max-w-2xl">
+        <p class="text-[11px] font-bold uppercase tracking-[.14em] text-teal-light">Reporting</p>
+        <h2 class="mt-2 text-3xl sm:text-4xl font-extrabold tracking-[-0.03em]">Reports your client can read.</h2>
+        <p class="mt-3 text-base text-on-dark/75 leading-relaxed">Every report updates from the same plan, delays, variations and confirmed certificates — no copy-pasting numbers into a deck.</p>
+      </div>
+      <div class="mt-10 grid gap-4 md:grid-cols-3">
+        <% [
+          [ "Cash flow report", "The FRM-013 style project report: details, forecast summary, current claim, net cash position, monthly forecast and basis appendix.", "HTML + PDF" ],
+          [ "Monthly Cash Flow Forecast", "A clear month-by-month forecast graph with timeframe presets and a custom range — export as PDF or PNG.", "Graph + PDF + PNG" ],
+          [ "Schedule / Gantt", "Work packages grouped by category, baseline vs delay-adjusted dates, current-month highlight, past shading and zoom controls.", "HTML + PDF" ]
+        ].each do |title, body, badge| %>
+          <article class="rounded-2xl border border-white/10 bg-white/5 p-5">
+            <span class="inline-flex rounded-full border border-teal-light/30 bg-teal-light/10 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-teal-light"><%= badge %></span>
+            <h3 class="mt-4 text-lg font-bold"><%= title %></h3>
+            <p class="mt-2 text-sm text-on-dark/70 leading-relaxed"><%= body %></p>
+          </article>
+        <% end %>
+      </div>
+    </div>
+  </section>
+
+  <section id="security" class="bg-surface border-b border-border/60 py-20">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="max-w-2xl">
+        <p class="text-[11px] font-bold uppercase tracking-[.14em] text-accent-strong">Security &amp; access</p>
+        <h2 class="mt-2 text-3xl sm:text-4xl font-extrabold tracking-[-0.03em] text-foreground">Your project numbers are commercially sensitive.</h2>
+        <p class="mt-3 text-base text-muted leading-relaxed">DoshDeck is built for client-facing project work, with clear boundaries around who can see and change the plan.</p>
+      </div>
+      <div class="mt-10 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+        <% [
+          [ "One tenant per organisation", "Organizations are isolated with their own users, projects, cash flows and records." ],
+          [ "Private files, guarded", "Uploaded documents and avatars are served through the app to signed-in members — never left on a public link." ],
+          [ "Audit trail", "Administrator changes are recorded: who changed what, and when, in a searchable activity trail." ],
+          [ "Hardened sign-in", "Passwords are stored as bcrypt hashes, with login throttling, rate limits and bot blocking in front." ],
+          [ "Clear client access", "Clients can be given a read-only view, and named cash flows can be shared with the people who need them." ],
+          [ "Your data stays portable", "Reports download as PDF, charts as PNG and the cash flow as CSV — your numbers are not trapped." ]
+        ].each do |title, body| %>
+          <article class="rounded-2xl border border-card-border bg-background/50 p-5">
+            <h3 class="text-base font-bold text-foreground"><%= title %></h3>
+            <p class="mt-2 text-sm text-muted leading-relaxed"><%= body %></p>
+          </article>
+        <% end %>
+      </div>
+    </div>
+  </section>
+
+  <section id="interest" class="py-20">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="grid gap-8 lg:grid-cols-[1.05fr_.95fr] items-start">
+        <div>
+          <p class="text-[11px] font-bold uppercase tracking-[.14em] text-accent-strong">Early access</p>
+          <h2 class="mt-2 text-3xl sm:text-4xl font-extrabold tracking-[-0.03em] text-foreground">Be first in line for DoshDeck.</h2>
+          <p class="mt-4 text-base text-muted leading-relaxed">
+            DoshDeck is onboarding its first project teams by hand. Plans aren't published yet — tell us what you're managing and we'll get in touch to show you around and help set up your first cash flow.
+          </p>
+          <ul class="mt-6 space-y-3 text-sm text-foreground">
+            <li class="flex gap-2.5"><span class="font-bold text-accent-strong">✓</span> No card needed — early access is by conversation.</li>
+            <li class="flex gap-2.5"><span class="font-bold text-accent-strong">✓</span> We'll help import your workbook and schedule.</li>
+            <li class="flex gap-2.5"><span class="font-bold text-accent-strong">✓</span> Existing customers can sign in to their account now.</li>
+          </ul>
+          <div class="mt-7 rounded-2xl border border-border/60 bg-surface p-4 text-sm text-muted">
+            Prefer email? <a href="mailto:doshdeck@gmail.com" class="font-semibold text-teal-dark hover:underline">doshdeck@gmail.com</a>
+          </div>
+        </div>
+
+        <div class="rounded-3xl border border-card-border bg-surface p-6 sm:p-7 shadow-panel">
+          <h3 class="text-xl font-bold tracking-tight text-foreground">Show your interest</h3>
+          <p class="mt-1 text-sm text-muted">Tell us a little about your projects and we'll be in touch.</p>
+          <% if @interest&.errors&.any? %>
+            <div role="alert" class="mt-4 rounded-xl border border-danger/30 bg-danger/10 p-3 text-sm text-danger-ink">
+              <ul class="list-disc pl-5 space-y-1">
+                <% @interest.errors.full_messages.each do |message| %><li><%= message %></li><% end %>
+              </ul>
+            </div>
+          <% end %>
+          <%= form_with model: @interest, url: interests_path, class: "mt-5 space-y-4" do |form| %>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <%= form.label :name, "Your name", class: "form-label" %>
+                <%= form.text_field :name, required: true, autocomplete: "name", class: "form-control w-full px-3.5 py-2.5 text-sm" %>
+              </div>
+              <div>
+                <%= form.label :email, "Email", class: "form-label" %>
+                <%= form.email_field :email, required: true, autocomplete: "email", class: "form-control w-full px-3.5 py-2.5 text-sm" %>
+              </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <%= form.label :organization, "Organization", class: "form-label" %>
+                <%= form.text_field :organization, autocomplete: "organization", class: "form-control w-full px-3.5 py-2.5 text-sm" %>
+              </div>
+              <div>
+                <%= form.label :role, "Role", class: "form-label" %>
+                <%= form.text_field :role, placeholder: "e.g. Operations lead", class: "form-control w-full px-3.5 py-2.5 text-sm" %>
+              </div>
+            </div>
+            <div>
+              <%= form.label :message, "What are you managing?", class: "form-label" %>
+              <%= form.text_area :message, rows: 3, placeholder: "Project types, number of live jobs, what you use today…", class: "form-control w-full px-3.5 py-2.5 text-sm" %>
+            </div>
+            <div class="hidden" aria-hidden="true">
+              <%= label_tag :website, "Website" %>
+              <%= text_field_tag :website, "", tabindex: "-1", autocomplete: "off" %>
+            </div>
+            <%= form.submit "Show my interest", class: "app-button app-button--primary app-button--block" %>
+            <p class="text-center text-[11px] text-muted">We'll only use these details to contact you about DoshDeck.</p>
+          <% end %>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="bg-primary text-on-dark py-14">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 text-center">
+      <h2 class="text-2xl sm:text-3xl font-extrabold tracking-[-0.03em]">Know your next cash position before the next claim.</h2>
+      <p class="mt-2 text-sm text-on-dark/70">Early access teams are being onboarded now.</p>
+      <div class="mt-6 flex flex-wrap items-center justify-center gap-3">
+        <%= link_to "Show your interest", root_path(anchor: "interest"), class: "app-button app-button--primary" %>
+        <%= link_to "Sign in", sign_in_path, class: "app-button app-button--secondary" %>
+      </div>
+    </div>
+  </section>
+
+  <footer class="bg-surface border-t border-border/60">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-5">
+      <div>
+        <%= render "shared/brand_logo", size: 30, text_class: "text-xl" %>
+        <p class="mt-2 text-xs text-muted">Cash flow control for project teams.</p>
+      </div>
+      <div class="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-semibold text-muted">
+        <a href="#features" class="hover:text-foreground">What it does</a>
+        <a href="#reports" class="hover:text-foreground">Reports</a>
+        <a href="#security" class="hover:text-foreground">Security</a>
+        <a href="mailto:doshdeck@gmail.com" class="hover:text-foreground">doshdeck@gmail.com</a>
+        <%= link_to "Sign in", sign_in_path, class: "hover:text-foreground" %>
+      </div>
+      <p class="text-xs text-muted">© <%= Time.current.year %> DoshDeck</p>
+    </div>
+  </footer>
+</div>

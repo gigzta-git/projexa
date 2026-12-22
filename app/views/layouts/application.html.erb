@@ -2,12 +2,14 @@
 <html lang="en" class="h-full bg-background antialiased scroll-smooth">
 
 <head>
-  <title>DoshDeck</title>
+  <title><%= content_for?(:title) ? yield(:title) : "DoshDeck" %></title>
   <meta name="viewport" content="width=device-width,initial-scale=1, maximum-scale=5, viewport-fit=cover">
   <meta name="theme-color" content="#14263D">
 
-  <%# Private application: never index. %>
-  <meta name="robots" content="noindex, nofollow">
+  <%# Private application: never index, except the public landing page. %>
+  <% unless content_for?(:indexable) %>
+    <meta name="robots" content="noindex, nofollow">
+  <% end %>
 
   <%= render "shared/favicons" %>
 
@@ -60,7 +62,7 @@
     </header>
   <% end %>
 
-  <main class="container mx-auto px-4 pt-8 pb-16">
+  <main class="<%= content_for?(:full_width_main) ? '' : 'container mx-auto px-4 pt-8 pb-16' %>">
     <%# A page that shows the message itself (the sign-in card) suppresses the toast,
         so one failure is not announced twice to a screen reader. %>
     <div id="flash-messages" class="fixed top-5 right-5 z-[9999] space-y-2">
@@ -74,7 +76,7 @@
       <% end %>
     </div>
 
-    <%= render "shared/app_banners" %>
+    <%= render "shared/app_banners" unless content_for?(:landing_page) %>
 
     <%= yield %>
   </main>

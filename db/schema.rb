@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_01_06_000000) do
+ActiveRecord::Schema[8.1].define(version: 2026_01_07_000000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -108,6 +108,18 @@ ActiveRecord::Schema[8.1].define(version: 2026_01_06_000000) do
     t.index ["project_id", "name"], name: "index_cash_flows_on_project_id_and_name", unique: true
     t.index ["project_id", "owner_id"], name: "index_cash_flows_on_one_default_per_project_owner", unique: true, where: "\"default\""
     t.index ["project_id"], name: "index_cash_flows_on_project_id"
+  end
+
+  create_table "interests", force: :cascade do |t|
+    t.string "name", null: false
+    t.string "email", null: false
+    t.string "organization"
+    t.string "role"
+    t.text "message"
+    t.string "source", default: "landing", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["created_at"], name: "index_interests_on_created_at"
   end
 
   create_table "organizations", force: :cascade do |t|
