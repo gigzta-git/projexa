@@ -5,7 +5,7 @@ gem "rails", "~> 8.1"
 # The modern asset pipeline for Rails [https://github.com/rails/propshaft]
 gem "propshaft"
 # Use pg as the database for Active Record
-gem "pg", "~> 1.1"
+gem "pg", "~> 1.7"
 # Use the Puma web server [https://github.com/puma/puma]
 gem "puma", ">= 5.0"
 # Use JavaScript with ESM import maps [https://github.com/rails/importmap-rails]
@@ -37,7 +37,7 @@ gem "bootsnap", require: false
 # before upload and served as stored, so there are no server-side derivatives and
 # no native image library to install.
 
-gem "google-cloud-storage", "~> 1.58"
+gem "google-cloud-storage", "~> 1.63"
 
 gem "pagy", "~> 43.2"
 
@@ -93,7 +93,7 @@ gem "selenium-webdriver"
 
 gem "browser", "~> 6.2"
 
-gem "rails_icons", "~> 1.4"
+gem "rails_icons", "~> 1.10"
 
 gem "simplecov", "~> 0.22.0", group: :test
 
