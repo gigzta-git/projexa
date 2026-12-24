@@ -44,6 +44,7 @@
   <% end %>
 
   <%= render "shared/favicons" %>
+  <link rel="manifest" href="<%= pwa_manifest_path %>">
 
   <%= csrf_meta_tags %>
   <%= csp_meta_tag %>
@@ -57,7 +58,7 @@
   <%= javascript_importmap_tags %>
 </head>
 
-<body id="app-body" data-controller="image-fallback" data-user-id="<%= Current.user.id if Current.user %>" data-user-logged-in="<%= 'true' if Current.user %>" class="h-full bg-page text-foreground font-sans">
+<body id="app-body" data-controller="image-fallback" data-user-id="<%= Current.user.id if Current.user %>" data-user-logged-in="<%= 'true' if Current.user %>" data-service-worker-path="<%= pwa_service_worker_path %>" class="h-full bg-page text-foreground font-sans">
   <!-- Loading Spinner -->
   <div data-controller="spinner" class="hidden fixed inset-0 bg-black/50 z-[9999] flex items-center justify-center">
     <div class="flex flex-col items-center">

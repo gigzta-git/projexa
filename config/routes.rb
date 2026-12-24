@@ -42,6 +42,11 @@ Rails.application.routes.draw do
   # Public SEO sitemap.
   get "sitemap.xml", to: "sitemaps#show", defaults: { format: :xml }, as: :sitemap
 
+  # Public PWA files: installable manifest, root-scoped service worker and offline fallback.
+  get "manifest.webmanifest", to: "pwa#manifest", defaults: { format: :json }, as: :pwa_manifest
+  get "service-worker.js", to: "pwa#service_worker", defaults: { format: :js }, as: :pwa_service_worker
+  get "offline", to: "pwa#offline", as: :pwa_offline
+
   # Public ALTCHA challenge for the interest form.
   get "altcha/challenge", to: "altcha#challenge", defaults: { format: :json }, as: :altcha_challenge
 
