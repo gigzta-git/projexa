@@ -650,7 +650,7 @@
 }
 
 /* --- Landing hero product demo ------------------------------------------
-   A small Stimulus controller cycles through the most important DoshDeck
+   A small Stimulus controller cycles through the most important CashPlaner
    screens; the dots select a frame, hover/focus pauses, and reduced motion
    starts on Summary without auto-advancing. */
 @keyframes landing-pulse {

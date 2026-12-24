@@ -131,7 +131,7 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
       fill_in "6-digit code from your authenticator app", with: ROTP::TOTP.new(secret).now
       click_button "Verify and enable"
       assert_selector "h1", text: "Save your recovery codes", wait: 5
-      click_link "Continue to DoshDeck"
+      click_link "Continue to CashPlaner"
     elsif page.has_selector?("h1", text: "Two-factor authentication", wait: 5)
       user.reload
       user.update_column(:two_factor_last_used_at, 1.minute.ago)

@@ -825,7 +825,7 @@ class AdminCashFlowImportTest < ActionDispatch::IntegrationTest
     assert panel, "the working bar panel must sit inside the form so the controller can reach it"
     assert_includes panel["class"], "hidden", "the working bar stays hidden until Import is pressed"
     assert panel.at_css("[role='progressbar']")
-    assert_includes panel.text, "DoshDeck is reading the workbook and the programme"
+    assert_includes panel.text, "CashPlaner is reading the workbook and the programme"
   end
 
   test "uploading a workbook brings in the structure and the money" do

@@ -245,7 +245,7 @@ class User < ApplicationRecord
   end
 
   def two_factor_provisioning_uri
-    ROTP::TOTP.new(two_factor_secret, issuer: "DoshDeck").provisioning_uri(email.presence || username)
+    ROTP::TOTP.new(two_factor_secret, issuer: "CashPlaner").provisioning_uri(email.presence || username)
   end
 
   def verify_otp_code(code)
@@ -299,7 +299,7 @@ class User < ApplicationRecord
   private
 
   def totp
-    ROTP::TOTP.new(two_factor_secret, issuer: "DoshDeck")
+    ROTP::TOTP.new(two_factor_secret, issuer: "CashPlaner")
   end
 
   def normalize_recovery_code(code)

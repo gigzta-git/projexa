@@ -1,6 +1,6 @@
 import { Controller } from "@hotwired/stimulus"
 
-// The landing product tour: auto-advances through the DoshDeck screens and lets
+// The landing product tour: auto-advances through the CashPlaner screens and lets
 // the visitor jump to any frame using the dots. Selecting a frame shows it
 // immediately and resumes the tour after a short hold.
 export default class extends Controller {

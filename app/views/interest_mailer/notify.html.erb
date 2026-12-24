@@ -1,5 +1,5 @@
 <% content_for :preheader do %>
-  New DoshDeck interest from <%= @interest.name %> — <%= @interest.organization.presence || "individual" %>
+  New CashPlaner interest from <%= @interest.name %> — <%= @interest.organization.presence || "individual" %>
 <% end %>
 
 <tr>
@@ -8,7 +8,7 @@
       Early access enquiry
     </p>
     <h1 style="margin: 0; font-size: 24px; line-height: 1.25; color: #14263D; font-weight: 700; letter-spacing: -0.01em;">
-      New DoshDeck interest
+      New CashPlaner interest
     </h1>
   </td>
 </tr>
@@ -23,7 +23,7 @@
       <tr><td style="padding: 4px 0; color: #4A5568; vertical-align: top;">Message</td><td style="padding: 4px 0;"><%= simple_format(@interest.message.presence || "—") %></td></tr>
     </table>
     <p style="margin: 18px 0 0 0; font-size: 13px; color: #4A5568;">
-      Received <%= @interest.created_at.strftime("%d %b %Y, %H:%M") %> from the DoshDeck landing page.
+      Received <%= @interest.created_at.strftime("%d %b %Y, %H:%M") %> from the CashPlaner landing page.
     </p>
   </td>
 </tr>

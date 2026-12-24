@@ -1,4 +1,4 @@
-# DoshDeck is a signed-in application; the public landing page is the one
+# CashPlaner is a signed-in application; the public landing page is the one
 # indexable page and is listed in the sitemap.
 User-agent: *
 Allow: /
@@ -20,4 +20,4 @@ Disallow: /ip
 Disallow: /_sys
 Disallow: /rails
 
-Sitemap: https://www.doshdeck.com/sitemap.xml
+Sitemap: https://www.cashplaner.com/sitemap.xml

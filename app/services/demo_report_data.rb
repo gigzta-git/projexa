@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# Sample data for the public DoshDeck demo reports. It is deliberately fictional
+# Sample data for the public CashPlaner demo reports. It is deliberately fictional
 # ("Northside project") so no customer data is exposed on the marketing site.
 module DemoReportData
   module_function

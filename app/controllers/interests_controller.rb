@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 # Public early-access interest submissions from the landing page. Leads are stored
-# in the database and, when mail is configured, emailed to the DoshDeck inbox.
+# in the database and, when mail is configured, emailed to the CashPlaner inbox.
 class InterestsController < ApplicationController
   skip_before_action :authenticate, only: :create
   skip_before_action :store_location, only: :create

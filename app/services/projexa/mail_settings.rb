@@ -22,7 +22,7 @@ module Projexa::MailSettings
     raw = ENV.fetch("MAIL_FROM", "no-reply@example.com").to_s.strip
     return raw if raw.include?("<") # already "Name <address>"
 
-    name = ENV["MAIL_FROM_NAME"].to_s.strip.presence || "DoshDeck"
+    name = ENV["MAIL_FROM_NAME"].to_s.strip.presence || "CashPlaner"
     "#{name} <#{raw}>"
   end
 

@@ -37,7 +37,7 @@ class SignUpTest < ActionDispatch::IntegrationTest
     assert user.email_verification_pending?, "a self-serve account starts unverified"
 
     assert_redirected_to admin_dashboard_path
-    assert_equal "Welcome to DoshDeck — check your email to confirm your address.", flash[:notice]
+    assert_equal "Welcome to CashPlaner — check your email to confirm your address.", flash[:notice]
 
     # The new admin is signed in but must set up 2FA before reaching the app.
     follow_redirect!

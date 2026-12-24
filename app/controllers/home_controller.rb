@@ -3,7 +3,7 @@ class HomeController < ApplicationController
 
   # The front door: signed-in people go straight to where they belong — the
   # project they were last working in, or their landing page. Visitors see the
-  # public DoshDeck landing page.
+  # public CashPlaner landing page.
   def index
     if Current.user
       redirect_to home_path_for(Current.user)

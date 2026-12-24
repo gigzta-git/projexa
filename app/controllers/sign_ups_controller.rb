@@ -43,7 +43,7 @@ class SignUpsController < ApplicationController
     end
 
     redirect_to after_sign_in_path_for(root_path),
-                notice: "Welcome to DoshDeck — check your email to confirm your address."
+                notice: "Welcome to CashPlaner — check your email to confirm your address."
   rescue ActiveRecord::RecordInvalid
     @organization_name = params.dig(:sign_up, :organization_name)
     organization&.errors&.each { |error| @user.errors.add(:base, "Organization #{error.full_message.downcase}") }

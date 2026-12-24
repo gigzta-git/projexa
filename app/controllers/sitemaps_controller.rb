@@ -6,7 +6,7 @@ class SitemapsController < ApplicationController
   skip_before_action :authenticate, :store_location
 
   def show
-    host = ENV["APP_HOST"].to_s.strip.presence || "www.doshdeck.com"
+    host = ENV["APP_HOST"].to_s.strip.presence || "www.cashplaner.com"
     @site_url = "https://#{host}"
     @lastmod = Date.current.iso8601
     @urls = [

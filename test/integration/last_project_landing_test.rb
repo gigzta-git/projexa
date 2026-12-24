@@ -160,7 +160,7 @@ class LastProjectLandingTest < ActionDispatch::IntegrationTest
     complete_two_factor!(@admin)
     follow_redirect!
 
-    assert_select "a[href=?]", wanted, text: "Continue to DoshDeck"
+    assert_select "a[href=?]", wanted, text: "Continue to CashPlaner"
   end
 
   test "the super admin, who has no organization, lands on the dashboard" do
@@ -172,6 +172,6 @@ class LastProjectLandingTest < ActionDispatch::IntegrationTest
     complete_two_factor!(super_admin)
     follow_redirect!
 
-    assert_select "a[href=?]", admin_dashboard_path, text: "Continue to DoshDeck"
+    assert_select "a[href=?]", admin_dashboard_path, text: "Continue to CashPlaner"
   end
 end

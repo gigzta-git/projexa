@@ -56,7 +56,7 @@ class TwoFactorTest < ActionDispatch::IntegrationTest
     follow_redirect!
     assert_select "h1", text: "Save your recovery codes"
     assert_equal 8, css_select("code").size
-    assert_select "a[href=?]", admin_dashboard_path, text: "Continue to DoshDeck"
+    assert_select "a[href=?]", admin_dashboard_path, text: "Continue to CashPlaner"
   end
 
   test "a super admin must also use two-factor authentication" do

@@ -9,6 +9,6 @@ class InvitationMailer < ApplicationMailer
     @invited_by = invited_by
     @token = user.generate_token_for(:invitation)
 
-    mail to: @user.email, subject: "You're invited to #{@organization.name} on DoshDeck"
+    mail to: @user.email, subject: "You're invited to #{@organization.name} on CashPlaner"
   end
 end

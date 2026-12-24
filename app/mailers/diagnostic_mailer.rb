@@ -8,8 +8,8 @@ class DiagnosticMailer < ApplicationMailer
     @environment = Rails.env
     @from = ENV.fetch("MAIL_FROM", "no-reply@example.com")
 
-    mail to: to, subject: "DoshDeck email test (#{Rails.env})", body: <<~BODY
-      If you can read this, DoshDeck can send email from #{Rails.env} through
+    mail to: to, subject: "CashPlaner email test (#{Rails.env})", body: <<~BODY
+      If you can read this, CashPlaner can send email from #{Rails.env} through
       #{Projexa::MailSettings.delivery_note.downcase}
 
       From: #{@from}

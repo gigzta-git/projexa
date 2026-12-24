@@ -3,7 +3,7 @@
 require "test_helper"
 require "base64"
 
-# The public DoshDeck landing page and its early-access interest form.
+# The public CashPlaner landing page and its early-access interest form.
 class LandingPageTest < ActionDispatch::IntegrationTest
   setup do
     ActionMailer::Base.deliveries.clear
@@ -17,27 +17,27 @@ class LandingPageTest < ActionDispatch::IntegrationTest
     Base64.strict_encode64(Altcha::V2::Payload.new(challenge: challenge, solution: solution).to_json)
   end
 
-  test "visitors see the DoshDeck landing page with sign in and interest form" do
+  test "visitors see the CashPlaner landing page with sign in and interest form" do
     get root_path
 
     assert_response :success
-    assert_select "title", text: /DoshDeck — Cash Flow Forecasting/
+    assert_select "title", text: /CashPlaner — Cash Flow Forecasting/
     assert_select "meta[name='robots'][content='index, follow']"
     assert_select "meta[name='description'][content*='cash flow forecasting software']"
     assert_select "meta[name='keywords'][content*='cashflow tool']"
-    assert_select "link[rel='canonical'][href='https://www.doshdeck.com/']"
-    assert_select "meta[property='og:title'][content*='DoshDeck']"
+    assert_select "link[rel='canonical'][href='https://www.cashplaner.com/']"
+    assert_select "meta[property='og:title'][content*='CashPlaner']"
     assert_select "meta[property='og:description'][content*='cash flow forecasting']"
-    assert_select "meta[property='og:url'][content='https://www.doshdeck.com/']"
-    assert_select "meta[property='og:image'][content='https://www.doshdeck.com/og-image.png']"
+    assert_select "meta[property='og:url'][content='https://www.cashplaner.com/']"
+    assert_select "meta[property='og:image'][content='https://www.cashplaner.com/og-image.png']"
     assert_select "meta[name='twitter:card'][content='summary_large_image']"
     assert_select "script[type='application/ld+json']", count: 1
     data = JSON.parse(css_select("script[type='application/ld+json']").first.text)
     graph = data["@graph"].index_by { |node| node["@type"] }
-    assert_equal "DoshDeck", graph.dig("SoftwareApplication", "name")
+    assert_equal "CashPlaner", graph.dig("SoftwareApplication", "name")
     assert_equal "FinanceApplication", graph.dig("SoftwareApplication", "applicationCategory")
     assert_equal 6, graph.dig("FAQPage", "mainEntity").size
-    assert_equal "https://www.doshdeck.com/", graph.dig("WebSite", "url")
+    assert_equal "https://www.cashplaner.com/", graph.dig("WebSite", "url")
     assert_select "h2", text: /Cash flow forecasting questions/
     assert_select "#faq details", count: 6
     assert File.exist?(Rails.root.join("public/og-image.png"))
@@ -59,8 +59,8 @@ class LandingPageTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "submitting interest saves the lead and emails DoshDeck" do
-    with_env("INTEREST_EMAIL" => nil, "CONTACT_EMAIL" => "doshdeck@gmail.com") do
+  test "submitting interest saves the lead and emails CashPlaner" do
+    with_env("INTEREST_EMAIL" => nil, "CONTACT_EMAIL" => "cashplaner@gmail.com") do
       payload = altcha_payload
       assert_difference -> { Interest.count }, 1 do
         post interests_path, params: { interest: {
@@ -79,9 +79,9 @@ class LandingPageTest < ActionDispatch::IntegrationTest
 
     mail = ActionMailer::Base.deliveries.last
     assert mail, "expected an interest notification email"
-    assert_equal [ "doshdeck@gmail.com" ], mail.to
+    assert_equal [ "cashplaner@gmail.com" ], mail.to
     assert_equal [ "pat@example.com" ], mail.reply_to
-    assert_match(/New DoshDeck interest: Pat Smith/, mail.subject)
+    assert_match(/New CashPlaner interest: Pat Smith/, mail.subject)
     assert_match(/Smith Builders/, mail.body.encoded)
   end
 
@@ -136,12 +136,12 @@ class LandingPageTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_equal "application/xml", response.media_type
-    assert_includes response.body, "<loc>https://www.doshdeck.com/</loc>"
+    assert_includes response.body, "<loc>https://www.cashplaner.com/</loc>"
     assert_includes response.body, "<changefreq>weekly</changefreq>"
     assert_match(/<lastmod>\d{4}-\d{2}-\d{2}<\/lastmod>/, response.body)
 
     robots = File.read(Rails.root.join("public/robots.txt"))
-    assert_includes robots, "Sitemap: https://www.doshdeck.com/sitemap.xml"
+    assert_includes robots, "Sitemap: https://www.cashplaner.com/sitemap.xml"
     assert_includes robots, "Disallow: /projects"
     refute_match(/^Disallow: \/\s*$/, robots)
   end
