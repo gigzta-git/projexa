@@ -54,6 +54,18 @@
         </div>
       </div>
 
+      <div class="rounded-xl border border-border bg-background/50 p-4">
+        <label class="flex items-start gap-3 cursor-pointer">
+          <%= form.check_box :require_two_factor, { class: "form-checkbox mt-0.5" }, "1", "0" %>
+          <span>
+            <span class="block text-sm font-semibold text-foreground">Require two-factor authentication for everyone</span>
+            <span class="block text-xs text-muted mt-0.5">
+              Admins and platform staff always use 2FA. Turn this on to require an authenticator code for every member and client in <%= @organization.name %> too.
+            </span>
+          </span>
+        </label>
+      </div>
+
       <%= form.submit "Save settings",
             class: "app-button app-button--primary app-button--block" %>
     <% end %>

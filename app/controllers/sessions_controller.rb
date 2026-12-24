@@ -43,9 +43,15 @@ class SessionsController < ApplicationController
 
     if user && user.authenticate(params[:password])
       Projexa::LoginThrottle.clear!(username: login)
-      sign_in_user!(user)
 
-      redirect_to after_sign_in_path_for(root_path, user: user), notice: "Signed in successfully"
+      if user.two_factor_required? || user.two_factor_enabled?
+        session[:two_factor_user_id] = user.id
+        session[:two_factor_started_at] = Time.current.to_i
+        redirect_to two_factor_path
+      else
+        sign_in_user!(user)
+        redirect_to after_sign_in_path_for(root_path, user: user), notice: "Signed in successfully"
+      end
     else
       count = Projexa::LoginThrottle.record_failure!(username: login)
       Rails.logger.warn "Login failed: IP=#{request.ip} username=#{login.inspect} attempts=#{count}"
@@ -76,43 +82,12 @@ class SessionsController < ApplicationController
 
   private
 
-  # One row per device, not one per sign-in: signing in replaces the older row
-  # for that device.
-  def sign_in_user!(user)
-    # Sweep expired sessions here rather than on every request: an abandoned
-    # session never sends another request, so the reactive check in
-    # ApplicationController can never reach it.
-    purge_expired_sessions
-
-    client_ip = Projexa::ClientIp.from(request)
-    @session = user.sessions.create!(user_agent: request.user_agent, ip_address: client_ip)
-    user.sessions.where(user_agent: request.user_agent)
-        .where.not(id: @session.id).delete_all
-    # Authenticated from here on. Current.user reads through the session.
-    Current.session = @session
-    cookies.signed[:session_token] = {
-      value: @session.id,
-      httponly: true,
-      same_site: :lax,
-      expires: Session::INACTIVITY_TIMEOUT.from_now
-    }
-  end
-
   def redirect_if_authenticated
     redirect_to root_path if Current.user
   end
 
   def set_session
     @session = Current.user.sessions.find(params[:id])
-  end
-
-  # Best-effort: a failed sweep must never block a sign-in. Called only after
-  # the password has been verified, so a failed or brute-force attempt costs no
-  # database work.
-  def purge_expired_sessions
-    SessionPurge.call
-  rescue StandardError => e
-    Rails.logger.warn "Session purge on sign-in failed: #{e.class}: #{e.message}"
   end
 
   # "2 minutes", "45 seconds" — a wait nobody has to convert.

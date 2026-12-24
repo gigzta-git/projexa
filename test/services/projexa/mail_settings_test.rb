@@ -31,7 +31,10 @@ class Projexa::MailSettingsTest < ActiveSupport::TestCase
   # Requests go through the same layout the admin sees.
   def banner_for_admin
     session = ActionDispatch::Integration::Session.new(Rails.application)
-    session.post "/sign_in", params: { email: users(:admin_user).email, password: "Secret1*3*5*" }
+    admin = users(:admin_user)
+    session.post "/sign_in", params: { email: admin.email, password: "Secret1*3*5*" }
+    secret = admin.reload.ensure_two_factor_secret!
+    session.post "/two_factor/setup", params: { code: ROTP::TOTP.new(secret).now }
     session.get "/admin/dashboard"
     session.response.body
   end

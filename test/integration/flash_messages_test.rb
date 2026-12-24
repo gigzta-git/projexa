@@ -36,19 +36,25 @@ class FlashMessagesTest < ActionDispatch::IntegrationTest
 
   # Signing in lands straight on the person's own section, so the toast survives.
   test "a signing-in user is told it worked" do
-    post sign_in_path, params: { email: users(:admin_user).email, password: "Secret1*3*5*" }
+    member = users(:verified_user)
+    post sign_in_path, params: { email: member.email, password: "Secret1*3*5*" }
 
-    assert_redirected_to admin_dashboard_path
+    assert_redirected_to edit_user_path
     follow_redirect!
     assert_select "#flash-messages" do
       assert_select "*", text: /Signed in successfully/
     end
   end
 
-  test "a member signing in lands on their account" do
-    post sign_in_path, params: { email: users(:verified_user).email, password: "Secret1*3*5*" }
+  test "an admin signing in must complete two-factor setup before reaching the dashboard" do
+    admin = users(:admin_user)
+    post sign_in_path, params: { email: admin.email, password: "Secret1*3*5*" }
+    assert_redirected_to two_factor_path
 
-    assert_redirected_to edit_user_path
+    complete_two_factor!(admin)
+    follow_redirect!
+    assert_response :success
+    assert_select "h1", text: "Save your recovery codes"
   end
 
   # A failed sign-in is announced once, on the form itself. It used to be the toast

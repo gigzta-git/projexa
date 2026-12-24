@@ -18,6 +18,7 @@ class LastProjectLandingTest < ActionDispatch::IntegrationTest
     @admin.update_columns(last_project_id: project.id)
 
     sign_in_as @admin
+    get root_path
 
     assert_redirected_to project_path(project)
   end
@@ -156,8 +157,10 @@ class LastProjectLandingTest < ActionDispatch::IntegrationTest
     assert_redirected_to sign_in_path
 
     post sign_in_url, params: { email: @admin.email, password: "Secret1*3*5*" }
+    complete_two_factor!(@admin)
+    follow_redirect!
 
-    assert_redirected_to wanted
+    assert_select "a[href=?]", wanted, text: "Continue to DoshDeck"
   end
 
   test "the super admin, who has no organization, lands on the dashboard" do
@@ -166,7 +169,9 @@ class LastProjectLandingTest < ActionDispatch::IntegrationTest
     super_admin.update_columns(last_project_id: project.id)
 
     post sign_in_url, params: { email: super_admin.email, password: "Secret1*3*5*" }
+    complete_two_factor!(super_admin)
+    follow_redirect!
 
-    assert_redirected_to admin_dashboard_path
+    assert_select "a[href=?]", admin_dashboard_path, text: "Continue to DoshDeck"
   end
 end

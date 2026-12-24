@@ -115,16 +115,28 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
 
     click_button "Sign in"
 
+    complete_two_factor(user) if user.two_factor_required? || user.two_factor_enabled?
+
     # Wait for sign-in to complete by asserting we've left the sign-in page.
     # This is more reliable than checking the flash message, which can auto-dismiss
     # before Capybara gets a chance to check it.
     assert_no_current_path sign_in_path, wait: 10
   end
 
-  def pass_second_factor(user)
-    return unless user.second_factor_required?
-
-    user.sessions.order(:created_at).last&.verify_second_factor!
-    visit admin_root_path
+  # Complete the pending 2FA setup/challenge after the password step.
+  def complete_two_factor(user)
+    if page.has_selector?("h1", text: "Set up two-factor authentication", wait: 5)
+      user.reload
+      secret = user.ensure_two_factor_secret!
+      fill_in "6-digit code from your authenticator app", with: ROTP::TOTP.new(secret).now
+      click_button "Verify and enable"
+      assert_selector "h1", text: "Save your recovery codes", wait: 5
+      click_link "Continue to DoshDeck"
+    elsif page.has_selector?("h1", text: "Two-factor authentication", wait: 5)
+      user.reload
+      user.update_column(:two_factor_last_used_at, 1.minute.ago)
+      fill_in "Authentication code or recovery code", with: ROTP::TOTP.new(user.two_factor_secret).now
+      click_button "Verify"
+    end
   end
 end

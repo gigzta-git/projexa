@@ -3,6 +3,7 @@
 class ApplicationController < ActionController::Base
   # This runs before every action in every controller.
   before_action :set_current_request_details
+  before_action :enforce_two_factor_setup
   before_action :set_variant
   before_action :check_banned_ip
   before_action :block_headless_browsers
@@ -129,6 +130,49 @@ class ApplicationController < ActionController::Base
     store_location
     response.set_header("Turbo-Location", sign_in_path) if request.headers["Turbo-Frame"]
     redirect_to sign_in_path, alert: "You must be signed in to access this page.", status: :see_other
+  end
+
+  # A session created before 2FA was required (or before an org turned it on)
+  # must enrol before continuing; keep the pending login state and clear the
+  # signed-in session so the setup page is reached without another password step.
+  def enforce_two_factor_setup
+    user = Current.user
+    return unless user
+    return if controller_path == "email_verifications"
+    return if user.two_factor_enabled?
+    return unless user.two_factor_required?
+
+    Current.session&.destroy
+    cookies.delete(:session_token)
+    Current.session = nil
+    session[:two_factor_user_id] = user.id
+    session[:two_factor_started_at] = Time.current.to_i
+    redirect_to two_factor_setup_path
+  end
+
+  # Full sign-in after the password (and 2FA when required). Keeps any stored
+  # return path for after_sign_in_path_for to consume.
+  def sign_in_user!(user)
+    purge_expired_sessions
+    client_ip = Projexa::ClientIp.from(request)
+    session_record = user.sessions.create!(user_agent: request.user_agent, ip_address: client_ip)
+    user.sessions.where(user_agent: request.user_agent).where.not(id: session_record.id).delete_all
+    Current.session = session_record
+    cookies.signed[:session_token] = {
+      value: session_record.id,
+      httponly: true,
+      same_site: :lax,
+      expires: Session::INACTIVITY_TIMEOUT.from_now
+    }
+  end
+
+  # Sweep expired sessions here rather than on every request: an abandoned
+  # session never sends another request, so the reactive check in the
+  # authenticate callback can never reach it.
+  def purge_expired_sessions
+    SessionPurge.call
+  rescue StandardError => e
+    Rails.logger.warn "Session purge on sign-in failed: #{e.class}: #{e.message}"
   end
 
   # The cookie the sign-in form sets: signed, httponly, expiring with inactivity.
