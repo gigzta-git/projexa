@@ -29,6 +29,9 @@ class DemoReportsTest < ActionDispatch::IntegrationTest
     [ demo_cash_flow_report_path, demo_monthly_cash_flow_forecast_path, demo_schedule_gantt_path ].each do |path|
       get path, headers: { "Accept" => "application/json" }
       assert_response :not_acceptable
+
+      get path, headers: { "Accept" => "*/*" }
+      assert_response :success
     end
   end
 

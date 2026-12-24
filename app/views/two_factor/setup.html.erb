@@ -5,8 +5,8 @@
       <h1 class="text-2xl font-bold text-foreground tracking-tight">Set up two-factor authentication</h1>
       <p class="text-sm text-muted">
         Scan this QR code with an authenticator app, then enter the 6-digit code it shows.
-        <% if @user.admin? || @user.super_admin? %>
-          Two-factor authentication is required for admin accounts.
+        <% if @user.super_admin? %>
+          Two-factor authentication is required for super admin accounts.
         <% elsif @user.organization&.require_two_factor? %>
           Your organization requires two-factor authentication.
         <% end %>
@@ -30,7 +30,7 @@
       <code class="mt-1 block text-sm font-semibold tracking-wider text-foreground break-all"><%= @secret.scan(/.{4}/).join(" ") %></code>
     </div>
 
-    <%= form_with url: two_factor_setup_path, method: :post, class: "space-y-4" do |form| %>
+    <%= form_with url: @form_url, method: :post, class: "space-y-4" do |form| %>
       <div>
         <%= label_tag :code, "6-digit code from your authenticator app", class: "form-label" %>
         <%= text_field_tag :code, nil, required: true, autofocus: true, autocomplete: "one-time-code",

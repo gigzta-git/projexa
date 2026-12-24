@@ -36,14 +36,14 @@ class LandingPageTest < ActionDispatch::IntegrationTest
     graph = data["@graph"].index_by { |node| node["@type"] }
     assert_equal "DoshDeck", graph.dig("SoftwareApplication", "name")
     assert_equal "FinanceApplication", graph.dig("SoftwareApplication", "applicationCategory")
-    assert_equal 6, graph.dig("FAQPage", "mainEntity").size
+    assert_equal 7, graph.dig("FAQPage", "mainEntity").size
     assert_equal "https://www.doshdeck.com/", graph.dig("WebSite", "url")
     assert_select "h2", text: /Cash flow forecasting questions/
-    assert_select "#faq details", count: 6
+    assert_select "#faq details", count: 7
     assert File.exist?(Rails.root.join("public/og-image.png"))
     assert_select "h1", text: /Forecast the cash flow/
     assert_select "a[href=?]", sign_in_path, minimum: 1
-    assert_select "a[href=?]", sign_up_path, count: 0
+    assert_select "footer a[href=?]", sign_up_path, text: "Create an account"
     assert_select "[data-controller='landing-demo']"
     assert_select "button.landing-dot", count: 7
     assert_select "button[aria-label='Show Summary screen'][aria-selected='true']"
@@ -137,6 +137,9 @@ class LandingPageTest < ActionDispatch::IntegrationTest
 
     get root_path, headers: { "Accept" => "application/json" }
     assert_response :not_acceptable
+
+    get root_path, headers: { "Accept" => "*/*" }
+    assert_response :success
   end
 
   test "the sitemap lists the public landing page and robots points to it" do

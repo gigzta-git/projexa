@@ -44,7 +44,7 @@ class LoginLockoutTest < ActionDispatch::IntegrationTest
     Rails.stub(:cache, @store) do
       post sign_in_url, params: { email: @user.email, password: "Secret1*3*5*" }
     end
-    assert_redirected_to two_factor_path
+    assert_redirected_to admin_dashboard_path
 
     Rails.stub(:cache, @store) do
       assert_equal 0, Projexa::LoginThrottle.failures(username: @user.email)

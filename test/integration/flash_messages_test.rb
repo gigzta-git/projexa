@@ -46,12 +46,12 @@ class FlashMessagesTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "an admin signing in must complete two-factor setup before reaching the dashboard" do
-    admin = users(:admin_user)
-    post sign_in_path, params: { email: admin.email, password: "Secret1*3*5*" }
+  test "a super admin signing in must complete two-factor setup before reaching the dashboard" do
+    super_admin = users(:super_admin_user)
+    post sign_in_path, params: { email: super_admin.email, password: "Secret1*3*5*" }
     assert_redirected_to two_factor_path
 
-    complete_two_factor!(admin)
+    complete_two_factor!(super_admin)
     follow_redirect!
     assert_response :success
     assert_select "h1", text: "Save your recovery codes"

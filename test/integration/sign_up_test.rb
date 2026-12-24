@@ -38,13 +38,11 @@ class SignUpTest < ActionDispatch::IntegrationTest
 
     assert_redirected_to admin_dashboard_path
     assert_equal "Welcome to DoshDeck — check your email to confirm your address.", flash[:notice]
+    assert_nil user.reload.two_factor_enabled_at, "2FA is opt-in for org admins"
 
-    # The new admin is signed in but must set up 2FA before reaching the app.
-    follow_redirect!
-    assert_redirected_to two_factor_setup_path
     follow_redirect!
     assert_response :success
-    assert_select "h1", text: /Set up two-factor authentication/
+    assert_select "h1", text: "Dashboard"
   end
 
   test "a duplicate organization name is refused and nothing is created" do

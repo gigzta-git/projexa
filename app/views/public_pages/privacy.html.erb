@@ -1,0 +1,20 @@
+<% content_for :title, "Privacy Policy — DoshDeck" %>
+<% content_for :meta_description, "How DoshDeck handles account information, project data and contact details." %>
+<% content_for :canonical_url, "https://www.doshdeck.com/privacy" %>
+<% content_for :indexable, true %>
+<% content_for :full_width_main, true %>
+<% content_for :landing_page, true %>
+
+<div class="bg-background text-foreground">
+  <%= render "public_pages/header" %>
+  <main class="max-w-3xl mx-auto px-4 sm:px-6 py-12">
+    <p class="text-[11px] font-bold uppercase tracking-[.14em] text-accent-strong">Legal</p>
+    <h1 class="mt-2 text-3xl sm:text-4xl font-extrabold tracking-[-0.03em] text-foreground">Privacy Policy</h1>
+    <div class="mt-6 space-y-4 text-sm text-muted leading-relaxed">
+      <p>DoshDeck collects the account and project information you provide so we can run your cash-flow forecasts and provide access to your organization. This includes account details, project data, uploaded documents and the usage information needed to operate and secure the service.</p>
+      <p>We do not sell personal information. Access within your organization is controlled by your account permissions, and uploaded files are served through the app to signed-in members rather than public links.</p>
+      <p>For privacy questions or to request access, correction or deletion of your information, contact <a href="mailto:doshdeck@gmail.com" class="font-semibold text-teal-dark hover:underline">doshdeck@gmail.com</a>.</p>
+    </div>
+  </main>
+  <%= render "public_pages/footer" %>
+</div>

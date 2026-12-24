@@ -253,6 +253,8 @@ class ApplicationController < ActionController::Base
   # Public HTML pages have no JSON/XML representation; treat other formats as an
   # unacceptable request instead of raising MissingTemplate and emailing an error.
   def require_html_format
-    head :not_acceptable unless request.format.html?
+    return if request.format.html? || request.format == Mime::ALL
+
+    head :not_acceptable
   end
 end
