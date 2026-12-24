@@ -27,18 +27,18 @@ class LandingPageSystemTest < ApplicationSystemTestCase
     assert_selector "article.landing-screen.is-active", text: /cash flow control/i, wait: 11
   end
 
-  test "a visitor submits the show your interest form" do
+  test "a visitor submits the early-access interest form" do
     email = "landing-#{SecureRandom.hex(4)}@example.com"
     visit root_path
 
-    assert_selector "h1", text: /Know where the cash lands/
+    assert_selector "h1", text: /Forecast the cash flow/
     fill_in "Your name", with: "Landing Visitor"
     fill_in "Email", with: email
     fill_in "Organization", with: "Visitor Builders"
     fill_in "Role", with: "Project manager"
     fill_in "What are you managing?", with: "A commercial project"
     complete_altcha
-    click_button "Show my interest"
+    click_button "Discuss an early-access project"
 
     assert_text "Thanks — your interest has been sent"
     assert Interest.exists?(email: email)
