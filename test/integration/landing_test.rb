@@ -131,6 +131,14 @@ class LandingPageTest < ActionDispatch::IntegrationTest
     assert_empty ActionMailer::Base.deliveries
   end
 
+  test "non-HTML requests to the public landing page return 406 without raising" do
+    get root_path(format: :json)
+    assert_response :not_acceptable
+
+    get root_path, headers: { "Accept" => "application/json" }
+    assert_response :not_acceptable
+  end
+
   test "the sitemap lists the public landing page and robots points to it" do
     get sitemap_path
 

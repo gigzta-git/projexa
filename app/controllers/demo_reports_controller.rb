@@ -4,6 +4,7 @@
 # sample data and never expose a customer's project.
 class DemoReportsController < ApplicationController
   skip_before_action :authenticate, :store_location
+  before_action :require_html_format
 
   def cash_flow
     @data = DemoReportData.cash_flow

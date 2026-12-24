@@ -25,6 +25,13 @@ class DemoReportsTest < ActionDispatch::IntegrationTest
     assert_no_match(/Binah/i, response.body)
   end
 
+  test "non-HTML requests to demo reports return 406 without raising" do
+    [ demo_cash_flow_report_path, demo_monthly_cash_flow_forecast_path, demo_schedule_gantt_path ].each do |path|
+      get path, headers: { "Accept" => "application/json" }
+      assert_response :not_acceptable
+    end
+  end
+
   test "the monthly cash flow forecast demo report renders its chart and table" do
     get demo_monthly_cash_flow_forecast_path
     assert_response :success
