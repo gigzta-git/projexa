@@ -44,7 +44,7 @@ class SignInFlowTest < ApplicationSystemTestCase
 
   test "a visitor sees the landing page and can sign in from the landing link" do
     visit root_path
-    assert_selector "h1", text: /Know where the cash lands/
+    assert_selector "h1", text: /Forecast the cash flow/
     assert_selector "a", text: "Sign in"
 
     click_link "Sign in to your account"

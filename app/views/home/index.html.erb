@@ -1,8 +1,8 @@
-<% content_for :title, "DoshDeck — Cash Flow Forecasting Software for Projects" %>
+<% content_for :title, "DoshDeck — Cash Flow Forecasting Software for Construction Projects" %>
 <% content_for :indexable, true %>
 <% content_for :robots, "index, follow" %>
-<% content_for :meta_description, "DoshDeck is cash flow forecasting software for project teams. Turn budgets and schedules into monthly cash flow forecasts, track delays, variations and payment certificates, and create client-ready reports." %>
-<% content_for :meta_keywords, "cash flow forecasting software, cashflow tool, project cash flow, cash flow control, construction cash flow software, cash flow management, payment certificates, project finance" %>
+<% content_for :meta_description, "DoshDeck is cash-flow forecasting software for construction project teams. Turn a budget workbook and programme into a monthly cash-flow forecast, track delays, variations and payment certificates, and create client-ready reports." %>
+<% content_for :meta_keywords, "construction cash flow forecasting software, cashflow tool, construction project cash flow, cash flow control, construction cash flow software, cash flow management, payment certificates, construction project finance" %>
 <% content_for :canonical_url, "https://www.doshdeck.com/" %>
 <% content_for :og_image, "https://www.doshdeck.com/og-image.png" %>
 <% content_for :full_width_main, true %>
@@ -10,17 +10,17 @@
 
 <% faqs = [
   { question: "What is DoshDeck?",
-    answer: "DoshDeck is cash flow forecasting and control software for project teams. It turns a budget workbook and delivery schedule into a monthly cash flow forecast, then updates it as delays, variations and payment certificates are recorded." },
+    answer: "DoshDeck is cash flow forecasting and control software for construction project teams. It turns a budget workbook and programme into a monthly cash flow forecast, then updates it as delays, variations and payment certificates are recorded." },
   { question: "How is DoshDeck different from a spreadsheet?",
     answer: "Every change recalculates the whole project cash flow — every affected cost line, month, cumulative position, dashboard action and report — from one shared set of facts. The baseline stays untouched, so you can always see what changed." },
   { question: "Can DoshDeck handle delays, variations and payment certificates?",
     answer: "Yes. Delays shift or stretch cash without adding cost, approved variations update the forecast and PC date, and confirmed payment certificates replace forecast with actuals and flag differences from the claim." },
   { question: "Who is DoshDeck for?",
-    answer: "Project managers, commercial and finance teams, and project-based businesses across construction, professional services, technology, manufacturing and field operations." },
+    answer: "Construction project teams — builders, head contractors, project managers and commercial teams managing monthly cash flow, claims and forecasts." },
   { question: "Does DoshDeck produce reports?",
     answer: "Yes — a client-ready cash flow report in HTML and PDF, a Monthly Cash Flow Forecast graph in PDF and PNG, and a Schedule / Gantt report in HTML and PDF, all built from the same live forecast." },
   { question: "How do I get access?",
-    answer: "DoshDeck is onboarding early-access teams by hand. Use the Show your interest form or email doshdeck@gmail.com — existing customers can sign in to their account now." }
+    answer: "DoshDeck is onboarding early-access construction teams by hand. Use the early-access form or email doshdeck@gmail.com — existing customers can sign in to their account now." }
 ] %>
 <% structured_data = {
   "@context" => "https://schema.org",
@@ -32,7 +32,7 @@
       "name" => "DoshDeck", "publisher" => { "@id" => "https://www.doshdeck.com/#organization" } },
     { "@type" => "SoftwareApplication", "name" => "DoshDeck", "applicationCategory" => "FinanceApplication",
       "operatingSystem" => "Web", "url" => "https://www.doshdeck.com/",
-      "description" => "Cash flow forecasting and control software for project teams. Forecast monthly cash flow from budgets and schedules, record delays, variations and payment certificates, and share client-ready reports.",
+      "description" => "Cash flow forecasting and control software for construction project teams. Forecast monthly cash flow from budgets and programmes, record delays, variations and payment certificates, and share client-ready reports.",
       "featureList" => [ "Cash flow forecasting", "Cost structure and activities", "Summary forecast grid", "Delay tracking",
                          "Variation and PC-date tracking", "Payment certificates", "Cash flow dashboard", "Reports and Gantt chart", "CSV export" ],
       "publisher" => { "@id" => "https://www.doshdeck.com/#organization" } },
@@ -59,7 +59,7 @@
       </nav>
       <div class="flex items-center gap-2">
         <%= link_to "Sign in", sign_in_path, class: "hidden sm:inline-flex app-button app-button--secondary" %>
-        <%= link_to "Show your interest", root_path(anchor: "interest"), class: "inline-flex app-button app-button--primary" %>
+        <%= link_to "Talk to us about early access", root_path(anchor: "interest"), class: "inline-flex app-button app-button--primary" %>
       </div>
     </div>
   </header>
@@ -71,29 +71,26 @@
       <div>
         <span class="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1 text-[11px] font-bold uppercase tracking-[.12em] text-teal-light">
           <span class="h-1.5 w-1.5 rounded-full bg-teal-light"></span>
-          Cash flow control for project teams
+          Cash-flow forecasting for construction projects
         </span>
         <h1 class="mt-5 text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-[-0.04em] leading-[1.03]">
-          Know where the cash lands.<br>
-          <span class="text-teal-light">Before it lands.</span>
+          Forecast the cash flow.<br>
+          <span class="text-teal-light">See what changes it.</span>
         </h1>
         <p class="mt-5 max-w-xl text-base sm:text-lg text-on-dark/80 leading-relaxed">
-          DoshDeck turns your budget and delivery schedule into a clear monthly cash flow forecast.
-          Record a delay, variation or payment certificate — or edit any monthly cell — and every
-          affected cost line, month, chart and report recalculates automatically. The baseline stays
-          untouched, and you never rebuild your spreadsheet.
+          DoshDeck turns your project budget and programme into a monthly cash-flow forecast. Record a delay, variation or payment certificate and see how it changes the forecast—without losing sight of the original plan.
         </p>
         <div class="mt-7 flex flex-wrap items-center gap-3">
-          <%= link_to "Show your interest", root_path(anchor: "interest"), class: "app-button app-button--primary !h-11 !px-5 !text-[15px]" %>
-          <%= link_to "See what it does", "#tour", class: "app-button app-button--secondary !h-11 !px-5 !text-[15px]" %>
+          <%= link_to "Talk to us about early access", root_path(anchor: "interest"), class: "app-button app-button--primary !h-11 !px-5 !text-[15px]" %>
+          <%= link_to "See how it works", "#tour", class: "app-button app-button--secondary !h-11 !px-5 !text-[15px]" %>
         </div>
         <p class="mt-4 text-sm text-on-dark/65">
           Already using DoshDeck? <%= link_to "Sign in to your account", sign_in_path, class: "font-semibold text-teal-light hover:underline" %>
         </p>
         <ul class="mt-7 flex flex-wrap gap-x-5 gap-y-2 text-xs font-semibold text-on-dark/75">
-          <li class="flex items-center gap-1.5"><span class="text-teal-light">✓</span> Import budget + schedule</li>
-          <li class="flex items-center gap-1.5"><span class="text-teal-light">✓</span> Delays, variations &amp; certificates</li>
-          <li class="flex items-center gap-1.5"><span class="text-teal-light">✓</span> Reports ready for the monthly meeting</li>
+          <li class="flex items-center gap-1.5"><span class="text-teal-light">✓</span> Built for construction project teams</li>
+          <li class="flex items-center gap-1.5"><span class="text-teal-light">✓</span> Import your budget workbook and programme</li>
+          <li class="flex items-center gap-1.5"><span class="text-teal-light">✓</span> Generate reports from the live forecast</li>
         </ul>
       </div>
 
@@ -368,7 +365,7 @@
                     <p class="text-[10px] font-bold text-foreground">programme.xml</p>
                     <span class="rounded-full bg-surface-group-open/60 px-2 py-0.5 text-[9px] font-bold text-teal-dark">Imported</span>
                   </div>
-                  <p class="mt-1.5 text-[10px] text-muted">48 activities · 10 of 12 trades dated from schedule</p>
+                  <p class="mt-1.5 text-[10px] text-muted">48 activities · 10 of 12 trades dated from programme</p>
                 </div>
               </div>
               <div class="mt-3 space-y-1.5">
@@ -405,7 +402,7 @@
   <section class="border-b border-border/60 bg-surface">
     <div class="max-w-6xl mx-auto px-4 sm:px-6 py-5 flex flex-wrap items-center justify-center gap-2 text-xs font-semibold text-muted">
       <span class="mr-1 text-muted">Built for</span>
-      <% [ "Construction & contracting", "Professional services", "Technology & delivery", "Manufacturing", "Field operations", "Project-based teams" ].each do |label| %>
+      <% [ "Construction & contracting", "Builders & head contractors", "Commercial construction", "Civil & infrastructure", "Fit-out & refurbishment", "Construction project teams" ].each do |label| %>
         <span class="rounded-full border border-border/70 bg-background px-3 py-1"><%= label %></span>
       <% end %>
     </div>
@@ -415,8 +412,8 @@
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
       <div class="max-w-2xl">
         <p class="text-[11px] font-bold uppercase tracking-[.14em] text-accent-strong">Inside DoshDeck</p>
-        <h2 class="mt-2 text-3xl sm:text-4xl font-extrabold tracking-[-0.03em] text-foreground">From imported plan to a forecast you can defend.</h2>
-        <p class="mt-3 text-base text-muted leading-relaxed">See the plan as it changes. Every change recalculates the whole project's cash flow — every affected cost line, month, cumulative position and report — while the baseline and the evidence behind each movement stay intact.</p>
+        <h2 class="mt-2 text-3xl sm:text-4xl font-extrabold tracking-[-0.03em] text-foreground">Keep the forecast connected to the job.</h2>
+        <p class="mt-3 text-base text-muted leading-relaxed">Construction plans change. A delay can shift expected cash. A variation can change the contract sum. A payment certificate can come in below the claim. DoshDeck brings those changes into one project forecast, so your team can see what moved, what the current outlook is, and how it compares with the baseline.</p>
       </div>
 
       <div class="mt-10 grid gap-5 lg:grid-cols-3">
@@ -442,7 +439,7 @@
           </div>
           <p class="mt-4 text-[11px] font-bold uppercase tracking-[.12em] text-accent-strong">Step 1 · Build the plan</p>
           <h3 class="mt-1 text-lg font-bold text-foreground">Bring in the plan and dates</h3>
-          <p class="mt-1.5 text-sm text-muted leading-relaxed">Import your workbook and schedule, or build cost lines and costed activities yourself. Every month is visible across the whole project.</p>
+          <p class="mt-1.5 text-sm text-muted leading-relaxed">Import your budget workbook and programme, or build cost lines and costed activities yourself. Every month is visible across the whole project.</p>
         </article>
 
         <article class="rounded-2xl border border-card-border bg-surface p-4 shadow-panel">
@@ -507,16 +504,16 @@
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
       <div class="max-w-2xl">
         <p class="text-[11px] font-bold uppercase tracking-[.14em] text-accent-strong">What it does</p>
-        <h2 class="mt-2 text-3xl sm:text-4xl font-extrabold tracking-[-0.03em] text-foreground">One place for the plan, the changes and the cash.</h2>
-        <p class="mt-3 text-base text-muted leading-relaxed">Built around the way project cash flows actually move — not a generic spreadsheet with a forecast column bolted on.</p>
+        <h2 class="mt-2 text-3xl sm:text-4xl font-extrabold tracking-[-0.03em] text-foreground">A clearer view when the project changes.</h2>
+        <p class="mt-3 text-base text-muted leading-relaxed">Built around the way construction project cash flows actually move — not a generic spreadsheet with a forecast column bolted on.</p>
       </div>
       <div class="mt-10 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
         <% [
           [ "Cost structure & activities", "Categories, work packages and costed activities with their own dates, spreads and budgets — imported or entered by hand." ],
           [ "Forecast vs baseline", "A cost line × month Summary grid with editable cells. Edit a cell or record any change and the whole project recalculates, balanced to the cost line total; the baseline stays untouched." ],
-          [ "Delays that move timing", "Record weather or project delays and immediately see the cash move later while the contract total stays put." ],
-          [ "Variations & PC date", "Approved additions and variations spread over their window, with Extend PC Date or Hold PC Date effect." ],
-          [ "Payment certificates", "Upload a payment schedule to turn assessed amounts into actuals, reforecast the remainder and flag differences from the claim." ],
+          [ "See the effect of delays", "Understand how a programme change affects forecast timing." ],
+          [ "Track variations against the plan", "See the forecast impact of approved additions without obscuring the original baseline." ],
+          [ "Compare claims with certificates", "Record assessed amounts and see how they affect the remaining forecast." ],
           [ "Named cash flows", "Compare aggressive, balanced and conservative stances of the same plan with their own allowance and provisional-sum treatment." ]
         ].each do |title, body| %>
           <article class="rounded-2xl border border-card-border bg-background/50 p-5">
@@ -533,7 +530,7 @@
           <h3 class="text-base font-bold text-foreground">Change one thing — recalculate the whole project</h3>
           <p class="mt-1 max-w-2xl text-sm text-muted">A delay, variation, confirmed certificate or monthly cell edit automatically recalculates every affected cost line and month, the cumulative cash position, dashboard actions and reports. The baseline stays intact while the forecast updates from the same set of facts.</p>
         </div>
-        <%= link_to "Show your interest →", root_path(anchor: "interest"), class: "text-sm font-bold text-teal-dark hover:underline" %>
+        <%= link_to "Talk to us about early access →", root_path(anchor: "interest"), class: "text-sm font-bold text-teal-dark hover:underline" %>
       </div>
     </div>
   </section>
@@ -542,13 +539,13 @@
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
       <div class="max-w-2xl">
         <p class="text-[11px] font-bold uppercase tracking-[.14em] text-accent-strong">How it works</p>
-        <h2 class="mt-2 text-3xl sm:text-4xl font-extrabold tracking-[-0.03em] text-foreground">Three steps to a clearer cash flow.</h2>
+        <h2 class="mt-2 text-3xl sm:text-4xl font-extrabold tracking-[-0.03em] text-foreground">From budget and programme to a forecast you can explain.</h2>
       </div>
       <div class="mt-10 grid gap-5 md:grid-cols-3">
         <% [
-          [ "1", "Create your account", "Name your organisation, choose an admin and invite your team. Clients can be given a read-only view of the cash flow." ],
-          [ "2", "Import your plan", "Bring in your budget workbook and delivery schedule. DoshDeck links activities to cost lines and sets the baseline." ],
-          [ "3", "Manage the forecast", "Record delays, variations and payment certificates, adjust months when needed, and share reports from the live numbers." ]
+          [ "1", "Bring in the project plan", "Import your budget workbook and programme, or set up cost lines and activities in DoshDeck. Link programme dates to the work packages that drive your forecast." ],
+          [ "2", "Record what changes", "Add delays, variations and payment certificates as they happen. DoshDeck updates the affected forecast periods while keeping the baseline available for comparison." ],
+          [ "3", "Share the current picture", "Generate a monthly cash-flow report and schedule view from the same project data—ready to review with your team or client." ]
         ].each do |number, title, body| %>
           <article class="rounded-2xl border border-card-border bg-surface p-6 shadow-panel">
             <span class="inline-flex h-9 w-9 items-center justify-center rounded-full bg-primary text-sm font-extrabold text-on-dark"><%= number %></span>
@@ -564,8 +561,8 @@
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
       <div class="max-w-2xl">
         <p class="text-[11px] font-bold uppercase tracking-[.14em] text-teal-light">Reporting</p>
-        <h2 class="mt-2 text-3xl sm:text-4xl font-extrabold tracking-[-0.03em]">Reports your client can read.</h2>
-        <p class="mt-3 text-base text-on-dark/75 leading-relaxed">Every report updates from the same plan, delays, variations and confirmed certificates — no copy-pasting numbers into a deck.</p>
+        <h2 class="mt-2 text-3xl sm:text-4xl font-extrabold tracking-[-0.03em]">Prepare reports from one forecast</h2>
+        <p class="mt-3 text-base text-on-dark/75 leading-relaxed">Reduce the need to copy numbers between spreadsheets and reports.</p>
       </div>
       <div class="mt-10 grid gap-4 md:grid-cols-3">
         <% [
@@ -590,14 +587,14 @@
       <div class="max-w-2xl">
         <p class="text-[11px] font-bold uppercase tracking-[.14em] text-accent-strong">Security &amp; access</p>
         <h2 class="mt-2 text-3xl sm:text-4xl font-extrabold tracking-[-0.03em] text-foreground">Your project numbers are commercially sensitive.</h2>
-        <p class="mt-3 text-base text-muted leading-relaxed">DoshDeck is built for client-facing project work, with clear boundaries around who can see and change the plan.</p>
+        <p class="mt-3 text-base text-muted leading-relaxed">DoshDeck is built for client-facing construction projects, with clear boundaries around who can see and change the plan.</p>
       </div>
       <div class="mt-10 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
         <% [
           [ "One tenant per organisation", "Organizations are isolated with their own users, projects, cash flows and records." ],
           [ "Private files, guarded", "Uploaded documents and avatars are served through the app to signed-in members — never left on a public link." ],
           [ "Audit trail", "Administrator changes are recorded: who changed what, and when, in a searchable activity trail." ],
-          [ "Hardened sign-in", "Passwords are stored as bcrypt hashes, with login throttling, rate limits and bot blocking in front." ],
+          [ "Hardened sign-in", "Passwords are stored as bcrypt hashes, with two-factor authentication (2FA) for admins and the option to require it for everyone, plus login throttling, rate limits and bot blocking in front." ],
           [ "Clear client access", "Clients can be given a read-only view, and named cash flows can be shared with the people who need them." ],
           [ "Your data stays portable", "Reports download as PDF, charts as PNG and the cash flow as CSV — your numbers are not trapped." ]
         ].each do |title, body| %>
@@ -635,13 +632,13 @@
       <div class="grid gap-8 lg:grid-cols-[1.05fr_.95fr] items-start">
         <div>
           <p class="text-[11px] font-bold uppercase tracking-[.14em] text-accent-strong">Early access</p>
-          <h2 class="mt-2 text-3xl sm:text-4xl font-extrabold tracking-[-0.03em] text-foreground">Be first in line for DoshDeck.</h2>
+          <h2 class="mt-2 text-3xl sm:text-4xl font-extrabold tracking-[-0.03em] text-foreground">Try DoshDeck on a live construction project.</h2>
           <p class="mt-4 text-base text-muted leading-relaxed">
-            DoshDeck is onboarding its first project teams by hand. Plans aren't published yet — tell us what you're managing and we'll get in touch to show you around and help set up your first cash flow.
+            We’re onboarding our first construction teams directly. We’ll help you import a budget and programme, then work with you to see whether DoshDeck fits your monthly forecasting and reporting process.
           </p>
           <ul class="mt-6 space-y-3 text-sm text-foreground">
-            <li class="flex gap-2.5"><span class="font-bold text-accent-strong">✓</span> No card needed — early access is by conversation.</li>
-            <li class="flex gap-2.5"><span class="font-bold text-accent-strong">✓</span> We'll help import your workbook and schedule.</li>
+            <li class="flex gap-2.5"><span class="font-bold text-accent-strong">✓</span> No card required. We’ll start with a conversation about your project and current process.</li>
+            <li class="flex gap-2.5"><span class="font-bold text-accent-strong">✓</span> We’ll help you import your budget workbook and programme.</li>
             <li class="flex gap-2.5"><span class="font-bold text-accent-strong">✓</span> Existing customers can sign in to their account now.</li>
           </ul>
           <div class="mt-7 rounded-2xl border border-border/60 bg-surface p-4 text-sm text-muted">
@@ -692,7 +689,7 @@
               <altcha-widget challenge="<%= altcha_challenge_path %>" name="altcha" type="checkbox"
                              language="en" auto="off" workers="2"></altcha-widget>
             </div>
-            <%= form.submit "Show my interest", class: "app-button app-button--primary app-button--block" %>
+            <%= form.submit "Discuss an early-access project", class: "app-button app-button--primary app-button--block" %>
             <p class="text-center text-[11px] text-muted">We'll only use these details to contact you about DoshDeck.</p>
           <% end %>
         </div>
@@ -703,9 +700,9 @@
   <section class="bg-primary text-on-dark py-14">
     <div class="max-w-5xl mx-auto px-4 sm:px-6 text-center">
       <h2 class="text-2xl sm:text-3xl font-extrabold tracking-[-0.03em]">Know your next cash position before the next claim.</h2>
-      <p class="mt-2 text-sm text-on-dark/70">Early access teams are being onboarded now.</p>
+      <p class="mt-2 text-sm text-on-dark/70">Early access construction teams are being onboarded now.</p>
       <div class="mt-6 flex flex-wrap items-center justify-center gap-3">
-        <%= link_to "Show your interest", root_path(anchor: "interest"), class: "app-button app-button--primary" %>
+        <%= link_to "Talk to us about early access", root_path(anchor: "interest"), class: "app-button app-button--primary" %>
         <%= link_to "Sign in", sign_in_path, class: "app-button app-button--secondary" %>
       </div>
     </div>
@@ -715,7 +712,7 @@
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-5">
       <div>
         <%= render "shared/brand_logo", size: 30, text_class: "text-xl" %>
-        <p class="mt-2 text-xs text-muted">Cash flow control for project teams.</p>
+        <p class="mt-2 text-xs text-muted">Cash-flow forecasting for construction projects.</p>
       </div>
       <div class="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-semibold text-muted">
         <a href="#features" class="hover:text-foreground">What it does</a>

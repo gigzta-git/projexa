@@ -121,7 +121,7 @@ class LastProjectLandingTest < ActionDispatch::IntegrationTest
     get root_path
 
     assert_response :success
-    assert_select "h1", text: /Know where the cash lands/
+    assert_select "h1", text: /Forecast the cash flow/
     assert_select "a[href=?]", sign_in_path, minimum: 1
   end
 

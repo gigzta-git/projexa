@@ -23,11 +23,11 @@ class LandingPageTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "title", text: /DoshDeck — Cash Flow Forecasting/
     assert_select "meta[name='robots'][content='index, follow']"
-    assert_select "meta[name='description'][content*='cash flow forecasting software']"
+    assert_select "meta[name='description'][content*='cash-flow forecasting software for construction project teams']"
     assert_select "meta[name='keywords'][content*='cashflow tool']"
     assert_select "link[rel='canonical'][href='https://www.doshdeck.com/']"
     assert_select "meta[property='og:title'][content*='DoshDeck']"
-    assert_select "meta[property='og:description'][content*='cash flow forecasting']"
+    assert_select "meta[property='og:description'][content*='cash-flow forecasting']"
     assert_select "meta[property='og:url'][content='https://www.doshdeck.com/']"
     assert_select "meta[property='og:image'][content='https://www.doshdeck.com/og-image.png']"
     assert_select "meta[name='twitter:card'][content='summary_large_image']"
@@ -41,7 +41,7 @@ class LandingPageTest < ActionDispatch::IntegrationTest
     assert_select "h2", text: /Cash flow forecasting questions/
     assert_select "#faq details", count: 6
     assert File.exist?(Rails.root.join("public/og-image.png"))
-    assert_select "h1", text: /Know where the cash lands/
+    assert_select "h1", text: /Forecast the cash flow/
     assert_select "a[href=?]", sign_in_path, minimum: 1
     assert_select "a[href=?]", sign_up_path, count: 0
     assert_select "[data-controller='landing-demo']"
