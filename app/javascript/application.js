@@ -25,7 +25,7 @@ Turbo.config.viewTransitions = true
 // also exactly how often a service worker needs registering.
 const serviceWorkerPath = document.body?.dataset.serviceWorkerPath
 if (serviceWorkerPath && "serviceWorker" in navigator) {
-  navigator.serviceWorker.register(serviceWorkerPath)
+  navigator.serviceWorker.register(serviceWorkerPath, { updateViaCache: "none" })
     .then((registration) => console.log("Service Worker registered with scope:", registration.scope))
     .catch((error) => console.log("Service Worker registration failed:", error))
 }

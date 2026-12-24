@@ -17,6 +17,7 @@ Disallow: /email_verifications
 Disallow: /interests
 Disallow: /up
 Disallow: /ip
+Disallow: /offline
 Disallow: /_sys
 Disallow: /rails
 

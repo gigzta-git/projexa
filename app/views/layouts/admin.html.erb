@@ -8,6 +8,7 @@
   <meta name="theme-color" content="#14263D">
 
   <%= render "shared/favicons" %>
+  <link rel="manifest" href="<%= pwa_manifest_path %>">
 
   <%= csrf_meta_tags %>
   <%= csp_meta_tag %>
@@ -19,7 +20,7 @@
   <%= javascript_importmap_tags %>
 </head>
 
-<body class="h-full bg-page text-foreground font-sans">
+<body class="h-full bg-page text-foreground font-sans" data-service-worker-path="<%= pwa_service_worker_path %>">
   <div class="min-h-full flex flex-col">
   <% projects_active = %w[projects trade_disciplines trades project_delays].include?(controller_name) %>
   <% main_nav_items = [] %>
