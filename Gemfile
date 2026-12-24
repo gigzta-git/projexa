@@ -95,7 +95,7 @@ gem "browser", "~> 6.2"
 
 gem "rails_icons", "~> 1.4"
 
-gem "simplecov", "~> 0.22.0", group: :test
+gem "simplecov", "~> 1.3.2", group: :test
 
 # A request that never finishes holds a Puma thread for ever; with a small pool a
 # handful of those is a denial of service. Rack::Timeout kills them and logs it.
