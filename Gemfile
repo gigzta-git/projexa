@@ -39,7 +39,7 @@ gem "bootsnap", require: false
 
 gem "google-cloud-storage", "~> 1.58"
 
-gem "pagy", "~> 43.2"
+gem "pagy", "~> 43.8"
 
 # Ruby 3.4 no longer ships csv as a default gem, and roo requires it.
 gem "csv", "~> 3.3"
