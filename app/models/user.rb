@@ -210,10 +210,11 @@ class User < ApplicationRecord
 
   # --- Two-factor authentication (TOTP) ---------------------------------------
 
-  # Admins and super admins must always use 2FA; an organization can also
-  # require it for every member and client in its account.
+  # Super admins must always use 2FA. Org admins and members can opt in from
+  # account settings, and an organization can require it for every admin,
+  # member and client in its account.
   def two_factor_required?
-    admin? || super_admin? || organization&.require_two_factor?
+    super_admin? || organization&.require_two_factor?
   end
 
   def two_factor_enabled?

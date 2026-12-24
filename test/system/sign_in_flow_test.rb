@@ -12,7 +12,6 @@ class SignInFlowTest < ApplicationSystemTestCase
     fill_in "Email or username", with: admin.username
     fill_in "Password", with: "Secret1*3*5*"
     click_button "Sign in"
-    complete_two_factor(admin)
 
     assert_current_path admin_dashboard_path, ignore_query: true
     assert_text "Dashboard"
@@ -25,7 +24,6 @@ class SignInFlowTest < ApplicationSystemTestCase
     fill_in "Email or username", with: admin.email
     fill_in "Password", with: "Secret1*3*5*"
     click_button "Sign in"
-    complete_two_factor(admin)
 
     assert_current_path admin_dashboard_path, ignore_query: true
   end
@@ -62,7 +60,6 @@ class SignInFlowTest < ApplicationSystemTestCase
     fill_in "Email or username", with: admin.username
     fill_in "Password", with: "Secret1*3*5*"
     click_button "Sign in"
-    complete_two_factor(admin)
     assert_current_path admin_dashboard_path, ignore_query: true
 
     visit sign_in_path

@@ -42,6 +42,12 @@ Rails.application.routes.draw do
   # Public SEO sitemap.
   get "sitemap.xml", to: "sitemaps#show", defaults: { format: :xml }, as: :sitemap
 
+  # Public legal and contact pages linked from the landing footer.
+  get "terms", to: "public_pages#terms", as: :terms
+  get "privacy", to: "public_pages#privacy", as: :privacy
+  get "refunds", to: "public_pages#refunds", as: :refunds
+  get "contact", to: "public_pages#contact", as: :contact
+
   # Public PWA files: installable manifest, root-scoped service worker and offline fallback.
   get "manifest.webmanifest", to: "pwa#manifest", defaults: { format: :json }, as: :pwa_manifest
   get "service-worker.js", to: "pwa#service_worker", defaults: { format: :js }, as: :pwa_service_worker
@@ -63,6 +69,9 @@ Rails.application.routes.draw do
   get  "two_factor/setup", to: "two_factor#setup", as: :two_factor_setup
   post "two_factor/setup", to: "two_factor#enable"
   get  "two_factor/recovery_codes", to: "two_factor#recovery_codes", as: :two_factor_recovery_codes
+  # Signed-in users opting in to two-factor authentication from their account.
+  get  "account/two_factor/setup", to: "two_factor#account_setup", as: :account_two_factor_setup
+  post "account/two_factor/setup", to: "two_factor#account_enable"
 
   # Accepting an invitation sets the first password.
   resources :invitations, only: %i[ edit update ], param: :token

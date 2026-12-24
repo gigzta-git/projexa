@@ -1,0 +1,19 @@
+<% content_for :title, "Contact — DoshDeck" %>
+<% content_for :meta_description, "Get in touch with the DoshDeck team about early access, project setup or support." %>
+<% content_for :canonical_url, "https://www.doshdeck.com/contact" %>
+<% content_for :indexable, true %>
+<% content_for :full_width_main, true %>
+<% content_for :landing_page, true %>
+
+<div class="bg-background text-foreground">
+  <%= render "public_pages/header" %>
+  <main class="max-w-3xl mx-auto px-4 sm:px-6 py-12">
+    <p class="text-[11px] font-bold uppercase tracking-[.14em] text-accent-strong">Contact</p>
+    <h1 class="mt-2 text-3xl sm:text-4xl font-extrabold tracking-[-0.03em] text-foreground">Contact</h1>
+    <div class="mt-6 space-y-4 text-sm text-muted leading-relaxed">
+      <p>Questions about DoshDeck, early access or getting your first construction project set up? Email us at <a href="mailto:doshdeck@gmail.com" class="font-semibold text-teal-dark hover:underline">doshdeck@gmail.com</a>.</p>
+      <p>For early access, you can also use the <a href="<%= root_path(anchor: "interest") %>" class="font-semibold text-teal-dark hover:underline">early-access form on the home page</a> and we'll get back to you.</p>
+    </div>
+  </main>
+  <%= render "public_pages/footer" %>
+</div>

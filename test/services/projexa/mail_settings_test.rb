@@ -33,8 +33,7 @@ class Projexa::MailSettingsTest < ActiveSupport::TestCase
     session = ActionDispatch::Integration::Session.new(Rails.application)
     admin = users(:admin_user)
     session.post "/sign_in", params: { email: admin.email, password: "Secret1*3*5*" }
-    secret = admin.reload.ensure_two_factor_secret!
-    session.post "/two_factor/setup", params: { code: ROTP::TOTP.new(secret).now }
+    session.follow_redirect!
     session.get "/admin/dashboard"
     session.response.body
   end

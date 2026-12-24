@@ -105,6 +105,20 @@
         <%= link_to "Change", edit_identity_email_path, class: "app-button app-button--secondary" %>
       </div>
 
+      <div class="py-3 flex items-center justify-between gap-4">
+        <div>
+          <p class="font-medium text-foreground">Two-factor authentication (2FA)</p>
+          <p class="form-help">
+            <%= @user.two_factor_enabled? ? "Enabled with an authenticator app." : "Optional — add an authenticator app code at sign-in." %>
+          </p>
+        </div>
+        <% if @user.two_factor_enabled? %>
+          <span class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-surface-2 text-muted border border-border">Enabled</span>
+        <% else %>
+          <%= link_to "Set up", account_two_factor_setup_path, class: "app-button app-button--secondary" %>
+        <% end %>
+      </div>
+
       <div class="py-3 flex items-center justify-between">
         <div>
           <p class="font-medium text-foreground">Organization</p>
