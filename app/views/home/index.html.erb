@@ -59,7 +59,7 @@
       </nav>
       <div class="flex items-center gap-2">
         <%= link_to "Sign in", sign_in_path, class: "hidden sm:inline-flex app-button app-button--secondary" %>
-        <%= link_to "Talk to us about early access", root_path(anchor: "interest"), class: "inline-flex app-button app-button--primary" %>
+        <%= link_to "Talk to us about early access", root_path(anchor: "interest"), class: "hidden lg:inline-flex app-button app-button--primary" %>
       </div>
     </div>
   </header>
@@ -400,10 +400,10 @@
   </section>
 
   <section class="border-b border-border/60 bg-surface">
-    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-5 flex flex-wrap items-center justify-center gap-2 text-xs font-semibold text-muted">
-      <span class="mr-1 text-muted">Built for</span>
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-5 grid grid-cols-2 gap-2 text-[11px] sm:text-xs font-semibold text-muted sm:flex sm:flex-wrap sm:items-center sm:justify-center">
+      <span class="col-span-2 text-center sm:col-auto sm:mr-1">Built for</span>
       <% [ "Construction & contracting", "Builders & head contractors", "Commercial construction", "Civil & infrastructure", "Fit-out & refurbishment", "Construction project teams" ].each do |label| %>
-        <span class="rounded-full border border-border/70 bg-background px-3 py-1"><%= label %></span>
+        <span class="flex items-center justify-center rounded-full border border-border/70 bg-background px-2.5 py-1 text-center leading-snug sm:px-3"><%= label %></span>
       <% end %>
     </div>
   </section>
