@@ -6,8 +6,12 @@ require "application_system_test_case"
 # Turbo in play: a redirect out of a Turbo form is fetched once by Turbo and then
 # loaded again by the browser, and a second render used to swallow the message.
 class FlashVisibilityTest < ApplicationSystemTestCase
+  setup do
+    Capybara.reset_sessions!
+  end
+
   test "signing in shows the confirmation" do
-    user = users(:admin_user)
+    user = users(:verified_user)
 
     visit sign_in_path
     fill_in "Email or username", with: user.email
@@ -22,7 +26,7 @@ class FlashVisibilityTest < ApplicationSystemTestCase
   test "the toast floats over the page on a phone instead of pushing it down" do
     resize_to(390, 844) do
     visit sign_in_path
-    fill_in "Email or username", with: users(:admin_user).email
+    fill_in "Email or username", with: users(:verified_user).email
     fill_in "Password", with: "Secret1*3*5*"
     click_button "Sign in"
 
@@ -32,11 +36,11 @@ class FlashVisibilityTest < ApplicationSystemTestCase
   end
 
   test "signing out shows the confirmation on the sign-in page" do
-    sign_in_as users(:admin_user)
+    sign_in_as users(:verified_user)
 
     # The "Signed in" toast sits over the sign-out button until it times out.
     page.execute_script("document.querySelectorAll('#flash-messages button').forEach((b) => b.click())")
-    within("form[action^='/sessions/']") { click_on "Sign out" }
+    find("button[title='Sign out']").click
 
     # The redirect lands on the sign-in page; wait for that page before asking
     # anything about its elements, so Capybara isn't looking at the old document.

@@ -40,8 +40,10 @@ class DevSignInTest < ActionDispatch::IntegrationTest
       assert_equal target, Session.order(:id).last.user
 
       follow_redirect!
+      assert_redirected_to two_factor_setup_path
+      follow_redirect!
       assert_response :success
-      assert_select "h1", text: /Dashboard/i
+      assert_select "h1", text: /Set up two-factor authentication/i
     end
   end
 

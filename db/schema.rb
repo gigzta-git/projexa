@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_01_07_000000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_22_000000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -128,6 +128,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_01_07_000000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.string "currency", default: "AUD", null: false
+    t.boolean "require_two_factor", default: false, null: false
     t.index "lower((name)::text)", name: "index_organizations_on_lower_name", unique: true
   end
 
@@ -506,6 +507,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_01_07_000000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.bigint "last_project_id"
+    t.text "two_factor_secret_ciphertext"
+    t.datetime "two_factor_enabled_at"
+    t.datetime "two_factor_last_used_at"
+    t.text "two_factor_recovery_codes_ciphertext"
     t.index ["created_at"], name: "index_users_on_created_at"
     t.index ["email"], name: "index_users_on_email", unique: true
     t.index ["invited_at"], name: "index_users_on_invited_at"

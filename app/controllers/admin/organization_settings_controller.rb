@@ -24,7 +24,7 @@ module Admin
     private
 
     def organization_settings_params
-      params.require(:organization).permit(:name, :time_zone, :currency, :logo, :remove_logo)
+      params.require(:organization).permit(:name, :time_zone, :currency, :logo, :remove_logo, :require_two_factor)
     end
   end
 end

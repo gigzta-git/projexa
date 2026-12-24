@@ -1,0 +1,43 @@
+<div class="max-w-lg mx-auto px-4 py-10">
+  <div class="rounded-2xl bg-surface border border-card-border shadow-panel p-6 sm:p-8 space-y-5">
+    <div class="text-center space-y-2">
+      <div class="flex justify-center"><%= render "shared/brand_logo", size: 40, text_class: "text-2xl" %></div>
+      <h1 class="text-2xl font-bold text-foreground tracking-tight">Set up two-factor authentication</h1>
+      <p class="text-sm text-muted">
+        Scan this QR code with an authenticator app, then enter the 6-digit code it shows.
+        <% if @user.admin? || @user.super_admin? %>
+          Two-factor authentication is required for admin accounts.
+        <% elsif @user.organization&.require_two_factor? %>
+          Your organization requires two-factor authentication.
+        <% end %>
+      </p>
+    </div>
+
+    <% if @error.present? %>
+      <div role="alert" class="rounded-xl border border-danger/40 bg-danger/10 px-3 py-2.5 text-sm text-danger-ink">
+        <%= @error %>
+      </div>
+    <% end %>
+
+    <div class="flex justify-center">
+      <div class="rounded-2xl border border-border bg-white p-3 w-56 h-56 [&>svg]:w-full [&>svg]:h-full">
+        <%= raw @qr_svg %>
+      </div>
+    </div>
+
+    <div class="rounded-xl border border-border bg-background/60 p-3 text-center">
+      <p class="text-[11px] font-bold uppercase tracking-wider text-muted">Or enter this setup key</p>
+      <code class="mt-1 block text-sm font-semibold tracking-wider text-foreground break-all"><%= @secret.scan(/.{4}/).join(" ") %></code>
+    </div>
+
+    <%= form_with url: two_factor_setup_path, method: :post, class: "space-y-4" do |form| %>
+      <div>
+        <%= label_tag :code, "6-digit code from your authenticator app", class: "form-label" %>
+        <%= text_field_tag :code, nil, required: true, autofocus: true, autocomplete: "one-time-code",
+              inputmode: "numeric", placeholder: "123456",
+              class: "form-control w-full px-3.5 py-2.5 text-base text-center tracking-widest" %>
+      </div>
+      <%= form.submit "Verify and enable", class: "app-button app-button--primary app-button--block" %>
+    <% end %>
+  </div>
+</div>

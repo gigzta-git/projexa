@@ -37,7 +37,7 @@ class Projexa::ErrorNotificationsTest < ActiveSupport::TestCase
     n = notifier({ "ERROR_EMAIL" => "oncall@example.com", "MAIL_FROM" => "admin@example.com" })
 
     assert_equal "admin@example.com", n.email_options[:sender_address]
-    assert_equal "[Projexa] ", n.email_options[:email_prefix]
+    assert_equal "[DoshDeck] ", n.email_options[:email_prefix]
   end
 
   test "the noisy exceptions are ignored, and a real bug is not" do

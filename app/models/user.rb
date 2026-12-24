@@ -208,7 +208,104 @@ class User < ApplicationRecord
   # What the audit trail prints for this person.
   def audit_label = username
 
+  # --- Two-factor authentication (TOTP) ---------------------------------------
+
+  # Admins and super admins must always use 2FA; an organization can also
+  # require it for every member and client in its account.
+  def two_factor_required?
+    admin? || super_admin? || organization&.require_two_factor?
+  end
+
+  def two_factor_enabled?
+    two_factor_enabled_at.present? && two_factor_secret.present?
+  end
+
+  def two_factor_secret
+    Projexa::SecretBox.decrypt(two_factor_secret_ciphertext)
+  end
+
+  def two_factor_secret=(value)
+    self.two_factor_secret_ciphertext = Projexa::SecretBox.encrypt(value)
+  end
+
+  def two_factor_recovery_codes
+    Projexa::SecretBox.decrypt(two_factor_recovery_codes_ciphertext)
+  end
+
+  def two_factor_recovery_codes=(value)
+    self.two_factor_recovery_codes_ciphertext = Projexa::SecretBox.encrypt(value)
+  end
+
+  def ensure_two_factor_secret!
+    return two_factor_secret if two_factor_secret.present?
+
+    self.two_factor_secret = ROTP::Base32.random_base32(32)
+    save!
+    two_factor_secret
+  end
+
+  def two_factor_provisioning_uri
+    ROTP::TOTP.new(two_factor_secret, issuer: "DoshDeck").provisioning_uri(email.presence || username)
+  end
+
+  def verify_otp_code(code)
+    return nil if code.blank? || two_factor_secret.blank?
+
+    timestamp = totp.verify(code.to_s.gsub(/\s+/, ""), drift_ahead: 30, drift_behind: 30,
+                                                          after: two_factor_last_used_at)
+    return nil unless timestamp
+
+    update_column(:two_factor_last_used_at, Time.zone.at(timestamp))
+    timestamp
+  end
+
+  def verify_second_factor(code)
+    normalized = code.to_s.strip
+    if normalized.match?(/\A\d{6}\z/)
+      verify_otp_code(normalized)
+    else
+      use_recovery_code(normalized)
+    end
+  end
+
+  def enable_two_factor!
+    codes = Array.new(8) { SecureRandom.hex(4).upcase.scan(/.{4}/).join("-") }
+    records = codes.map do |code|
+      salt = SecureRandom.hex(16)
+      { "salt" => salt, "digest" => OpenSSL::Digest::SHA256.hexdigest("#{salt}#{normalize_recovery_code(code)}") }
+    end
+    update!(two_factor_enabled_at: Time.current, two_factor_recovery_codes: records.to_json)
+    codes
+  end
+
+  def use_recovery_code(code)
+    normalized = normalize_recovery_code(code)
+    return false if normalized.blank?
+
+    records = JSON.parse(two_factor_recovery_codes.presence || "[]")
+    index = records.index do |record|
+      ActiveSupport::SecurityUtils.secure_compare(
+        record["digest"].to_s,
+        OpenSSL::Digest::SHA256.hexdigest("#{record['salt']}#{normalized}")
+      )
+    end
+    return false unless index
+
+    records.delete_at(index)
+    update_column(:two_factor_recovery_codes_ciphertext, Projexa::SecretBox.encrypt(records.to_json))
+    true
+  end
+
   private
+
+  def totp
+    ROTP::TOTP.new(two_factor_secret, issuer: "DoshDeck")
+  end
+
+  def normalize_recovery_code(code)
+    code.to_s.strip.upcase.delete("-").delete(" ")
+  end
+
 
   def super_admin_has_no_organization
     errors.add(:organization, "must be blank for a super admin") if organization_id.present?

@@ -25,6 +25,7 @@ class LastProjectLandingTest < ApplicationSystemTestCase
     fill_in "Email or username", with: @admin.username
     fill_in "Password", with: "Secret1*3*5*"
     click_button "Sign in"
+    complete_two_factor(@admin)
 
     assert_current_path new_project_cash_flow_path(@project), ignore_query: true
     assert_selector "h1", text: "Create your first cash flow"

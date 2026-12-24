@@ -1,0 +1,20 @@
+<div class="max-w-lg mx-auto px-4 py-10">
+  <div class="rounded-2xl bg-surface border border-card-border shadow-panel p-6 sm:p-8 space-y-5">
+    <div>
+      <p class="text-[11px] font-bold uppercase tracking-[.12em] text-accent-strong">Two-factor authentication</p>
+      <h1 class="mt-1 text-2xl font-bold text-foreground tracking-tight">Save your recovery codes</h1>
+      <p class="mt-2 text-sm text-muted">
+        If you lose access to your authenticator app, each recovery code can be used once to sign in.
+        Store them somewhere safe — they will only be shown once.
+      </p>
+    </div>
+
+    <div class="grid grid-cols-2 gap-2 rounded-xl border border-border bg-background/60 p-4">
+      <% @recovery_codes.each do |code| %>
+        <code class="rounded-lg border border-border bg-surface px-2 py-1.5 text-center text-sm font-semibold tracking-wider text-foreground"><%= code %></code>
+      <% end %>
+    </div>
+
+    <%= link_to "Continue to DoshDeck", @continue_path, class: "app-button app-button--primary app-button--block" %>
+  </div>
+</div>

@@ -51,7 +51,7 @@ module Projexa
 
     def email_options
       {
-        email_prefix: "[Projexa] ",
+        email_prefix: "[DoshDeck] ",
         sender_address: sender,
         exception_recipients: recipients,
         delivery_method: :smtp

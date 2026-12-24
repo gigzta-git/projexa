@@ -52,6 +52,13 @@ Rails.application.routes.draw do
 
   resources :sessions, only: [ :destroy ]
 
+  # Two-factor authentication: challenge after password sign-in and first-time setup.
+  get  "two_factor", to: "two_factor#show", as: :two_factor
+  post "two_factor", to: "two_factor#verify"
+  get  "two_factor/setup", to: "two_factor#setup", as: :two_factor_setup
+  post "two_factor/setup", to: "two_factor#enable"
+  get  "two_factor/recovery_codes", to: "two_factor#recovery_codes", as: :two_factor_recovery_codes
+
   # Accepting an invitation sets the first password.
   resources :invitations, only: %i[ edit update ], param: :token
 

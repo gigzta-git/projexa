@@ -109,3 +109,7 @@ gem "chartkick", "~> 5.3"
 
 # Proof-of-work CAPTCHA for the public interest form.
 gem "altcha", "~> 3.1"
+
+# TOTP two-factor authentication and setup QR codes.
+gem "rotp", "~> 6.3"
+gem "rqrcode", "~> 2.2"

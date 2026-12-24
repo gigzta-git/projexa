@@ -47,7 +47,22 @@ module ActiveSupport
       # the new login. reset! is a no-op guard for non-integration contexts.
       reset! if respond_to?(:reset!)
       post sign_in_url, params: { email: user.email.presence || user.username, password: password }
+
+      complete_two_factor!(user) if response.redirect? && URI.parse(response.location).path == two_factor_path
       user
+    end
+
+    # Complete the pending 2FA challenge/setup after posting sign-in credentials.
+    def complete_two_factor!(user)
+      user.reload
+      if user.two_factor_enabled?
+        # Allow a second sign-in in the same test run even within one TOTP window.
+        user.update_column(:two_factor_last_used_at, 1.minute.ago)
+        post two_factor_path, params: { code: ROTP::TOTP.new(user.two_factor_secret).now }
+      else
+        secret = user.ensure_two_factor_secret!
+        post two_factor_setup_path, params: { code: ROTP::TOTP.new(secret).now }
+      end
     end
   end
 end
