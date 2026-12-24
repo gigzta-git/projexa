@@ -249,4 +249,10 @@ class ApplicationController < ActionController::Base
     @noindex = true
     response.headers["X-Robots-Tag"] = "noindex, nofollow"
   end
+
+  # Public HTML pages have no JSON/XML representation; treat other formats as an
+  # unacceptable request instead of raising MissingTemplate and emailing an error.
+  def require_html_format
+    head :not_acceptable unless request.format.html?
+  end
 end
