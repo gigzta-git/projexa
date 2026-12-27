@@ -31,10 +31,23 @@ module ProjectSummaryGrid
     # Certificates are project facts: the summary panel and the difference flags
     # render on both sides so switching Forecast/Baseline only changes the numbers.
     @confirmed_certificates = @project.payment_certificates.confirmed.latest_first.to_a
+    @confirmed_progress_claims = @project.progress_claims.confirmed.latest_first
+                                        .includes(:lines, :certified_by_certificate).to_a
+    @uncertified_progress_claims = @confirmed_progress_claims.reject do |claim|
+      claim.certified? || @confirmed_certificates.any? { |certificate| claim.covered_by_certificate?(certificate) }
+    end
     @certificate_differences = @confirmed_certificates
                                .reject { |cert| cert.difference_cents.zero? }
                                .group_by { |cert| cert.payment_due_on.beginning_of_month }
     @side_total_cents = @side == :baseline ? @result.baseline_total_cents : @result.forecast_total_cents
+    @summary_admin = Current.user&.staff? || false
+    @summary_current_month = Date.current.beginning_of_month
+    @certified_months = @result.certified_actual_by_month.keys.to_set
+    @percentage_month_set = @result.months.select do |month|
+      month >= @summary_current_month && !@certified_months.include?(month)
+    end.to_set
+    @percent_basis_cents = @result.remaining_uncertified_total_cents(side: @side, current_month: @summary_current_month)
+    @claimed_months_by_trade = @side == :forecast ? (@result.progress_claim_months_by_trade || {}) : {}
     @over_budget_rows = over_budget_rows
   end
 

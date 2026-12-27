@@ -215,7 +215,7 @@ class SummaryInlineEditTest < ApplicationSystemTestCase
     assert_equal 600_000_00, formwork.reload.total_cents
   end
 
-  test "a percentage above the trade total shows an inline error and is not submitted" do
+  test "a high valid percentage balances within the trade total" do
     second = @project.trade_disciplines.find_by!(code: "structure").trades.create!(
       name: "Prelims", starts_on: Date.new(2027, 1, 4), finishes_on: Date.new(2027, 1, 31)
     )
@@ -225,14 +225,12 @@ class SummaryInlineEditTest < ApplicationSystemTestCase
 
     formwork = @project.trades.find_by!(name: "Formwork")
     find("tr#summary-trade-#{formwork.id} button[title='Click to edit Feb 2027']").click
-    cell = "td#summary-cell-#{formwork.id}-2027-02-01"
     input = find("input[aria-label='Formwork Feb 2027 percentage']")
     input.set("90")
     input.send_keys(:enter)
 
-    assert_selector "#{cell} [data-inline-cell-target='error']", visible: true, text: /exceed the trade's total/
-    assert_selector "input[aria-label='Formwork Feb 2027 percentage']", visible: true
-    assert_equal 600_000_00, @project.trades.find_by!(name: "Formwork").reload.total_cents
+    assert_text "90%", wait: 5
+    assert_equal 600_000_00, formwork.reload.total_cents
 
     visit summary_project_path(@project, side: "baseline", cells: "amount")
   end

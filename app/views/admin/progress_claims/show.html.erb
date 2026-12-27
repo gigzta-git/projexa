@@ -1,0 +1,135 @@
+<div class="space-y-6">
+  <div class="flex flex-wrap items-center justify-between gap-4">
+    <div class="flex items-center gap-3">
+      <div>
+        <p class="text-xs font-semibold uppercase tracking-wider text-muted">
+          <%= link_to @project.name, project_home_path, class: "hover:text-accent-strong" %> ·
+          <%= link_to "Claims", project_payment_certificates_path(@project), class: "hover:text-accent-strong" %>
+        </p>
+        <h1 class="text-2xl font-bold text-foreground tracking-tight mt-1">Progress Claim No. <%= @claim.number %></h1>
+        <p class="text-sm text-muted mt-1">
+          Reference date <%= @claim.reference_date.strftime("%d %b %Y") %>
+          <% if @claim.payment_due_on.present? %> · payment due <%= @claim.payment_due_on.strftime("%d %b %Y") %><% end %>
+          · <%= @claim.status_label %>
+        </p>
+      </div>
+    </div>
+    <div class="flex flex-wrap items-center gap-2">
+      <% if @claim.draft? %>
+        <%= button_to "Confirm progress claim", confirm_project_progress_claim_path(@project, @claim), method: :post,
+              class: "app-button app-button--primary" %>
+        <% if !Current.user.client? || @claim.imported_by_id == Current.user.id %>
+          <%= button_to "Discard draft", project_progress_claim_path(@project, @claim), method: :delete,
+                form: { data: { turbo_confirm: "Discard Progress Claim No. #{@claim.number}? Nothing has been applied to the forecast." } },
+                class: "app-button app-button--danger" %>
+        <% end %>
+      <% elsif !Current.user.client? %>
+        <%= button_to "Remove claim", project_progress_claim_path(@project, @claim), method: :delete,
+              form: { data: { turbo_confirm: "Remove Progress Claim No. #{@claim.number}? The forecast will be recalculated." } },
+              class: "app-button app-button--danger" %>
+      <% end %>
+    </div>
+  </div>
+
+  <% if @claim.draft? %>
+    <section class="rounded-2xl border border-amber-border bg-amber-bg shadow-panel p-4">
+      <h2 class="text-sm font-bold uppercase tracking-wider text-amber-text">Draft — review before applying</h2>
+      <p class="text-sm text-amber-ink mt-1">
+        Nothing has been applied to the forecast yet. Check the matched trades below, then press
+        <span class="font-semibold">Confirm progress claim</span> to reduce the forecast from
+        <%= @claim.claim_month.strftime("%b %Y") %> forward by the uncertified This Month Claim values.
+        <% if @claim.unmatched_this_month_cents.positive? %>
+          <span class="block mt-1 font-semibold"><%= cash(@claim.unmatched_this_month_cents, @project) %> is not matched to a trade and will not reduce the forecast.</span>
+        <% end %>
+      </p>
+    </section>
+  <% elsif @claim.certified? %>
+    <section class="rounded-2xl border border-accent/40 bg-accent/5 shadow-panel p-4">
+      <h2 class="text-sm font-bold uppercase tracking-wider text-teal-dark">Certified by <%= link_to @claim.certified_by_certificate.label, project_payment_certificate_path(@project, @claim.certified_by_certificate), class: "hover:underline" %></h2>
+      <p class="text-sm text-navy-soft mt-1">
+        This progress claim no longer reduces the forecast — the confirmed payment certificate's assessed actuals
+        and re-spread remainder drive the forecast instead.
+      </p>
+    </section>
+  <% else %>
+    <section class="rounded-2xl border border-warning/40 bg-warning/10 shadow-panel p-4">
+      <h2 class="text-sm font-bold uppercase tracking-wider text-warning-ink">Uncertified — reducing the forecast</h2>
+      <p class="text-sm text-navy-soft mt-1">
+        <%= cash(@claim.matched_this_month_cents, @project) %> of uncertified This Month Claim values reduce the matched
+        trades' forecast from <%= @claim.claim_month.strftime("%b %Y") %> forward until a payment certificate for this
+        claim is uploaded and confirmed. Confirming that certificate marks this claim certified and replaces the
+        reduction with the assessor's assessed actuals.
+      </p>
+    </section>
+  <% end %>
+
+  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+    <div class="p-4 rounded-2xl bg-surface border border-card-border border-t-[3px] border-t-teal shadow-panel">
+      <p class="text-[10px] font-medium uppercase tracking-wider text-navy-soft">This Month Claim</p>
+      <p class="text-xl font-bold text-navy mt-1"><%= cash(@claim.this_month_claim_cents, @project) %></p>
+      <p class="text-xs text-navy-soft mt-1">certified after the payment certificate</p>
+    </div>
+    <div class="p-4 rounded-2xl bg-surface border border-card-border border-t-[3px] border-t-teal shadow-panel">
+      <p class="text-[10px] font-medium uppercase tracking-wider text-navy-soft">Claimed to date</p>
+      <p class="text-xl font-bold text-navy mt-1"><%= cash(@claim.claimed_to_date_cents, @project) %></p>
+    </div>
+    <div class="p-4 rounded-2xl bg-surface border border-card-border border-t-[3px] border-t-teal shadow-panel">
+      <p class="text-[10px] font-medium uppercase tracking-wider text-navy-soft">Previously approved</p>
+      <p class="text-xl font-bold text-navy mt-1"><%= cash(@claim.previously_approved_cents, @project) %></p>
+    </div>
+    <div class="p-4 rounded-2xl bg-surface border border-card-border border-t-[3px] border-t-teal shadow-panel">
+      <p class="text-[10px] font-medium uppercase tracking-wider text-navy-soft">Contract total (excl GST)</p>
+      <p class="text-xl font-bold text-navy mt-1"><%= cash(@claim.contract_total_cents, @project) %></p>
+    </div>
+  </div>
+
+  <section class="rounded-2xl bg-surface border border-card-border shadow-panel overflow-hidden">
+    <div class="px-4 py-3 bg-card-head border-b border-card-border flex flex-wrap items-center justify-between gap-2">
+      <h2 class="text-xs font-bold uppercase tracking-wider text-navy">Progress claim lines</h2>
+      <span class="text-xs text-navy-soft">
+        <%= pluralize(@lines.size, "line") %> · <%= @claim.matched_this_month_cents.zero? ? "no matched value" : "#{cash(@claim.matched_this_month_cents, @project)} matched" %>
+      </span>
+    </div>
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm">
+        <thead class="bg-surface-2/60 text-left">
+          <tr>
+            <th class="px-4 py-2 text-[10px] font-bold uppercase tracking-wider text-foreground">Code</th>
+            <th class="px-4 py-2 text-[10px] font-bold uppercase tracking-wider text-foreground">Description</th>
+            <th class="px-4 py-2 text-[10px] font-bold uppercase tracking-wider text-foreground text-right">Contract sum</th>
+            <th class="px-4 py-2 text-[10px] font-bold uppercase tracking-wider text-foreground text-right">Claimed to date</th>
+            <th class="px-4 py-2 text-[10px] font-bold uppercase tracking-wider text-foreground text-right">Previously approved</th>
+            <th class="px-4 py-2 text-[10px] font-bold uppercase tracking-wider text-foreground text-right">This month claim</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-border">
+          <% @lines.each do |line| %>
+            <tr class="<%= line.this_month_claim_cents.positive? ? "bg-surface-2/20" : "hover:bg-surface-2/40" %>">
+              <td class="px-4 py-2 text-xs text-navy-soft whitespace-nowrap"><%= line.code.presence || "—" %></td>
+              <td class="px-4 py-2 text-xs text-navy">
+                <% if line.trade %>
+                  <%= link_to line.description, project_trade_path(@project, line.trade), class: "font-semibold text-accent-strong hover:underline" %>
+                <% else %>
+                  <%= line.description %>
+                  <span class="ml-1 text-[10px] font-semibold uppercase tracking-wider text-amber-text">not matched</span>
+                <% end %>
+              </td>
+              <td class="px-4 py-2 text-xs text-navy-soft text-right whitespace-nowrap tabular-nums"><%= cash(line.contract_sum_cents, @project) %></td>
+              <td class="px-4 py-2 text-xs text-navy-soft text-right whitespace-nowrap tabular-nums"><%= cash(line.claimed_to_date_cents, @project) %></td>
+              <td class="px-4 py-2 text-xs text-navy-soft text-right whitespace-nowrap tabular-nums"><%= cash(line.previously_approved_cents, @project) %></td>
+              <td class="px-4 py-2 text-xs text-right whitespace-nowrap tabular-nums <%= line.this_month_claim_cents.positive? ? "font-semibold text-navy" : "text-muted" %>">
+                <%= line.this_month_claim_cents.zero? ? "—" : cash(line.this_month_claim_cents, @project) %>
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+        <tfoot class="bg-surface-2/60 font-bold text-navy">
+          <tr>
+            <td class="px-4 py-2 text-xs" colspan="5">Total</td>
+            <td class="px-4 py-2 text-xs text-right whitespace-nowrap tabular-nums"><%= cash(@claim.this_month_claim_cents, @project) %></td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+  </section>
+</div>

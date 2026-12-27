@@ -538,7 +538,7 @@ class AdminTradeShowTest < ActionDispatch::IntegrationTest
     assert_select "a[href=?]", project_trade_path(@project, @trade), text: "Painting"
   end
 
-  test "linked programme activities and the recorded delays that hit it are listed" do
+  test "linked programme activities show under the trade on Trade disciplines, not the trade page" do
     activity = @project.activities.create!(name: "Painting Level 3", starts_on: Date.new(2027, 2, 1),
                                            finishes_on: Date.new(2027, 4, 30), outline_level: 3)
     @trade.activity_links.create!(activity: activity, origin: "manual")
@@ -547,12 +547,18 @@ class AdminTradeShowTest < ActionDispatch::IntegrationTest
                             finishes_on: Date.new(2027, 2, 28), days_lost: 5, scope: "project")
 
     get project_trade_path(@project, @trade)
-
     assert_response :success
-    assert_select "p", text: /Painting Level 3/
+    assert_select "p", text: /Painting Level 3/, count: 0
     assert_match(/from the programme/, response.body)
     assert_select "p", text: /Wet week/
     assert_match(/5 days/, response.body)
+
+    get project_trade_disciplines_path(@project, open_trade: @trade.id)
+    assert_response :success
+    assert_select "tr[data-programme-activity-row='#{activity.id}']", text: /Painting Level 3/
+    assert_select "tr[data-programme-activity-row='#{activity.id}']", text: /manual/
+    assert_select "tr[data-programme-activity-row='#{activity.id}'] form[action^=?]",
+                  project_trade_activity_link_path(@project, @trade, @trade.activity_links.sole)
   end
 
   test "a trade with no money says so rather than failing" do
@@ -562,7 +568,7 @@ class AdminTradeShowTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_select "p", text: /No money on this trade yet/
-    assert_select "p", text: /No programme activities linked/
+    assert_select "form[action=?]", project_trade_activity_links_path(@project, empty), count: 0
   end
 
   test "another organization's trade is not reachable" do
@@ -592,8 +598,10 @@ class AdminTradeActivityLinkingTest < ActionDispatch::IntegrationTest
                                          finishes_on: Date.new(2028, 10, 31), outline_level: 3)
   end
 
-  test "searching the programme on the trade page finds unlinked activities" do
-    get project_trade_path(@project, @trade), params: { activity_query: "frp" }
+  test "searching the programme on Trade disciplines finds unlinked activities" do
+    get project_trade_disciplines_path(@project), params: {
+      activity_query: "frp", search_trade_id: @trade.id, open_trade: @trade.id
+    }
 
     assert_response :success
     assert_select "p", text: /FRP Level 3/
@@ -604,7 +612,7 @@ class AdminTradeActivityLinkingTest < ActionDispatch::IntegrationTest
   test "linking an activity by hand dates the trade and marks the link manual" do
     post project_trade_activity_links_path(@project, @trade, activity_id: @frp3.id)
 
-    assert_redirected_to project_trade_path(@project, @trade)
+    assert_redirected_to project_trade_disciplines_path(@project, open_trade: @trade.id)
     link = @trade.activity_links.find_by!(activity: @frp3)
     assert_equal "manual", link.origin
     assert_equal Date.new(2027, 2, 1), @trade.reload.starts_on
@@ -639,7 +647,7 @@ class AdminTradeActivityLinkingTest < ActionDispatch::IntegrationTest
 
     delete project_trade_activity_link_path(@project, @trade, link)
 
-    assert_redirected_to project_trade_path(@project, @trade)
+    assert_redirected_to project_trade_disciplines_path(@project, open_trade: @trade.id)
     assert_equal [ @frp3.id ], @trade.reload.activities.pluck(:id)
     assert_equal Date.new(2027, 3, 31), @trade.finishes_on
   end
@@ -658,9 +666,11 @@ class AdminTradeActivityLinkingTest < ActionDispatch::IntegrationTest
   test "linked activities drop out of the search results" do
     post project_trade_activity_links_path(@project, @trade, activity_id: @frp3.id)
 
-    get project_trade_path(@project, @trade), params: { activity_query: "frp" }
+    get project_trade_disciplines_path(@project), params: {
+      activity_query: "frp", search_trade_id: @trade.id, open_trade: @trade.id
+    }
 
-    # FRP Level 3 appears once (in the linked list), FRP Level 4 once (as a search hit).
+    # FRP Level 3 appears once (in the linked rows), FRP Level 4 once (as a search hit).
     assert_select "p", text: /FRP Level 4/, count: 1
     assert_select "p", text: /FRP Level 3/, count: 1
   end

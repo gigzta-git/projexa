@@ -48,7 +48,7 @@
   .import-progress-fill { width: 100%; animation: none; opacity: 0.5; }
 }
 
-/* The current calendar month gets its own warm gold column, distinct from the red
+/* The current calendar month gets its own warm gold column, distinct from the green
  * locked past months and the white future months. */
 .summary-month-current {
   background-color: #F3D68B !important;
@@ -107,26 +107,48 @@
   .summary-cell-edited { animation: none; }
 }
 
-/* Past months on the Baseline grid are locked: a cool slate wash marks the elapsed
- * months whose cells can no longer be edited inline. */
+/* Past months are locked: a green wash marks the elapsed months whose cells can
+ * no longer be edited inline. */
 .summary-month-past {
-  background-color: #F1C6C6 !important;
-  box-shadow: inset 0 0 0 1px rgb(166 63 59 / 0.28);
-  color: #7A2B28 !important;
+  background-color: #BFE8D1 !important;
+  box-shadow: inset 0 0 0 1px rgb(27 115 83 / 0.30);
+  color: #14553F !important;
 }
 
 .summary-cell-past {
-  background-color: #F8DDDD !important;
-  box-shadow: inset 0 0 0 1px rgb(166 63 59 / 0.20);
+  background-color: #E1F4E8 !important;
+  box-shadow: inset 0 0 0 1px rgb(27 115 83 / 0.20);
   cursor: not-allowed;
 }
 
 .summary-cell-past:hover {
-  background-color: #F8DDDD !important;
+  background-color: #E1F4E8 !important;
 }
 
 .summary-cell-past svg {
-  color: #A63F3B;
+  color: #1B7353;
+}
+
+/* Admins can still edit past/certified months: keep the green shading without
+ * the locked cursor. */
+.summary-cell-past-editable {
+  background-color: #E1F4E8 !important;
+  box-shadow: inset 0 0 0 1px rgb(27 115 83 / 0.20);
+}
+
+.summary-cell-past-editable:hover {
+  background-color: #E1F4E8 !important;
+}
+
+/* Claimed progress-claim month cells show the claimed (uncertified) amount. */
+.summary-cell-claimed {
+  background-color: #FFF0CD !important;
+  box-shadow: inset 0 0 0 1px rgb(180 120 25 / 0.45);
+  cursor: not-allowed;
+}
+
+.summary-cell-claimed:hover {
+  background-color: #FFF0CD !important;
 }
 
 /* Over budget: a trade whose edited monthly sum exceeds its imported/entered budget

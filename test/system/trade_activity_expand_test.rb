@@ -33,7 +33,7 @@ class TradeActivityExpandTest < ApplicationSystemTestCase
 
     find(button).click
     assert_selector panel, visible: :visible
-    assert_selector "#{panel} li", text: /Levels 1-2/
+    assert_selector "#{panel}", text: /Levels 1-2/
     assert_selector "#{button}[aria-expanded='true']"
     assert_selector "#{button}[aria-label='Hide activities for Formwork']"
 
@@ -53,9 +53,9 @@ class TradeActivityExpandTest < ApplicationSystemTestCase
     assert_selector panel, visible: :hidden
     find(button).click
     assert_selector panel, visible: :visible
-    assert_selector "#{panel} li", text: /Levels 1-2/
+    assert_selector "#{panel}", text: /Levels 1-2/
     activity_path = edit_project_trade_activity_path(@project, @trade, @activity)
-    assert_selector "#{panel} li a[href^='#{activity_path}']", text: "Levels 1-2"
+    assert_selector "#{panel} a[href^='#{activity_path}']", text: "Levels 1-2"
   end
 
   test "returning to Trade disciplines remembers the expanded discipline and trade activities" do

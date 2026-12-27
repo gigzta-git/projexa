@@ -83,7 +83,7 @@ export default class extends Controller {
       const total = Number(this.element.dataset.inlineCellSideTotalCents)
       const cap = Number(this.element.dataset.inlineCellCapCents)
       if (Number.isFinite(total) && total <= 0 && percentage > 0) {
-        return "The project total is zero — a percentage cannot be applied."
+        return "The remaining uncertified forecast is zero — a percentage cannot be applied."
       }
       if (Number.isFinite(total) && Number.isFinite(cap) &&
           Math.round(percentage * total / 100) > cap) {

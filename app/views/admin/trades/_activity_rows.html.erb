@@ -1,0 +1,172 @@
+<%# locals: (project:, trade:, activities:, return_to:, open_trade: false, programme_links: [], activity_query: nil, activity_results: [], search_trade_id: nil, panel_id: nil, panel_disclosure_id: nil) %>
+<% panel_id ||= "trade-activities-#{trade.id}" %>
+<% panel_disclosure_id ||= trade.id %>
+<% anchor_pending = true %>
+<% capture_anchor = -> { if anchor_pending; anchor_pending = false; raw("id=\"#{panel_id}\"") end } %>
+<% unless Current.user.client? %>
+<%# Upload / replace trade breakdown sits at the top of the expanded trade. %>
+  <tr data-disclosure-target="panel" data-disclosure-id="<%= panel_disclosure_id %>" <%= "hidden" unless open_trade %>
+      class="bg-surface-2/40">
+    <td colspan="5" class="px-2 pt-2">
+      <% if activities.any? %>
+        <div class="flex justify-end">
+          <%= link_to "Upload trade breakdown", new_import_project_trade_activities_path(project, trade, return_to: return_to),
+                class: "app-button app-button--secondary !h-9 !px-3 !text-xs" %>
+        </div>
+      <% else %>
+        <%= form_with url: import_project_trade_activities_path(project, trade), multipart: true,
+              class: "rounded-xl border border-line-mid bg-surface px-3 py-2.5",
+              data: { controller: "import-progress", action: "submit->import-progress#submit",
+                      import_progress_busy_label_value: "Importing…" } do |form| %>
+          <%= hidden_field_tag :return_to, return_to if return_to.present? %>
+          <div class="flex flex-wrap items-end gap-2">
+            <div class="min-w-[16rem] flex-1">
+              <label class="form-label" for="trade_<%= trade.id %>_breakdown_file">Upload trade breakdown (XLSX)</label>
+              <%= file_field_tag :file, id: "trade_#{trade.id}_breakdown_file", accept: ".xlsx", required: true,
+                    class: "form-control w-full px-2.5 py-1.5 text-xs" %>
+              <p class="form-help mt-1">Columns: Activity (or Description), Cost (or Amount), Start, Finish, Spread. Dates can be left blank and added later. If the workbook has multiple tabs, the tab matching this trade’s name is used.</p>
+            </div>
+            <%= form.submit "Upload trade breakdown", class: "app-button app-button--primary !h-9 !px-3 !text-xs",
+                  data: { import_progress_target: "submit" } %>
+          </div>
+          <%= render "admin/shared/import_progress",
+                title: "Uploading trade breakdown…",
+                hint: "Reading the workbook and replacing the trade’s activities — usually a few seconds" %>
+        <% end %>
+      <% end %>
+    </td>
+  </tr>
+<% end %>
+<% activities.each_with_index do |activity, index| %>
+  <tr <%= capture_anchor.call %> data-disclosure-target="panel" data-disclosure-id="<%= panel_disclosure_id %>" <%= "hidden" unless open_trade %>
+      data-trade-activity-row="<%= activity.id %>" class="bg-surface-2/40 hover:bg-surface-2/60">
+    <td class="px-4 py-1.5 pl-9">
+      <div class="min-w-0">
+        <% if Current.user.client? %>
+          <p class="text-xs font-medium text-ink truncate"><%= activity.name %></p>
+        <% else %>
+          <%= link_to edit_project_trade_activity_path(project, trade, activity, return_to: return_to), class: "block group" do %>
+            <p class="text-xs font-medium text-ink truncate group-hover:text-teal-link"><%= activity.name %></p>
+          <% end %>
+        <% end %>
+      </div>
+    </td>
+    <td class="px-4 py-1.5 text-xs text-ink-secondary whitespace-nowrap">
+      <% if Current.user.client? %>
+        <%= activity.window_label %> · <%= activity.spread_label %>
+        <% if activity.spread == "on_date" && activity.occurs_on_date.present? %> · on <%= activity.occurs_on_date.strftime("%d %b %y") %><% end %>
+      <% else %>
+        <%= form_with model: activity, url: project_trade_activity_path(project, trade, activity), method: :patch,
+              class: "inline-date-form", data: { controller: "auto-submit", action: "change->auto-submit#submit" } do |form| %>
+          <%= hidden_field_tag :return_to, return_to if return_to.present? %>
+          <%= hidden_field_tag :inline_dates, "1" %>
+          <div class="flex items-center gap-1.5">
+            <label for="trade_<%= trade.id %>_activity_<%= activity.id %>_starts_on" class="sr-only">Start date</label>
+            <%= form.date_field :starts_on, id: "trade_#{trade.id}_activity_#{activity.id}_starts_on",
+                  class: "form-control !h-8 w-32 px-2 py-1 text-xs" %>
+            <span class="text-ink-secondary">→</span>
+            <label for="trade_<%= trade.id %>_activity_<%= activity.id %>_finishes_on" class="sr-only">Finish date</label>
+            <%= form.date_field :finishes_on, id: "trade_#{trade.id}_activity_#{activity.id}_finishes_on",
+                  class: "form-control !h-8 w-32 px-2 py-1 text-xs" %>
+          </div>
+          <p class="mt-0.5 text-[10px] text-muted">
+            Dates save automatically · <%= activity.spread_label %><% if activity.spread == "on_date" && activity.occurs_on_date.present? %> · on <%= activity.occurs_on_date.strftime("%d %b %y") %><% end %>
+          </p>
+        <% end %>
+      <% end %>
+    </td>
+    <td class="px-4 py-1.5 text-xs text-ink-secondary whitespace-nowrap">—</td>
+    <td class="px-4 py-1.5 text-right text-xs font-semibold text-ink whitespace-nowrap"><%= cash(activity.amount_cents, project) %></td>
+    <td class="px-4 py-1.5 text-right">
+      <% unless Current.user.client? %>
+        <div class="flex items-center justify-end gap-3">
+          <%= link_to "Edit", edit_project_trade_activity_path(project, trade, activity, return_to: return_to),
+                class: "text-xs font-medium text-teal-link hover:underline" %>
+          <%= button_to "Remove", project_trade_activity_path(project, trade, activity, return_to: return_to), method: :delete,
+                form: { data: { turbo_confirm: "Remove #{activity.name}?" } },
+                class: "text-[11px] font-semibold text-ink-secondary hover:text-danger-ink cursor-pointer" %>
+        </div>
+      <% end %>
+    </td>
+  </tr>
+<% end %>
+<% programme_links.each do |link| %>
+  <% activity = link.activity %>
+  <tr <%= capture_anchor.call %> data-disclosure-target="panel" data-disclosure-id="<%= panel_disclosure_id %>" <%= "hidden" unless open_trade %>
+      data-programme-activity-row="<%= activity.id %>" class="bg-surface-2/40 hover:bg-surface-2/60">
+    <td class="px-4 py-1.5 pl-9">
+      <p class="text-xs font-medium text-ink truncate"><%= activity.name %></p>
+      <p class="text-[10px] uppercase tracking-wider text-ink-secondary">Programme · <%= link.origin %></p>
+    </td>
+    <td class="px-4 py-1.5 text-xs text-ink-secondary whitespace-nowrap"><%= activity.span %></td>
+    <td class="px-4 py-1.5 text-xs text-ink-secondary whitespace-nowrap"><%= activity.outline_level.present? ? "Level #{activity.outline_level}" : "Programme" %></td>
+    <td class="px-4 py-1.5 text-right text-xs text-ink-secondary whitespace-nowrap">—</td>
+    <td class="px-4 py-1.5 text-right">
+      <% unless Current.user.client? %>
+        <%= button_to "Unlink", project_trade_activity_link_path(project, trade, link, return_to: return_to), method: :delete,
+              form: { data: { turbo_confirm: "Unlink #{activity.name}?" } },
+              class: "text-[11px] font-semibold text-ink-secondary hover:text-danger-ink cursor-pointer whitespace-nowrap" %>
+      <% end %>
+    </td>
+  </tr>
+<% end %>
+<% unless Current.user.client? %>
+  <tr <%= capture_anchor.call %> data-disclosure-target="panel" data-disclosure-id="<%= panel_disclosure_id %>" <%= "hidden" unless open_trade %>
+      class="bg-surface-2/40">
+    <td colspan="5" class="px-2 py-2">
+      <details class="group rounded-xl border border-line-mid bg-surface">
+        <summary class="flex items-center justify-between gap-2 px-3 py-2 cursor-pointer list-none [&::-webkit-details-marker]:hidden">
+          <span class="flex items-center gap-1.5 text-xs font-medium text-teal-link">
+            <%= icon "plus", class: "w-3.5 h-3.5" %> Add activity
+          </span>
+          <span class="text-[11px] text-ink-secondary group-open:hidden">Expand to add an activity</span>
+        </summary>
+        <div class="border-t border-line-mid px-3 py-2.5">
+          <%= render "admin/trade_activities/inline_form", project: project, trade: trade,
+                activities: activities, return_to: return_to %>
+        </div>
+      </details>
+    </td>
+  </tr>
+  <tr <%= capture_anchor.call %> data-disclosure-target="panel" data-disclosure-id="<%= panel_disclosure_id %>" <%= "hidden" unless open_trade %>
+      class="bg-surface-2/40">
+    <td colspan="5" class="px-2 py-2">
+      <%= form_with url: request.path, method: :get, class: "flex flex-wrap items-end gap-2" do |form| %>
+        <%= hidden_field_tag :open_trade, trade.id %>
+        <%= hidden_field_tag :search_trade_id, trade.id %>
+        <% if params[:query].present? %><%= hidden_field_tag :query, params[:query] %><% end %>
+        <div class="min-w-[12rem] flex-1">
+          <%= form.label :activity_query, "Link a programme activity", class: "form-label" %>
+          <%= form.search_field :activity_query, value: search_trade_id.to_s == trade.id.to_s ? activity_query : "",
+                placeholder: "Search the programme, e.g. FRP level",
+                class: "form-control w-full px-2.5 py-1.5 text-sm" %>
+        </div>
+        <%= form.submit "Find", class: "app-button app-button--secondary !h-9 !px-3 !text-xs" %>
+        <% if search_trade_id.to_s == trade.id.to_s && activity_query.present? %>
+          <% clear_query = { open_trade: trade.id } %>
+          <% clear_query[:query] = params[:query] if params[:query].present? %>
+          <%= link_to "Clear", "#{request.path}?#{clear_query.to_query}", class: "text-xs font-semibold text-teal-link hover:underline" %>
+        <% end %>
+      <% end %>
+      <% if search_trade_id.to_s == trade.id.to_s && activity_query.present? %>
+        <% if activity_results.any? %>
+          <ul class="mt-2 divide-y divide-border rounded-lg border border-border text-xs">
+            <% activity_results.each do |activity| %>
+              <li class="flex items-center justify-between gap-3 px-3 py-2">
+                <div class="min-w-0">
+                  <p class="font-medium text-ink truncate"><%= activity.name %></p>
+                  <p class="text-[11px] text-ink-secondary"><%= activity.span %></p>
+                </div>
+                <%= button_to "Link", project_trade_activity_links_path(project, trade, activity_id: activity.id, return_to: return_to),
+                      method: :post, class: "app-button app-button--primary !h-8 !px-3 !text-xs" %>
+              </li>
+            <% end %>
+          </ul>
+          <p class="mt-1 text-[11px] text-muted">Showing up to 20 matches for “<%= activity_query %>”. Add a word to narrow it.</p>
+        <% else %>
+          <p class="mt-2 text-xs text-muted">No unlinked activity matches “<%= activity_query %>”.</p>
+        <% end %>
+      <% end %>
+    </td>
+  </tr>
+<% end %>

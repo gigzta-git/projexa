@@ -113,10 +113,11 @@ class CashFlowCalculationsTest < ActionDispatch::IntegrationTest
     assert_equal "60000000", total_row(rows)["Cumulative forecast"]
     forecast_sum = rows.reject { |row| row["Month"] == "Total" }.sum { |row| row["Forecast"].to_i }
     assert_equal 60_000_000, forecast_sum, "the monthly forecast still adds to the total"
-    assert_operator month_row(rows, "2027-05")["Forecast"].to_i, :>, 0, "the stretch lands in May"
-    assert_equal "0", month_row(rows, "2027-05")["Baseline"]
-    %w[2027-01 2027-02 2027-03 2027-04].each do |month|
-      assert_operator month_row(rows, month)["Forecast"].to_i, :<, 15_000_000, "#{month} is trimmed by its share"
+    assert_nil month_row(rows, "2027-05"), "the delay spreads into the following months with values"
+    assert_equal "15000000", month_row(rows, "2027-02")["Baseline"]
+    assert_operator month_row(rows, "2027-02")["Forecast"].to_i, :<, 15_000_000, "February is trimmed by its share"
+    %w[2027-03 2027-04].each do |month|
+      assert_operator month_row(rows, month)["Forecast"].to_i, :>, 15_000_000, "#{month} receives the spread share"
     end
     forecast_after_delay = rows.to_h { |row| [ row["Month"], row["Forecast"].to_i ] }
 
@@ -154,7 +155,7 @@ class CashFlowCalculationsTest < ActionDispatch::IntegrationTest
     assert_equal "0", month_row(rows, "2026-10")["Baseline"]
 
     remainder = 7_293_516_539 - 1_112_299_825
-    future_months = %w[2027-01 2027-02 2027-03 2027-04 2027-05]
+    future_months = %w[2027-01 2027-02 2027-03 2027-04]
     assert_equal remainder, future_months.sum { |month| month_row(rows, month)["Forecast"].to_i },
                  "the remaining contract value spreads over the months after payment"
     future_months.each do |month|
@@ -163,7 +164,7 @@ class CashFlowCalculationsTest < ActionDispatch::IntegrationTest
 
     get cash_flow_view_path(project)
     assert_response :success
-    assert_select "a[href=?]", project_payment_certificates_path(project), text: "Payment certificates"
+    assert_select "a[href=?]", project_payment_certificates_path(project), text: "Claims"
     assert_match(/\$72,935,165\.39/, response.body)
 
     # 5. Removing the delay re-shapes the remainder but keeps the certificate's total.
@@ -198,7 +199,7 @@ class CashFlowCalculationsTest < ActionDispatch::IntegrationTest
     add_delay(project, starts_on: "2027-02-01", finishes_on: "2027-02-28", days_lost: 5)
 
     before = csv_rows(project)
-    assert_operator month_row(before, "2027-05")["Forecast"].to_i, :>, 0
+    assert_operator month_row(before, "2027-03")["Forecast"].to_i, :>, 15_000_000
     formwork = project.trades.find_by!(name: "Formwork")
     discipline = project.trade_disciplines.find_by!(code: "structure")
     assert_equal [ Date.new(2027, 1, 1), Date.new(2027, 4, 30) ], [ formwork.starts_on, formwork.finishes_on ]
@@ -235,7 +236,7 @@ class CashFlowCalculationsTest < ActionDispatch::IntegrationTest
       assert_equal "10000000", month_row(rows, month)["Baseline"], "Formwork's re-spread months"
       assert_equal "10000000", month_row(rows, month)["Forecast"], "and it is not delayed"
     end
-    assert_operator month_row(rows, "2027-05")["Forecast"].to_i, :>, 0, "the two delayed trades still tail into May"
+    assert_operator month_row(rows, "2027-03")["Forecast"].to_i, :>, 7_500_000, "the two delayed trades still spread into March"
   end
 
   test "editing a trade's dates without a new amount re-spreads its money and moves the end date" do
@@ -318,7 +319,7 @@ class CashFlowCalculationsTest < ActionDispatch::IntegrationTest
 
     five_day = csv_rows(project)
     five_day_jan = month_row(five_day, "2027-01")["Forecast"].to_i
-    five_day_may = month_row(five_day, "2027-05")["Forecast"].to_i
+    five_day_mar = month_row(five_day, "2027-03")["Forecast"].to_i
 
     patch project_path(project), params: {
       project: { name: project.name, client_name: "Sample Client", currency: "AUD", data_date: "2027-01-15",
@@ -329,15 +330,15 @@ class CashFlowCalculationsTest < ActionDispatch::IntegrationTest
 
     six_day = csv_rows(project)
     six_day_jan = month_row(six_day, "2027-01")["Forecast"].to_i
-    six_day_may = month_row(six_day, "2027-05")["Forecast"].to_i
+    six_day_mar = month_row(six_day, "2027-03")["Forecast"].to_i
 
     assert_equal "60000000", total_row(six_day)["Forecast"], "a calendar change never changes the total"
     assert_equal "60000000", total_row(six_day)["Baseline"]
     # A six-day week has more working days, so 5 days is a smaller share of each trade:
     # less is pulled from January and less lands in May.
-    assert_operator six_day_jan, :>, five_day_jan
-    assert_operator six_day_may, :<, five_day_may
-    assert_operator six_day_may, :>, 0
+    assert_equal five_day_jan, six_day_jan, "January is outside the delay-start month's spread"
+    assert_operator six_day_mar, :<, five_day_mar, "a six-day week takes a smaller share into March"
+    assert_operator six_day_mar, :>, 15_000_000
   end
 
   # --- Programme import changes the dates the delays measure against ---------
@@ -350,7 +351,7 @@ class CashFlowCalculationsTest < ActionDispatch::IntegrationTest
     before = CashFlowForecast.new(project.reload).call
     assert_equal 15, before.delay_days, "all three trades start in January-April and overlap February"
     assert_equal 60_000_000, before.forecast_total_cents
-    assert_operator before.forecast_by_month[Date.new(2027, 5, 1)].to_i, :>, 0
+    assert_operator before.forecast_by_month[Date.new(2027, 3, 1)].to_i, :>, 15_000_000
 
     # The programme (June-September 2026) moves the trades clear of the February 2027 window.
     post import_project_path(project), params: {
@@ -376,8 +377,7 @@ class CashFlowCalculationsTest < ActionDispatch::IntegrationTest
     assert_equal 5, after.delay_days, "only Formwork still overlaps the February 2027 delay window"
     assert_equal after.baseline_total_cents, after.forecast_total_cents
     assert_equal 60_000_000, after.forecast_total_cents
-    assert_not_equal after.baseline_by_month, after.forecast_by_month, "Formwork's money is stretched into June 2027"
-    assert_operator after.forecast_by_month[Date.new(2027, 6, 1)].to_i, :>, 0
+    assert_not_equal after.baseline_by_month, after.forecast_by_month, "Formwork's February money moves under the delay"
     rows = csv_rows(project)
     assert_equal "60000000", total_row(rows)["Forecast"]
     assert_equal 60_000_000, rows.reject { |row| row["Month"] == "Total" }.sum { |row| row["Forecast"].to_i }
@@ -388,8 +388,6 @@ class CashFlowCalculationsTest < ActionDispatch::IntegrationTest
     assert_equal 11, covered.delay_days, "3 days on Excavation, 3 on Piling, 5 on Formwork"
     assert_equal 60_000_000, covered.baseline_total_cents
     assert_equal 60_000_000, covered.forecast_total_cents
-    assert_operator covered.forecast_by_month[Date.new(2026, 9, 1)].to_i, :>, 0, "Piling's stretch lands in Sep 2026"
-    assert_operator covered.forecast_by_month[Date.new(2027, 2, 1)].to_i, :>, 0, "Excavation's stretch lands in Feb 2027"
     assert_equal covered.baseline_total_cents, covered.forecast_total_cents
 
     rows = csv_rows(project)

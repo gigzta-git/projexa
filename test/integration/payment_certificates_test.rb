@@ -41,11 +41,12 @@ class AdminPaymentCertificatesTest < ActionDispatch::IntegrationTest
 
     get project_payment_certificates_path(@project)
     assert_response :success
-    assert_select "form[data-controller~='import-progress'][data-action*='submit->import-progress#submit']"
-    assert_select "[data-import-progress-target='panel'][role='status']", count: 1
-    assert_select "[data-import-progress-target='panel'] [role='progressbar']"
-    assert_select "input[type=submit][value='Import payment schedule'][data-import-progress-target='submit']"
-    assert_match(/Processing the payment schedule/, response.body)
+    assert_select "form[data-controller~='import-progress'][data-action*='submit->import-progress#submit']", minimum: 2
+    assert_select "[data-import-progress-target='panel'][role='status']", count: 2
+    assert_select "[data-import-progress-target='panel'] [role='progressbar']", count: 2
+    assert_select "input[type=submit][value='Import payment certificate'][data-import-progress-target='submit']"
+    assert_match(/Processing the payment certificate/, response.body)
+    assert_match(/Processing the progress claim/, response.body)
   end
 
   test "uploading a payment schedule saves a draft to review, and confirming applies it to the forecast" do
@@ -135,7 +136,7 @@ class AdminPaymentCertificatesTest < ActionDispatch::IntegrationTest
 
     get project_payment_certificates_path(@project)
     assert_response :success
-    assert_select "h1", text: "Payment certificates"
+    assert_select "h1", text: "Claims"
     assert_select "a", text: /No\. 11/
     assert_select "td", text: /draft — awaiting review/
     assert_select "a", text: /Review →/
@@ -184,7 +185,7 @@ class AdminPaymentCertificatesTest < ActionDispatch::IntegrationTest
     get cash_flow_view_path(@project)
 
     assert_response :success
-    assert_select "a[href=?]", project_payment_certificates_path(@project), text: /Payment certificates/
+    assert_select "a[href=?]", project_payment_certificates_path(@project), text: /Claims/
     assert_select "a[href=?]", project_imports_path(@project), text: "Imports"
     refute_match(/Payment certificate · No\. 11/, response.body)
     assert_select "th", text: "Certified (actual)"

@@ -125,6 +125,14 @@ Rails.application.routes.draw do
         post :confirm
       end
     end
+    # Contractor progress claims (XLSX): uncertified claims reduce the forecast from
+    # their claim month forward until a payment certificate covers them.
+    resources :progress_claims, only: %i[ show create destroy ],
+              controller: "admin/progress_claims" do
+      member do
+        post :confirm
+      end
+    end
     resources :trade_disciplines, only: %i[ index show ], controller: "admin/trade_disciplines"
     # Recorded delay events (weather days actually lost, and later other kinds).
     resources :delays, only: %i[ create destroy ], controller: "admin/project_delays"
@@ -156,7 +164,14 @@ Rails.application.routes.draw do
         patch :adjust_month
       end
       # The trade's own costed, dated activities.
-      resources :activities, only: %i[ create edit update destroy ], controller: "admin/trade_activities"
+      resources :activities, only: %i[ create edit update destroy ], controller: "admin/trade_activities" do
+        collection do
+          # Dedicated upload screen when the trade already has activities to lock.
+          get "import/new", to: "admin/trade_activities#import_form", as: :new_import
+          # Replaces this trade's unlocked activities from a one-trade XLSX spreadsheet.
+          post :import
+        end
+      end
       # Programme activities linked to a trade by hand.
       resources :activity_links, only: %i[ create destroy ], controller: "admin/activity_links"
       # A delay recorded against just this trade ("same as for the whole project").

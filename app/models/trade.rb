@@ -98,13 +98,19 @@ class Trade < ApplicationRecord
       activities = TradeActivity.where(trade_id: id).to_a
       monthly = Hash.new(0)
       lumps = Hash.new(0)
+      allocated_cents = 0
       activities.each do |activity|
         next unless activity.amount_cents.to_i.positive?
 
-        allocate_activity_costs(activity, monthly, lumps)
+        if activity.has_cash_dates?
+          allocate_activity_costs(activity, monthly, lumps)
+        else
+          activity.monthly_amounts(project.calendar).each { |month, cents| monthly[month] += cents }
+        end
+        allocated_cents += activity.amount_cents.to_i
       end
 
-      remainder = cap - activities.sum { |activity| activity.amount_cents.to_i }
+      remainder = cap - allocated_cents
       lay_remainder(remainder, monthly, lumps, lump_date) if remainder.positive?
 
       write_relayed_costs(monthly, lumps)

@@ -13,6 +13,8 @@ module Admin
     def index
       @certificates = @project.payment_certificates.latest_first.includes(:imported_by)
       @latest_confirmed = @project.payment_certificates.confirmed.latest_first.first
+      @progress_claims = @project.progress_claims.latest_first.includes(:certified_by_certificate)
+      @claims_by_certificate = @progress_claims.select(&:certified_by_certificate_id).group_by(&:certified_by_certificate_id)
       @result = CashFlowForecast.new(@project).call
     end
 
@@ -21,13 +23,19 @@ module Admin
       @lines = @certificate.lines.ordered.includes(:trade)
       @latest = @project.payment_certificates.confirmed.latest_first.first
       @earlier = @certificate.confirmed? && @latest && @latest.id != @certificate.id
+      @certified_claims = @project.progress_claims.where(certified_by_certificate_id: @certificate.id).order(:number)
+      @prospective_claims = if @certificate.draft?
+        @project.progress_claims.confirmed.uncertified.select { |claim| claim.covered_by_certificate?(@certificate) }
+      else
+        []
+      end
     end
 
     def create
       upload = params[:document]
       unless upload.respond_to?(:original_filename) && File.extname(upload.original_filename.to_s).casecmp(".pdf").zero?
         return redirect_to project_payment_certificates_path(@project),
-                           alert: "Upload the payment schedule as a PDF."
+                           alert: "Upload the payment certificate as a PDF."
       end
 
       certificate = nil
@@ -63,6 +71,7 @@ module Admin
           notice = "Payment Schedule No. #{certificate.number} is already imported."
         else
           certificate.update!(confirmed_at: Time.current)
+          certified_claims = ProgressClaim.certify_covered_by!(project: @project, certificate: certificate)
           audit!(certificate, :confirmed, metadata: {
             number: certificate.number,
             assessed_cents: certificate.assessed_cents,
@@ -71,6 +80,10 @@ module Admin
           notice = "Payment Schedule No. #{certificate.number} imported — " \
                    "#{money(certificate.assessed_cents)} assessed this claim, " \
                    "#{money(certificate.assessed_to_date_cents)} certified to date. The forecast now reflects it."
+          if certified_claims.any?
+            notice += " Progress #{certified_claims.size == 1 ? 'claim' : 'claims'} " \
+                      "#{certified_claims.map { |claim| "No. #{claim.number}" }.join(', ')} now certified."
+          end
         end
       end
 
@@ -98,13 +111,18 @@ module Admin
           assessed_to_date_cents: certificate.assessed_to_date_cents
         })
         certificate.destroy
+        released_claims = ProgressClaim.release_certificate!(certificate)
         left = @project.payment_certificates.confirmed.reload.any?
         notice = if draft
-                   "#{label} draft discarded — nothing was applied to the forecast."
+          "#{label} draft discarded — nothing was applied to the forecast."
         elsif left
-                   "#{label} removed — the forecast now uses the previous certificate."
+          "#{label} removed — the forecast now uses the previous certificate."
         else
-                   "#{label} removed — the forecast is back to the plan and recorded delays."
+          "#{label} removed — the forecast is back to the plan and recorded delays."
+        end
+        if released_claims.any?
+          notice += " Progress #{released_claims.size == 1 ? 'claim' : 'claims'} " \
+                    "#{released_claims.map { |claim| "No. #{claim.number}" }.join(', ')} returned to uncertified."
         end
       end
 

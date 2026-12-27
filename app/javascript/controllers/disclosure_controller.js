@@ -22,21 +22,23 @@ export default class extends Controller {
     if (button) this.toggleButton(button)
   }
 
-  toggleButton(button) {
-    const id = button.dataset.disclosureId
-    const panel = this.panelTargets.find((candidate) => candidate.dataset.disclosureId === id)
-    if (!panel) return
+  panelsFor(id) {
+    return this.panelTargets.filter((candidate) => String(candidate.dataset.disclosureId) === String(id))
+  }
 
-    const opening = panel.hidden
-    this.apply(button, panel, opening)
+  toggleButton(button) {
+    const panels = this.panelsFor(button.dataset.disclosureId)
+    if (!panels.length) return
+
+    const opening = panels[0].hidden
+    panels.forEach((panel) => this.apply(button, panel, opening))
     this.save()
     this.element.dispatchEvent(new CustomEvent("disclosure:toggled", { bubbles: true }))
   }
 
   setAll(opening) {
     this.buttons.forEach((button) => {
-      const panel = this.panelTargets.find((candidate) => candidate.dataset.disclosureId === button.dataset.disclosureId)
-      if (panel) this.apply(button, panel, opening)
+      this.panelsFor(button.dataset.disclosureId).forEach((panel) => this.apply(button, panel, opening))
     })
     this.save()
   }
@@ -59,16 +61,26 @@ export default class extends Controller {
 
   restore() {
     if (!this.hasPersistKeyValue) return
-    const openIds = this.storedIds()
-    if (!openIds) return
+    const storedIds = this.storedIds()
+    if (!storedIds) {
+      this.save()
+      return
+    }
+    // Keep panels the server deliberately opened (e.g. after adding an activity).
+    const serverOpen = this.panelTargets
+      .filter((panel) => !panel.hidden)
+      .map((panel) => String(panel.dataset.disclosureId))
+    const openIds = Array.from(new Set([...storedIds, ...serverOpen]))
     let changed = false
     this.buttons.forEach((button) => {
-      const panel = this.panelTargets.find((candidate) => candidate.dataset.disclosureId === button.dataset.disclosureId)
-      if (panel) {
-        this.apply(button, panel, openIds.includes(String(button.dataset.disclosureId)))
+      const panels = this.panelsFor(button.dataset.disclosureId)
+      if (panels.length) {
+        const open = openIds.includes(String(button.dataset.disclosureId))
+        panels.forEach((panel) => this.apply(button, panel, open))
         changed = true
       }
     })
+    this.save()
     if (changed) this.element.dispatchEvent(new CustomEvent("disclosure:toggled", { bubbles: true }))
   }
 

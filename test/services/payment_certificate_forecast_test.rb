@@ -105,10 +105,9 @@ class PaymentCertificateForecastTest < ActiveSupport::TestCase
 
     assert_equal 800_000_00, result.remaining_after_certificates_cents
     assert_equal 800_000_00, future.sum { |month| result.forecast_by_month[month] }
-    # A month the delayed shape pushes money into (July, after the stretch) carries some.
-    assert_operator result.forecast_by_month[Date.new(2027, 7, 1)].to_i, :>, 0
+    assert_operator result.forecast_by_month[Date.new(2027, 6, 1)].to_i, :>, 0
     assert_equal 900_000_00, result.forecast_total_cents
-    assert_equal delayed.forecast_by_month[Date.new(2027, 7, 1)], delayed.forecast_by_month[Date.new(2027, 7, 1)]
+    assert_equal delayed.forecast_total_cents, result.forecast_total_cents
   end
 
   test "an earlier certificate still contributes its assessed actual to its payable month" do

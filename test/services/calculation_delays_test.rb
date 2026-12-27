@@ -89,75 +89,66 @@ class CalculationDelaysTest < ActiveSupport::TestCase
 
   # --- Stretch: the same money over a longer stretch of time ------------------
 
-  test "a stretch moves exactly the added days' worth to the new finish and keeps the total to the cent" do
+  test "a stretch moves the delay month's daily cost into following months with values and keeps the total" do
     stretch_delay(days: 10)
     result = forecast
     row = row_for(@trade, result)
-    wd = @trade.working_days
-    share = (@trade.total_cents * 10.0 / wd).round
+    month = Date.new(2027, 2, 1)
+    working_days = calendar.working_days_in_month(month)
+    moved = (row.baseline[month] * 10.0 / working_days).round
+    following = row.baseline.keys.select { |entry| entry > month && row.baseline[entry].to_i.positive? }.sort
+    parts = MoneySplitter.allocate(moved, Array.new(following.size, 1.0))
 
     assert_equal 10, row.delay_days
     assert_equal "stretch", row.method
     assert_equal row.baseline_cents, row.forecast_cents, "a delay never adds or removes cost"
     assert_equal result.baseline_total_cents, result.forecast_total_cents
-
-    tail = calendar.month_of(calendar.add_working_days(@trade.finishes_on, 10))
-    assert_equal tail, Date.new(2027, 7, 1), "30 June + 10 working days lands in July"
-    assert_equal share, row.forecast[tail]
-
-    keys = row.baseline.keys.sort
-    pulled = MoneySplitter.allocate(share, row.baseline.values_at(*keys))
-    keys.each_with_index do |month, index|
-      assert_equal row.baseline[month] - pulled[index], row.forecast[month], "month #{month.strftime('%b %Y')}"
+    assert_equal row.baseline[month] - moved, row.forecast[month], "delay month loses the lost days' cost"
+    following.each_with_index do |entry, index|
+      assert_equal row.baseline[entry] + parts[index], row.forecast[entry]
     end
-    assert_equal row.baseline_cents - share, row.forecast.values_at(*keys).sum
-    assert_equal row.baseline_cents, keys.sum { |month| row.forecast[month].to_i } + row.forecast[tail].to_i
-    assert_equal calendar.add_working_days(@trade.starts_on, 10), row.new_start, "10 working days from 4 Jan stays in January"
+    assert_equal calendar.add_working_days(@trade.starts_on, 10), row.new_start
     assert_equal calendar.add_working_days(@trade.finishes_on, 10), row.new_finish
   end
 
-  test "a stretch that moves the start into another month shifts the whole curve and re-dates the trade" do
+  test "a large stretch that moves the start into another month still keeps the total" do
     delay = stretch_delay(days: 60)
     result = forecast
     row = row_for(@trade, result)
-    wd = @trade.working_days
-    share = (@trade.total_cents * 60.0 / wd).round
-
     shifted_start = calendar.add_working_days(@trade.starts_on, 60)
     offset = calendar.month_offset(@trade.starts_on, shifted_start)
-    assert_operator offset, :>, 0
 
+    assert_operator offset, :>, 0
     assert_equal row.baseline_cents, row.forecast_cents
-    assert_equal share, row.forecast[calendar.month_of(calendar.add_working_days(@trade.finishes_on, 60))]
     assert_equal shifted_start, row.new_start
     assert_equal calendar.add_working_days(@trade.finishes_on, 60), row.new_finish
     assert delay.reload
   end
 
-  test "two stretch delays add their days before the money is re-spread" do
+  test "two stretch delays each take their delay month's daily cost" do
     stretch_delay(days: 5, starts_on: Date.new(2027, 2, 1), finishes_on: Date.new(2027, 2, 28))
     stretch_delay(days: 5, starts_on: Date.new(2027, 3, 1), finishes_on: Date.new(2027, 3, 31))
     result = forecast
     row = row_for(@trade, result)
-    wd = @trade.working_days
-    share = (@trade.total_cents * 10.0 / wd).round
+    feb = Date.new(2027, 2, 1)
+    feb_moved = (row.baseline[feb] * 5.0 / calendar.working_days_in_month(feb)).round
 
     assert_equal 10, row.delay_days
     assert_equal row.baseline_cents, row.forecast_cents
-    assert_equal share, row.forecast[Date.new(2027, 7, 1)]
+    assert_equal row.baseline[feb] - feb_moved, row.forecast[feb]
     assert_equal calendar.add_working_days(@trade.finishes_on, 10), row.new_finish
   end
 
-  test "half-day delays stretch the money by the half day but move the dates by whole working days" do
+  test "half-day delays use half the daily cost and move the dates by whole working days" do
     stretch_delay(days: 2.5)
     result = forecast
     row = row_for(@trade, result)
-    wd = @trade.working_days
-    share = (@trade.total_cents * 2.5 / wd).round
+    feb = Date.new(2027, 2, 1)
+    moved = (row.baseline[feb] * 2.5 / calendar.working_days_in_month(feb)).round
 
     assert_equal 2.5, row.delay_days
     assert_equal row.baseline_cents, row.forecast_cents
-    assert_equal share, row.forecast[calendar.month_of(calendar.add_working_days(@trade.finishes_on, 2))]
+    assert_equal row.baseline[feb] - moved, row.forecast[feb]
     assert_equal calendar.add_working_days(@trade.finishes_on, 2), row.new_finish
   end
 
@@ -166,11 +157,10 @@ class CalculationDelaysTest < ActiveSupport::TestCase
     stretch_delay(days: 1.0, starts_on: Date.new(2027, 3, 1), finishes_on: Date.new(2027, 3, 31))
     result = forecast
     row = row_for(@trade, result)
-    wd = @trade.working_days
-    share = (@trade.total_cents * 2.5 / wd).round
 
     assert_equal 2.5, row.delay_days
-    assert_equal share, row.forecast[calendar.month_of(calendar.add_working_days(@trade.finishes_on, 2))]
+    assert_equal row.baseline_cents, row.forecast_cents
+    assert_equal calendar.add_working_days(@trade.finishes_on, 2), row.new_finish
   end
 
   test "a zero-day delay changes nothing" do
@@ -244,27 +234,27 @@ class CalculationDelaysTest < ActiveSupport::TestCase
     stretch_delay(days: 5, method: "stretch", starts_on: Date.new(2027, 1, 20), finishes_on: Date.new(2027, 1, 29))
     result = forecast
     row = row_for(lump, result)
-    wd = lump.working_days
-    share = (30_000_00 * 5.0 / wd).round
+    month = Date.new(2027, 1, 1)
+    share = (row.baseline[month] * 5.0 / calendar.working_days_in_month(month)).round
     tail = calendar.month_of(calendar.add_working_days(lump.finishes_on, 5))
     assert_equal Date.new(2027, 2, 1), tail
-    assert_equal 30_000_00 - share, row.forecast[Date.new(2027, 1, 1)]
+    assert_equal 30_000_00 - share, row.forecast[month]
     assert_equal share, row.forecast[tail]
     assert_equal 30_000_00, row.forecast_cents
   end
 
-  test "an S-curve trade stretches its tail and keeps its total to the cent" do
+  test "an S-curve trade moves its delay month's daily cost into following months and keeps its total" do
     curved = @structure.trades.create!(name: "Curved", starts_on: Date.new(2027, 1, 4), finishes_on: Date.new(2027, 6, 30))
     curved.set_cost!(amount_cents: 600_000_00, spread: "s_curve")
     stretch_delay(days: 8)
     result = forecast
     row = row_for(curved, result)
-    wd = curved.working_days
-    share = (600_000_00 * 8.0 / wd).round
+    month = Date.new(2027, 2, 1)
+    share = (row.baseline[month] * 8.0 / calendar.working_days_in_month(month)).round
 
     assert_equal 600_000_00, row.forecast_cents
-    assert_equal share, row.forecast[Date.new(2027, 7, 1)]
-    assert_equal 600_000_00 - share, row.forecast.reject { |month, _| month == Date.new(2027, 7, 1) }.values.sum
+    assert_equal row.baseline[month] - share, row.forecast[month]
+    assert_equal 600_000_00 - row.forecast[month], row.forecast.reject { |entry, _| entry == month }.values.sum
   end
 
   test "a negative-cost trade stretches without changing the project total" do
@@ -283,39 +273,38 @@ class CalculationDelaysTest < ActiveSupport::TestCase
 
   # --- Calendar and date changes ----------------------------------------------
 
-  test "changing the project's working week changes the stretch and the moved dates" do
+  test "changing the project's working week changes the daily cost and the moved dates" do
     stretch_delay(days: 10)
     five_wd = @trade.working_days
     five_day = forecast
-    five_day_share = row_for(@trade, five_day).forecast[Date.new(2027, 7, 1)]
+    month = Date.new(2027, 2, 1)
+    five_day_share = row_for(@trade, five_day).baseline[month] - row_for(@trade, five_day).forecast[month]
 
     @project.update!(working_days: [ 1, 2, 3, 4, 5, 6 ])
     six_day = forecast
     six_wd = @trade.reload.working_days
-    six_share = (@trade.total_cents * 10.0 / six_wd).round
     row = row_for(@trade, six_day)
+    six_share = (row.baseline[month] * 10.0 / calendar.working_days_in_month(month)).round
 
     assert_operator six_wd, :>, five_wd, "a six-day week has more working days"
-    assert_equal six_share, row.forecast[Date.new(2027, 7, 1)]
+    assert_equal row.baseline[month] - six_share, row.forecast[month]
     assert_equal calendar.add_working_days(@trade.finishes_on, 10), row.new_finish
     assert_not_equal five_day_share, six_share, "a longer working week spreads the 10 days over more days"
     assert_equal six_day.baseline_total_cents, six_day.forecast_total_cents
   end
 
-  test "a project holiday inside the span changes the working days and the stretch share" do
+  test "a project holiday in the delay month changes the daily cost" do
     stretch_delay(days: 10)
-    wd_before = @trade.working_days
+    month = Date.new(2027, 2, 1)
     before = forecast
-    before_share = row_for(@trade, before).forecast[Date.new(2027, 7, 1)]
+    before_share = row_for(@trade, before).baseline[month] - row_for(@trade, before).forecast[month]
 
-    @project.project_holidays.create!(occurs_on: Date.new(2027, 3, 15), name: "Show day")
+    @project.project_holidays.create!(occurs_on: Date.new(2027, 2, 15), name: "Show day")
     after = forecast
     after_row = row_for(@trade, after)
-    wd_with_holiday = @trade.reload.working_days
-    expected_share = (@trade.total_cents * 10.0 / wd_with_holiday).round
+    expected_share = (after_row.baseline[month] * 10.0 / calendar.working_days_in_month(month)).round
 
-    assert_equal wd_before - 1, wd_with_holiday, "the holiday removes one working day"
-    assert_equal expected_share, after_row.forecast[Date.new(2027, 7, 1)]
+    assert_equal after_row.baseline[month] - expected_share, after_row.forecast[month]
     assert_not_equal before_share, expected_share
     assert_equal after_row.baseline_cents, after_row.forecast_cents
     assert_equal calendar.add_working_days(@trade.finishes_on, 10), after_row.new_finish
@@ -337,23 +326,17 @@ class CalculationDelaysTest < ActiveSupport::TestCase
     assert_equal 10, row_for(@peer, result).delay_days, "the peer trade is still covered"
   end
 
-  test "re-dating a trade inside the window recalculates the stretch share and moved dates" do
+  test "re-dating a trade inside the window keeps the delay and recalculates moved dates" do
     stretch_delay(days: 10)
-    original_share = row_for(@trade).forecast[Date.new(2027, 7, 1)]
 
     @trade.update!(starts_on: Date.new(2027, 1, 4), finishes_on: Date.new(2027, 3, 31))
     result = forecast
     row = row_for(@trade, result)
-    new_wd = @trade.reload.working_days
-    new_share = (@trade.total_cents * 10.0 / new_wd).round
-    keys = row.baseline.keys.sort
-    pulled = MoneySplitter.allocate(new_share, row.baseline.values_at(*keys))
-    expected_april = row.baseline[Date.new(2027, 4, 1)] - pulled[keys.index(Date.new(2027, 4, 1))] + new_share
 
-    assert_equal expected_april, row.forecast[Date.new(2027, 4, 1)]
-    assert_equal calendar.add_working_days(Date.new(2027, 3, 31), 10), row.new_finish
     assert_equal row.baseline_cents, row.forecast_cents
-    assert_not_equal original_share, new_share
+    assert_equal calendar.add_working_days(Date.new(2027, 3, 31), 10), row.new_finish
+    assert_equal 10, row.delay_days
+    assert_operator row.forecast[Date.new(2027, 2, 1)].to_i, :<, row.baseline[Date.new(2027, 2, 1)].to_i
   end
 
   test "a programme re-import that moves a trade's dates changes whether a delay hits it" do

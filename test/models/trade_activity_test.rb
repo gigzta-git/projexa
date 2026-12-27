@@ -58,6 +58,24 @@ class TradeActivityTest < ActiveSupport::TestCase
     assert_equal 600_000_00, @trade.reload.total_cents
   end
 
+  test "an undated activity is saved and keeps its cost on the trade until dates are added" do
+    activity = @trade.trade_activities.create!(name: "Awaiting dates", amount_cents: 100_000_00,
+                                               spread: "even")
+
+    assert activity.persisted?
+    assert_nil activity.starts_on
+    assert_nil activity.finishes_on
+    assert_equal 600_000_00, @trade.reload.total_cents
+    assert_equal({ Date.new(2027, 1, 1) => 200_000_01, Date.new(2027, 2, 1) => 200_000_00,
+                   Date.new(2027, 3, 1) => 199_999_99 }, monthly)
+    assert_equal 600_000_00, monthly.values.sum
+
+    activity.update!(starts_on: Date.new(2027, 2, 1), finishes_on: Date.new(2027, 3, 31))
+    assert_equal Date.new(2027, 2, 1), @trade.reload.starts_on
+    assert_equal Date.new(2027, 3, 31), @trade.finishes_on
+    assert_equal 600_000_00, @trade.total_cents
+  end
+
   test "the trade's dates are the span of its own and linked programme activities" do
     add_activity("Levels 1-2", 100_000_00, Date.new(2027, 2, 1), Date.new(2027, 4, 30))
 

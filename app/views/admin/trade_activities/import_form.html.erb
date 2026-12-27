@@ -1,0 +1,64 @@
+<div class="w-full mx-auto space-y-6">
+  <div class="flex items-center gap-4 pb-4 border-b border-border">
+    <%= link_to(@return_to.presence || project_trade_disciplines_path(@project, open_trade: @trade.id),
+          class: "app-button app-button--secondary app-button--icon",
+          title: "Back",
+          aria: { label: "Back" },
+          data: { controller: "go-back", action: "click->go-back#back" }) do %>
+      <%= icon "arrow-left", class: "w-5 h-5" %>
+    <% end %>
+    <div>
+      <h1 class="text-2xl font-bold text-foreground tracking-tight">Upload trade breakdown</h1>
+      <p class="text-sm text-muted"><%= @trade.name %> · <%= @trade.trade_discipline.name %></p>
+    </div>
+  </div>
+
+  <div class="p-5 sm:p-6 rounded-2xl bg-surface border border-border space-y-5">
+    <%= form_with url: import_project_trade_activities_path(@project, @trade), multipart: true, class: "space-y-5",
+          data: { controller: "import-progress", action: "submit->import-progress#submit",
+                  import_progress_busy_label_value: "Importing…" } do |form| %>
+      <%= hidden_field_tag :return_to, @return_to if @return_to.present? %>
+
+      <section class="space-y-2">
+        <h2 class="text-sm font-semibold text-ink">Lock existing activities</h2>
+        <p class="form-help">Tick the activities the new breakdown must not overwrite. Locked activities stay as they are and count toward the trade’s total; unlocked activities are replaced by the spreadsheet’s valid rows.</p>
+        <label for="overwrite_all" class="flex items-start gap-3 rounded-xl border border-line-mid bg-surface-2/40 px-3 py-2.5 cursor-pointer hover:bg-surface-2/70">
+          <%= check_box_tag :overwrite_all, "1", false, id: "overwrite_all", class: "mt-0.5 h-4 w-4" %>
+          <span class="min-w-0 flex-1">
+            <span class="block text-sm font-medium text-ink">Overwrite all existing activities</span>
+            <span class="block text-xs text-ink-secondary">Ignore the locks below and replace every existing activity with the spreadsheet’s valid rows.</span>
+          </span>
+        </label>
+        <div class="max-h-72 divide-y divide-border overflow-y-auto rounded-xl border border-border">
+          <% @trade_activities.each do |activity| %>
+            <label for="keep_activity_<%= activity.id %>" class="flex items-start gap-3 px-3 py-2.5 cursor-pointer hover:bg-surface-2/50">
+              <%= check_box_tag "keep_activity_ids[]", activity.id, false, id: "keep_activity_#{activity.id}", class: "mt-0.5 h-4 w-4" %>
+              <span class="min-w-0 flex-1">
+                <span class="block text-sm font-medium text-ink"><%= activity.name %></span>
+                <span class="block text-xs text-ink-secondary"><%= activity.window_label %> · <%= activity.spread_label %></span>
+              </span>
+              <span class="text-sm font-semibold text-ink whitespace-nowrap"><%= cash(activity.amount_cents, @project) %></span>
+            </label>
+          <% end %>
+        </div>
+      </section>
+
+      <section class="space-y-2">
+        <h2 class="text-sm font-semibold text-ink">Trade breakdown spreadsheet</h2>
+        <div class="flex flex-wrap items-end gap-2 rounded-xl border border-line-mid bg-surface px-3 py-2.5">
+          <div class="min-w-[16rem] flex-1">
+            <label class="form-label" for="trade_breakdown_file">Trade breakdown (XLSX)</label>
+            <%= file_field_tag :file, id: "trade_breakdown_file", accept: ".xlsx", required: true,
+                  class: "form-control w-full px-2.5 py-1.5 text-xs" %>
+            <p class="form-help mt-1">Columns: Activity (or Description), Cost (or Amount), Start, Finish, Spread. Dates can be left blank and added later. If the workbook has multiple tabs, the tab matching this trade’s name is used. Valid rows import; invalid, locked-name clash, or over-total rows are rejected and reported.</p>
+          </div>
+          <%= form.submit "Upload trade breakdown", class: "app-button app-button--primary !h-9 !px-3 !text-xs",
+                data: { import_progress_target: "submit" } %>
+        </div>
+        <%= render "admin/shared/import_progress",
+              title: "Uploading trade breakdown…",
+              hint: "Reading the workbook and replacing the trade’s activities — usually a few seconds" %>
+      </section>
+    <% end %>
+  </div>
+</div>

@@ -1,8 +1,13 @@
 <% baseline = @side == :baseline %>
-<% current_month = Date.current.beginning_of_month %>
+<% current_month = @summary_current_month || Date.current.beginning_of_month %>
+<% admin_user = @summary_admin %>
+<% certified_months = @certified_months || Set.new %>
+<% percentage_months = @percentage_month_set || Set.new %>
+<% basis_cents = @percent_basis_cents || @side_total_cents %>
 <% signed_cash = ->(cents) { cents.negative? ? "−#{cash(cents.abs, @project)}" : cash(cents, @project) } %>
 <% signed_plus = ->(cents) { cents.negative? ? "−#{cash(cents.abs, @project)}" : "+#{cash(cents, @project)}" } %>
-<% display_plus = ->(cents) { @percent ? percent_of(cents, @side_total_cents) : (cents.zero? ? "—" : signed_plus.call(cents)) } %>
+<% month_plus = ->(cents, percentage_cell) { percentage_cell ? percent_of(cents, basis_cents) : (cents.zero? ? "—" : signed_plus.call(cents)) } %>
+<% uncertified_sum = ->(series) { percentage_months.sum { |month| series.fetch(month, 0).to_i } } %>
 <tbody id="summary-rows">
           <% @disciplines.each do |discipline| %>
             <% trades = @trades_by_discipline[discipline.id] || [] %>
@@ -14,20 +19,25 @@
           <% end %>
 
           <% if @variation_rows.any? %>
+            <% variation_series_total = @variation_rows.reduce({}) { |acc, entry| acc.merge(entry[:series]) { |_m, a, b| a.to_i + b.to_i } } %>
             <% variation_total = @variation_rows.sum { |entry| entry[:total_cents] } %>
             <tr>
               <td class="sticky left-0 summary-pinned z-20 w-[15rem] min-w-[15rem] max-w-[15rem] bg-surface-2 border-b border-r border-border px-4 py-2">
                 <span class="text-xs font-bold uppercase tracking-wider text-navy">Additions &amp; variations</span>
               </td>
               <td class="sticky left-[15rem] summary-pinned z-20 w-[9.5rem] min-w-[9.5rem] bg-surface-2 border-b border-r border-card-border px-4 py-2 text-right text-xs font-bold text-navy whitespace-nowrap tabular-nums">
-                <%= baseline ? "—" : (@percent ? percent_of(variation_total, @side_total_cents) : signed_plus.call(variation_total)) %>
+                <%= baseline ? "—" : (@percent ? percent_of(uncertified_sum.call(variation_series_total), basis_cents) : signed_plus.call(variation_total)) %>
               </td>
               <% @months.each do |month| %>
                 <% subtotal = @variation_rows.sum { |entry| entry[:series].fetch(month, 0).to_i } %>
                 <% past_month = month < current_month %>
                 <% current = month == current_month %>
-                <td class="border-b border-border px-4 py-2 text-right text-xs font-semibold text-navy whitespace-nowrap tabular-nums <%= past_month ? 'summary-cell-past' : ('summary-cell-current' if current) %>">
-                  <%= baseline ? "—" : display_plus.call(subtotal) %>
+                <% certified_month = certified_months.include?(month) %>
+                <% restricted = past_month || certified_month %>
+                <% locked = restricted && !admin_user %>
+                <% percentage_cell = @percent && percentage_months.include?(month) %>
+                <td class="border-b border-border px-4 py-2 text-right text-xs font-semibold text-navy whitespace-nowrap tabular-nums <%= locked ? 'summary-cell-past' : (restricted ? 'summary-cell-past-editable' : ('summary-cell-current' if current)) %>">
+                  <%= baseline ? "—" : month_plus.call(subtotal, percentage_cell) %>
                 </td>
               <% end %>
             </tr>
@@ -41,14 +51,18 @@
                   <p class="text-[10px] text-muted"><%= variation.window_label %> · <%= variation.effect_label %></p>
                 </td>
                 <td class="sticky left-[15rem] summary-pinned z-10 w-[9.5rem] min-w-[9.5rem] bg-surface group-hover:bg-surface-2/60 border-b border-r border-card-border px-4 py-1.5 text-right text-xs font-semibold whitespace-nowrap tabular-nums <%= entry[:total_cents].negative? ? 'text-danger-ink' : 'text-accent-strong' %>">
-                  <%= baseline ? "—" : display_plus.call(entry[:total_cents]) %>
+                  <%= baseline ? "—" : (@percent ? percent_of(uncertified_sum.call(entry[:series]), basis_cents) : month_plus.call(entry[:total_cents], false)) %>
                 </td>
                 <% @months.each do |month| %>
                   <% cents = entry[:series].fetch(month, 0).to_i %>
                   <% past_month = month < current_month %>
                   <% current = month == current_month %>
-                  <td class="border-b border-border px-4 py-1.5 text-right text-xs whitespace-nowrap tabular-nums group-hover:bg-surface-2/40 <%= cents.negative? ? 'text-danger-ink' : (cents.zero? ? 'text-muted' : 'text-foreground') %> <%= past_month ? 'summary-cell-past' : ('summary-cell-current' if current) %>">
-                    <%= baseline ? "—" : display_plus.call(cents) %>
+                  <% certified_month = certified_months.include?(month) %>
+                  <% restricted = past_month || certified_month %>
+                  <% locked = restricted && !admin_user %>
+                  <% percentage_cell = @percent && percentage_months.include?(month) %>
+                  <td class="border-b border-border px-4 py-1.5 text-right text-xs whitespace-nowrap tabular-nums group-hover:bg-surface-2/40 <%= locked ? 'summary-cell-past text-navy-soft' : (restricted ? 'summary-cell-past-editable' : (cents.negative? ? 'text-danger-ink' : (cents.zero? ? 'text-muted' : 'text-foreground'))) %> <%= 'summary-cell-current' if current && !restricted %>">
+                    <%= baseline ? "—" : month_plus.call(cents, percentage_cell) %>
                   </td>
                 <% end %>
               </tr>
@@ -67,14 +81,18 @@
                     <p class="text-[10px] text-muted"><%= activity.window_label %> · <%= activity.spread_label %></p>
                   </td>
                   <td class="sticky left-[15rem] summary-pinned z-10 w-[9.5rem] min-w-[9.5rem] bg-surface group-hover:bg-surface-2/60 border-b border-r border-card-border px-4 py-1.5 text-right text-xs font-medium whitespace-nowrap tabular-nums <%= activity_entry[:total_cents].negative? ? 'text-danger-ink' : 'text-muted' %>">
-                    <%= baseline ? "—" : display_plus.call(activity_entry[:total_cents]) %>
+                    <%= baseline ? "—" : (@percent ? percent_of(uncertified_sum.call(activity_entry[:series]), basis_cents) : month_plus.call(activity_entry[:total_cents], false)) %>
                   </td>
                   <% @months.each do |month| %>
                     <% cents = activity_entry[:series].fetch(month, 0).to_i %>
                     <% past_month = month < current_month %>
                     <% current = month == current_month %>
-                    <td class="border-b border-border px-4 py-1.5 text-right text-xs whitespace-nowrap tabular-nums group-hover:bg-surface-2/40 <%= cents.negative? ? 'text-danger-ink' : (cents.zero? ? 'text-muted' : 'text-foreground') %> <%= past_month ? 'summary-cell-past' : ('summary-cell-current' if current) %>">
-                      <%= baseline ? "—" : display_plus.call(cents) %>
+                    <% certified_month = certified_months.include?(month) %>
+                    <% restricted = past_month || certified_month %>
+                    <% locked = restricted && !admin_user %>
+                    <% percentage_cell = @percent && percentage_months.include?(month) %>
+                    <td class="border-b border-border px-4 py-1.5 text-right text-xs whitespace-nowrap tabular-nums group-hover:bg-surface-2/40 <%= locked ? 'summary-cell-past text-navy-soft' : (restricted ? 'summary-cell-past-editable' : (cents.negative? ? 'text-danger-ink' : (cents.zero? ? 'text-muted' : 'text-foreground'))) %> <%= 'summary-cell-current' if current && !restricted %>">
+                      <%= baseline ? "—" : month_plus.call(cents, percentage_cell) %>
                     </td>
                   <% end %>
                 </tr>
@@ -95,23 +113,46 @@
                 <% end %>
               </td>
               <td class="sticky left-[15rem] summary-pinned z-20 w-[9.5rem] min-w-[9.5rem] bg-surface-2 border-b border-r border-card-border px-4 py-2 text-right text-xs font-bold text-navy whitespace-nowrap tabular-nums">
-                <%= baseline ? "—" : (@percent ? percent_of(adjustment_total, @side_total_cents) : signed_plus.call(adjustment_total)) %>
+                <%= baseline ? "—" : (@percent ? percent_of(uncertified_sum.call(@certificate_adjustment), basis_cents) : month_plus.call(adjustment_total, false)) %>
               </td>
               <% @months.each do |month| %>
                 <% cents = @certificate_adjustment.fetch(month, 0).to_i %>
                 <% past_month = month < current_month %>
                 <% current = month == current_month %>
+                <% certified_month = certified_months.include?(month) %>
+                <% restricted = past_month || certified_month %>
+                <% locked = restricted && !admin_user %>
+                <% percentage_cell = @percent && percentage_months.include?(month) %>
                 <% cert_diffs = @certificate_differences[month].presence if @certificate_differences.present? %>
-                <td class="border-b border-border px-4 py-2 text-right text-xs font-semibold text-navy whitespace-nowrap tabular-nums <%= cert_diffs ? 'summary-certificate-diff' : (past_month ? 'summary-cell-past' : ('summary-cell-current' if current)) %>"
+                <td class="border-b border-border px-4 py-2 text-right text-xs font-semibold text-navy whitespace-nowrap tabular-nums <%= cert_diffs ? 'summary-certificate-diff' : (locked ? 'summary-cell-past' : (restricted ? 'summary-cell-past-editable' : ('summary-cell-current' if current))) %>"
                     <% if cert_diffs %>title="<%= cert_diffs.map { |c| "Payment Schedule No. #{c.number}: claimed #{cash(c.claimed_cents, @project)} vs assessed #{cash(c.assessed_cents, @project)} — difference #{cash(c.difference_cents, @project)}" }.join(' · ') %>"<% end %>>
                   <% if cert_diffs %>
                     <span class="inline-flex items-center justify-end gap-1">
                       <%= icon "warning", class: "w-3.5 h-3.5 flex-shrink-0 text-warning-ink" %>
-                      <%= baseline ? "—" : display_plus.call(cents) %>
+                      <%= baseline ? "—" : month_plus.call(cents, percentage_cell) %>
                     </span>
                   <% else %>
-                    <%= baseline ? "—" : display_plus.call(cents) %>
+                    <%= baseline ? "—" : month_plus.call(cents, percentage_cell) %>
                   <% end %>
+                </td>
+              <% end %>
+            </tr>
+          <% end %>
+
+          <% @uncertified_progress_claims&.each do |claim| %>
+            <tr class="summary-claim-memo" data-progress-claim-memo="<%= claim.id %>">
+              <td class="sticky left-0 summary-pinned z-10 w-[15rem] min-w-[15rem] max-w-[15rem] bg-amber-bg/40 border-b border-r border-border px-4 py-1.5">
+                <%= link_to "Progress Claim No. #{claim.number}", project_progress_claim_path(@project, claim),
+                      class: "font-semibold text-amber-text hover:underline" %>
+                <span class="block text-[10px] text-muted">claimed, uncertified — memo only, already deducted from forecast</span>
+              </td>
+              <td class="sticky left-[15rem] summary-pinned z-10 w-[9.5rem] min-w-[9.5rem] bg-amber-bg/40 border-b border-r border-card-border px-4 py-1.5 text-right text-xs font-semibold text-amber-text whitespace-nowrap tabular-nums">
+                —
+              </td>
+              <% @months.each do |month| %>
+                <% claimed_here = month == claim.claim_month %>
+                <td class="border-b border-border px-4 py-1.5 text-right text-xs whitespace-nowrap tabular-nums <%= claimed_here ? 'bg-amber-bg/60 font-semibold text-amber-text' : 'text-muted' %>">
+                  <%= claimed_here ? cash(claim.this_month_claim_cents, @project) : "—" %>
                 </td>
               <% end %>
             </tr>

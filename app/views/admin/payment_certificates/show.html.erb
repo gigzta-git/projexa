@@ -4,7 +4,7 @@
       <div>
         <p class="text-xs font-semibold uppercase tracking-wider text-muted">
           <%= link_to @project.name, project_home_path, class: "hover:text-accent-strong" %> ·
-          <%= link_to "Payment certificates", project_payment_certificates_path(@project), class: "hover:text-accent-strong" %>
+          <%= link_to "Claims", project_payment_certificates_path(@project), class: "hover:text-accent-strong" %>
         </p>
         <h1 class="text-2xl font-bold text-foreground tracking-tight mt-1">Payment Schedule No. <%= @certificate.number %></h1>
         <p class="text-sm text-muted mt-1">
@@ -46,6 +46,27 @@
         </p>
       </div>
     </section>
+  <% end %>
+
+  <% if @certificate.draft? && @prospective_claims.any? %>
+    <div class="rounded-2xl border border-warning/40 bg-warning/10 shadow-panel px-4 py-3 text-xs text-navy-soft">
+      Corresponds to
+      <% @prospective_claims.each_with_index do |claim, index| %>
+        <%= " · " if index.positive? %>
+        <%= link_to claim.label, project_progress_claim_path(@project, claim), class: "font-semibold text-teal-dark hover:underline" %>
+      <% end %>
+      — confirming this payment schedule will mark the claim certified.
+    </div>
+  <% end %>
+
+  <% if @certified_claims.any? %>
+    <div class="rounded-2xl border border-accent/40 bg-accent/5 shadow-panel px-4 py-3 text-xs text-navy-soft">
+      Certifies
+      <% @certified_claims.each_with_index do |claim, index| %>
+        <%= " · " if index.positive? %>
+        <%= link_to claim.label, project_progress_claim_path(@project, claim), class: "font-semibold text-teal-dark hover:underline" %>
+      <% end %>.
+    </div>
   <% end %>
 
   <% if @earlier %>

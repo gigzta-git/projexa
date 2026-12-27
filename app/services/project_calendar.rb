@@ -43,6 +43,13 @@ class ProjectCalendar
 
   def month_of(date) = date.beginning_of_month
 
+  # Number of working days in a calendar month (project working days and holidays).
+  def working_days_in_month(month)
+    first = month.beginning_of_month
+    last = month.end_of_month
+    (first..last).count { |date| working_day?(date) }
+  end
+
   # Every month start between two dates, inclusive.
   def months_between(from, to)
     return [] if from.blank? || to.blank?

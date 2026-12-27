@@ -87,8 +87,8 @@ class ProjectSummaryMatrixTest < ActionDispatch::IntegrationTest
     # Total column is the row total; May has variation only, so the trade row shows — there.
     assert_equal "$600,000.00", forecast_cells[1]
     assert_equal money(forecast_row.forecast.fetch(Date.new(2027, 2, 1), 0)), forecast_cells[3]
-    assert_equal money(forecast_row.forecast.fetch(Date.new(2027, 5, 1), 0)), forecast_cells[6],
-                 "the delay's tail lands in May alongside the variation"
+    assert_equal "—", forecast_cells[6],
+                 "the delay spreads into March/April; May carries only the variation"
 
     variation_cells = cells_for(response, "Extra glazing")
     assert_equal "+$85,000.00", variation_cells[1]

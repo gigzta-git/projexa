@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_22_000000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_28_000001) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -181,6 +181,50 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_000000) do
     t.index ["imported_by_id"], name: "index_payment_certificates_on_imported_by_id"
     t.index ["project_id", "number"], name: "index_payment_certificates_on_project_id_and_number", unique: true
     t.index ["project_id"], name: "index_payment_certificates_on_project_id"
+  end
+
+  create_table "progress_claim_lines", force: :cascade do |t|
+    t.bigint "progress_claim_id", null: false
+    t.bigint "trade_id"
+    t.string "section"
+    t.string "code"
+    t.string "description", null: false
+    t.integer "position", default: 0, null: false
+    t.decimal "percent_claimed", precision: 7, scale: 2
+    t.bigint "contract_sum_cents", default: 0, null: false
+    t.bigint "claimed_to_date_cents", default: 0, null: false
+    t.bigint "previously_approved_cents", default: 0, null: false
+    t.bigint "this_month_claim_cents", default: 0, null: false
+    t.string "comments"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["progress_claim_id", "position"], name: "index_progress_claim_lines_on_claim_and_position"
+    t.index ["progress_claim_id"], name: "index_progress_claim_lines_on_progress_claim_id"
+    t.index ["trade_id"], name: "index_progress_claim_lines_on_trade_id"
+  end
+
+  create_table "progress_claims", force: :cascade do |t|
+    t.bigint "project_id", null: false
+    t.bigint "imported_by_id"
+    t.bigint "certified_by_certificate_id"
+    t.integer "number", null: false
+    t.string "source_filename"
+    t.date "reference_date", null: false
+    t.date "payment_due_on"
+    t.bigint "contract_works_cents", default: 0, null: false
+    t.bigint "variations_cents", default: 0, null: false
+    t.bigint "contract_total_cents", default: 0, null: false
+    t.bigint "claimed_to_date_cents", default: 0, null: false
+    t.bigint "previously_approved_cents", default: 0, null: false
+    t.bigint "this_month_claim_cents", default: 0, null: false
+    t.datetime "confirmed_at"
+    t.datetime "certified_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["certified_by_certificate_id"], name: "index_progress_claims_on_certified_by_certificate_id"
+    t.index ["imported_by_id"], name: "index_progress_claims_on_imported_by_id"
+    t.index ["project_id", "number"], name: "index_progress_claims_on_project_id_and_number", unique: true
+    t.index ["project_id"], name: "index_progress_claims_on_project_id"
   end
 
   create_table "project_delays", force: :cascade do |t|
@@ -437,8 +481,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_000000) do
     t.bigint "trade_id", null: false
     t.string "name", null: false
     t.bigint "amount_cents", default: 0, null: false
-    t.date "starts_on", null: false
-    t.date "finishes_on", null: false
+    t.date "starts_on"
+    t.date "finishes_on"
     t.string "spread", default: "even", null: false
     t.date "occurs_on"
     t.datetime "created_at", null: false
@@ -544,6 +588,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_000000) do
   add_foreign_key "payment_certificate_lines", "trades", on_delete: :nullify
   add_foreign_key "payment_certificates", "projects", on_delete: :cascade
   add_foreign_key "payment_certificates", "users", column: "imported_by_id", on_delete: :nullify
+  add_foreign_key "progress_claims", "projects"
   add_foreign_key "project_delays", "projects"
   add_foreign_key "project_delays", "trade_disciplines"
   add_foreign_key "project_delays", "trades", on_delete: :cascade

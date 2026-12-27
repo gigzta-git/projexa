@@ -18,11 +18,11 @@ class FileSubmitDisabledTest < ApplicationSystemTestCase
     sign_in_as(@admin)
     visit project_payment_certificates_path(@project)
 
-    assert_button "Import payment schedule", disabled: true
+    assert_button "Import payment certificate", disabled: true
 
-    attach_file "Payment schedule (PDF)", Rails.root.join("test/fixtures/files/payment-schedule-11.txt")
+    attach_file "Payment certificate (PDF)", Rails.root.join("test/fixtures/files/payment-schedule-11.txt")
 
-    assert_button "Import payment schedule", disabled: false
+    assert_button "Import payment certificate", disabled: false
   end
 
   test "the project import button stays disabled until a file is chosen" do
