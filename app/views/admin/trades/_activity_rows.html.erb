@@ -4,16 +4,28 @@
 <% anchor_pending = true %>
 <% capture_anchor = -> { if anchor_pending; anchor_pending = false; raw("id=\"#{panel_id}\"") end } %>
 <% unless Current.user.client? %>
-<%# Upload / replace trade breakdown sits at the top of the expanded trade. %>
+<%# Upload / replace trade breakdown and Add activity sit at the top of the expanded trade. %>
   <tr data-disclosure-target="panel" data-disclosure-id="<%= panel_disclosure_id %>" <%= "hidden" unless open_trade %>
       class="bg-surface-2/40">
     <td colspan="5" class="px-2 pt-2">
       <% if activities.any? %>
-        <div class="flex justify-end">
+        <div class="flex flex-wrap items-center justify-end gap-2">
+          <button type="button" class="app-button app-button--secondary !h-9 !px-3 !text-xs"
+                  data-controller="details-toggle" data-action="click->details-toggle#toggle"
+                  data-details-toggle-id-value="trade-add-activity-<%= trade.id %>" aria-expanded="false">
+            Add activity
+          </button>
           <%= link_to "Upload trade breakdown", new_import_project_trade_activities_path(project, trade, return_to: return_to),
                 class: "app-button app-button--secondary !h-9 !px-3 !text-xs" %>
         </div>
       <% else %>
+        <div class="flex flex-wrap items-center justify-end gap-2 pb-2">
+          <button type="button" class="app-button app-button--secondary !h-9 !px-3 !text-xs"
+                  data-controller="details-toggle" data-action="click->details-toggle#toggle"
+                  data-details-toggle-id-value="trade-add-activity-<%= trade.id %>" aria-expanded="false">
+            Add activity
+          </button>
+        </div>
         <%= form_with url: import_project_trade_activities_path(project, trade), multipart: true,
               class: "rounded-xl border border-line-mid bg-surface px-3 py-2.5",
               data: { controller: "import-progress", action: "submit->import-progress#submit",
@@ -34,6 +46,20 @@
                 hint: "Reading the workbook and replacing the trade’s activities — usually a few seconds" %>
         <% end %>
       <% end %>
+    </td>
+  </tr>
+  <tr <%= capture_anchor.call if activities.empty? && programme_links.empty? %> data-disclosure-target="panel" data-disclosure-id="<%= panel_disclosure_id %>" <%= "hidden" unless open_trade %>
+      class="bg-surface-2/40">
+    <td colspan="5" class="p-0">
+      <details id="trade-add-activity-<%= trade.id %>">
+        <summary class="hidden"></summary>
+        <div class="px-2 pt-2">
+          <div class="rounded-xl border border-line-mid bg-surface px-3 py-2.5">
+            <%= render "admin/trade_activities/inline_form", project: project, trade: trade,
+                  activities: activities, return_to: return_to %>
+          </div>
+        </div>
+      </details>
     </td>
   </tr>
 <% end %>

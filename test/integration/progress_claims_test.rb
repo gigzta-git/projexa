@@ -214,4 +214,27 @@ class ProgressClaimsTest < ActionDispatch::IntegrationTest
     assert_match(/Upload the progress claim as an XLSX workbook/, flash[:alert])
     assert_equal 0, @project.progress_claims.count
   end
+  test "the claims page matches a progress claim to a draft payment certificate before confirmation" do
+    sign_in_as @admin
+    claim = @project.progress_claims.create!(
+      number: 12, reference_date: Date.new(2026, 12, 31), payment_due_on: Date.new(2027, 1, 21),
+      confirmed_at: Time.current, this_month_claim_cents: 1_000_000_00
+    )
+    certificate = @project.payment_certificates.create!(
+      number: 11, date_issued: Date.new(2027, 1, 10), reference_date: Date.new(2026, 12, 31),
+      payment_due_on: Date.new(2027, 1, 21), claimed_cents: 1_000_000_00, assessed_cents: 900_000_00,
+      previously_certified_cents: 0, assessed_to_date_cents: 900_000_00,
+      contract_works_cents: 5_000_000_00, variations_cents: 0, contract_total_cents: 5_000_000_00
+    )
+
+    get project_payment_certificates_path(@project)
+    assert_response :success
+    assert_select "section#progress-claims td", text: /Schedule No\. 11/
+    assert_select "section#progress-claims td", text: /draft/
+    assert_select "section#progress-claims td", text: /\$900,000\.00/
+    assert_select "section#progress-claims td", text: /matched to draft Schedule No\. 11/
+    assert_select "td", text: /Progress Claim No\. #{claim.number}/
+    assert_equal claim, @project.progress_claims.sole
+    assert_not certificate.confirmed?
+  end
 end

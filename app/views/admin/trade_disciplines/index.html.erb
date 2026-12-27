@@ -103,6 +103,14 @@
                         <span class="text-warning-ink">dates not set</span>
                       <% end %>
                     </td>
+                    <td class="px-4 py-2 text-xs whitespace-nowrap">
+                      <% activity_count = activities.size + programme_links.size %>
+                      <% if activity_count.positive? %>
+                        <span class="font-semibold text-teal-link"><%= pluralize(activity_count, "activity", plural: "activities") %></span>
+                      <% else %>
+                        <span class="text-muted">no activities</span>
+                      <% end %>
+                    </td>
                     <td class="px-4 py-2 text-right font-medium text-ink whitespace-nowrap"><%= cash(@trade_totals[trade.id] || 0, @project) %></td>
                     <td class="px-4 py-2 text-right">
                       <% unless Current.user.client? %>

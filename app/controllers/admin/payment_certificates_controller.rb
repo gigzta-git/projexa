@@ -11,10 +11,20 @@ module Admin
     before_action :set_project
 
     def index
-      @certificates = @project.payment_certificates.latest_first.includes(:imported_by)
-      @latest_confirmed = @project.payment_certificates.confirmed.latest_first.first
-      @progress_claims = @project.progress_claims.latest_first.includes(:certified_by_certificate)
-      @claims_by_certificate = @progress_claims.select(&:certified_by_certificate_id).group_by(&:certified_by_certificate_id)
+      @certificates = @project.payment_certificates.latest_first.includes(:imported_by).to_a
+      @latest_confirmed = @certificates.find(&:confirmed?)
+      @progress_claims = @project.progress_claims.latest_first.includes(:certified_by_certificate).to_a
+      # Match each claim to its payment certificate: the certified one when linked,
+      # otherwise the earliest certificate whose number/reference date covers it
+      # (including drafts, so the pairing is visible before confirmation).
+      @matched_certificate_by_claim = @progress_claims.each_with_object({}) do |claim, matches|
+        matches[claim.id] = if claim.certified_by_certificate
+                              claim.certified_by_certificate
+        else
+                              @certificates.reverse.find { |certificate| claim.covered_by_certificate?(certificate) }
+        end
+      end
+      @claims_by_certificate = @progress_claims.group_by { |claim| @matched_certificate_by_claim[claim.id]&.id }
       @result = CashFlowForecast.new(@project).call
     end
 

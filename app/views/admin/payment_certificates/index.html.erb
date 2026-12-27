@@ -85,7 +85,7 @@
           </thead>
           <tbody class="divide-y divide-border">
             <% @progress_claims.each do |claim| %>
-              <% certificate = claim.certified_by_certificate %>
+              <% certificate = @matched_certificate_by_claim[claim.id] %>
               <% uncertified = claim.uncertified_cents %>
               <tr class="<%= claim.draft? ? "bg-amber-bg/40" : (claim.certified? ? "" : "bg-warning/5") %>">
                 <td class="px-4 py-2.5 whitespace-nowrap">
@@ -99,12 +99,22 @@
                   <% if certificate %>
                     <%= link_to "Schedule No. #{certificate.number}", project_payment_certificate_path(@project, certificate),
                           class: "font-semibold text-accent-strong hover:underline" %>
+                    <% if certificate.draft? %>
+                      <span class="ml-1 text-[10px] font-bold uppercase tracking-wider text-amber-text">draft</span>
+                    <% end %>
                   <% else %>
                     <span class="text-muted"><%= claim.draft? ? "—" : "Not certified yet" %></span>
                   <% end %>
                 </td>
-                <td class="px-4 py-2.5 text-right text-xs whitespace-nowrap tabular-nums <%= claim.certified? ? "font-semibold text-navy" : "text-muted" %>">
-                  <%= claim.certified? ? cash(claim.certified_cents, @project) : "—" %>
+                <td class="px-4 py-2.5 text-right text-xs whitespace-nowrap tabular-nums <%= (claim.certified? || certificate) ? "font-semibold text-navy" : "text-muted" %>">
+                  <% if claim.certified? %>
+                    <%= cash(claim.certified_cents, @project) %>
+                  <% elsif certificate %>
+                    <%= cash(certificate.assessed_cents, @project) %>
+                    <span class="block text-[10px] font-normal text-muted">assessed</span>
+                  <% else %>
+                    —
+                  <% end %>
                 </td>
                 <td class="px-4 py-2.5 text-right text-xs whitespace-nowrap tabular-nums <%= uncertified.positive? ? "font-semibold text-warning-ink" : "text-muted" %>">
                   <%= claim.confirmed? && uncertified.positive? ? cash(uncertified, @project) : "—" %>
@@ -114,6 +124,10 @@
                     <span class="text-[10px] font-bold uppercase tracking-wider text-amber-text">draft — awaiting review</span>
                   <% elsif claim.certified? && certificate %>
                     <span class="font-semibold text-accent-strong">certified by <%= link_to "Schedule No. #{certificate.number}", project_payment_certificate_path(@project, certificate), class: "hover:underline" %></span>
+                  <% elsif certificate&.draft? %>
+                    <span class="font-semibold text-amber-text">matched to draft Schedule No. <%= certificate.number %> — confirm it to certify</span>
+                  <% elsif certificate %>
+                    <span class="font-semibold text-warning-ink">matched to Schedule No. <%= certificate.number %> — awaiting certification</span>
                   <% else %>
                     <span class="font-semibold text-warning-ink">uncertified — reducing forecast</span>
                   <% end %>
@@ -226,6 +240,9 @@
                     <% claims.each_with_index do |claim, index| %>
                       <%= " · " if index.positive? %>
                       <%= link_to claim.label, project_progress_claim_path(@project, claim), class: "font-semibold text-accent-strong hover:underline" %>
+                      <% unless claim.certified? %>
+                        <span class="ml-1 text-[10px] font-semibold uppercase tracking-wider text-amber-text">matched</span>
+                      <% end %>
                     <% end %>
                   <% else %>
                     <span class="text-muted">—</span>

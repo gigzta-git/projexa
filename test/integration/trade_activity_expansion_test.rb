@@ -39,7 +39,8 @@ class TradeActivityExpansionTest < ActionDispatch::IntegrationTest
                   edit_project_trade_activity_path(@project, @trade, @activity,
                                                    return_to: project_trade_disciplines_path(@project)),
                   text: "Edit"
-    assert_select "tr[data-disclosure-id='#{@trade.id}'] form[action=?]",
+    assert_select "button[data-details-toggle-id-value='trade-add-activity-#{@trade.id}']", text: "Add activity"
+    assert_select "details#trade-add-activity-#{@trade.id} form[action=?]",
                   project_trade_activities_path(@project, @trade)
     assert_select "tr[data-disclosure-id='#{@trade.id}'] input[name='return_to'][value=?]",
                   project_trade_disciplines_path(@project)
