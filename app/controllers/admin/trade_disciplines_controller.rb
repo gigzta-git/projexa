@@ -37,6 +37,9 @@ module Admin
       @all_trades_count = @discipline.trades.count
       @activities_by_trade = TradeActivity.where(trade_id: @trades.map(&:id))
                                           .order(:starts_on, :id).group_by(&:trade_id)
+      trade_ids = @trades.map(&:id)
+      @programme_links_by_trade = load_programme_links(trade_ids)
+      load_activity_search(trade_ids)
     end
 
     private
@@ -54,6 +57,32 @@ module Admin
       @dated_trade_ids = ActivityLink.where(trade_id: trade_ids).distinct.pluck(:trade_id).to_set
       @activities_by_trade = TradeActivity.where(trade_id: trade_ids)
                                           .order(:starts_on, :id).group_by(&:trade_id)
+      @programme_links_by_trade = load_programme_links(trade_ids)
+      load_activity_search(trade_ids)
+    end
+
+    def load_programme_links(trade_ids)
+      ActivityLink.where(trade_id: trade_ids).includes(:activity).to_a
+                  .sort_by { |link| [ link.activity&.starts_on || Date.new(0), link.activity&.position.to_i, link.id ] }
+                  .group_by(&:trade_id)
+    end
+
+    def load_activity_search(trade_ids)
+      @activity_query = params[:activity_query].to_s.strip
+      @activity_search_trade_id = params[:search_trade_id].presence || params[:open_trade].presence
+      @activity_results = []
+      return if @activity_query.blank? || @activity_search_trade_id.blank?
+
+      trade = @project.trades.find_by(id: @activity_search_trade_id)
+      return unless trade && trade_ids.include?(trade.id)
+
+      @activity_search_trade_id = trade.id.to_s
+      @activity_results = @project.activities.dated
+                                  .where("lower(name) LIKE ?", "%#{@activity_query.downcase}%")
+                                  .where.not(id: trade.activity_ids)
+                                  .order(:starts_on, :position)
+                                  .limit(20)
+                                  .to_a
     end
 
     def require_organization

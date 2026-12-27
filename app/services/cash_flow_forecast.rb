@@ -46,7 +46,7 @@ class CashFlowForecast
   end
 
   Result = Struct.new(:rows, :months, :forecast_override, :actual_by_month, :variation_by_month,
-                      keyword_init: true) do
+                      :progress_claim_by_month, :progress_claim_months_by_trade, keyword_init: true) do
     def baseline_by_month = @baseline_by_month ||= rollup(:baseline)
     def forecast_by_month
       @forecast_by_month ||= begin
@@ -72,6 +72,27 @@ class CashFlowForecast
     def variations? = variation_series.present?
     def variation_total_cents = variation_series.values.sum
 
+    # Uncertified progress claims reduce the forecast from their claim month forward.
+    def uncertified_progress_claim_by_month = progress_claim_by_month || {}
+    def claimed_months_for_trade(trade_id)
+      (progress_claim_months_by_trade || {})[trade_id] || Set.new
+    end
+    def progress_claims? = uncertified_progress_claim_by_month.present? ||
+                           (progress_claim_months_by_trade || {}).present?
+    def uncertified_progress_claim_total_cents = uncertified_progress_claim_by_month.values.sum
+
+    # The remaining uncertified forecast share: months from the current month onward
+    # that are not already certified actual months from a payment certificate.
+    def remaining_uncertified_by_month(side: :forecast, current_month: Date.current.beginning_of_month)
+      by_month = side == :baseline ? baseline_by_month : forecast_by_month
+      certified = certified_actual_by_month.keys
+      by_month.select { |month, _cents| month >= current_month && !certified.include?(month) }
+    end
+
+    def remaining_uncertified_total_cents(side: :forecast, current_month: Date.current.beginning_of_month)
+      remaining_uncertified_by_month(side: side, current_month: current_month).values.sum
+    end
+
     private
 
     def overridden_forecast
@@ -89,25 +110,159 @@ class CashFlowForecast
     @delays = project.delays.to_a
     @certificates = project.payment_certificates.confirmed.latest_first.to_a
     @variations = project.project_variations.ordered.includes(:variation_activities).to_a
+    @progress_claims = project.progress_claims.applied_uncertified.includes(:lines).to_a
   end
 
   def call
     rows = @project.trades.includes(:trade_costs, :trade_discipline, :trade_activities).ordered
                   .map { |trade| build_row(trade) }
     additions = variation_by_month
-    months = (rows.flat_map { |row| row.baseline.keys + row.forecast.keys } + additions.keys).uniq.sort
+    claim_months = @progress_claims.map(&:claim_month)
+    months = (rows.flat_map { |row| row.baseline.keys + row.forecast.keys } + additions.keys + claim_months).uniq.sort
+    rows_by_trade = rows.index_by { |row| row.trade.id }
 
     if @certificates.empty?
-      return Result.new(rows: rows, months: months, variation_by_month: additions)
+      claimed, delta, claimed_months = apply_progress_claims(rows_by_trade, months)
+      return Result.new(rows: rows, months: (months + delta.keys).uniq.sort,
+                        variation_by_month: additions, progress_claim_by_month: claimed,
+                        progress_claim_months_by_trade: claimed_months)
     end
 
     base_forecast = months.index_with { |month| rows.sum { |row| row.forecast.fetch(month, 0) } }
     actual, forecast = certificate_adjustment(base_forecast)
-    Result.new(rows: rows, months: (months + forecast.keys + actual.keys).uniq.sort,
-               forecast_override: forecast, actual_by_month: actual, variation_by_month: additions)
+    all_months = (months + forecast.keys + actual.keys).uniq.sort
+    claimed, delta, claimed_months = apply_progress_claims(rows_by_trade, all_months)
+    unless delta.empty?
+      forecast = forecast.dup
+      delta.each { |month, cents| forecast[month] = forecast.fetch(month, 0).to_i + cents }
+      forecast.reject! { |_month, cents| cents.zero? }
+    end
+    Result.new(rows: rows, months: all_months,
+               forecast_override: forecast, actual_by_month: actual,
+               variation_by_month: additions, progress_claim_by_month: claimed,
+               progress_claim_months_by_trade: claimed_months)
   end
 
   private
+
+  # Confirmed progress claims that have not yet been certified by a payment
+  # certificate replace each matched trade's claim-month forecast cell with the
+  # claimed This Month Claim amount (uncertified until the payment certificate is
+  # confirmed). Returns the claimed amounts by month and the signed forecast delta
+  # by month (so the Summary totals move with the replaced cells).
+  def apply_progress_claims(rows_by_trade, _all_months)
+    claimed_by_month = Hash.new(0)
+    delta_by_month = Hash.new(0)
+    claimed_months = Hash.new { |hash, key| hash[key] = Set.new }
+    claims = @progress_claims.reject do |claim|
+      @certificates.any? { |certificate| claim.covered_by_certificate?(certificate) }
+    end
+    claims.sort_by { |claim| [ claim.reference_date, claim.number, claim.id ] }.each do |claim|
+      claimed_by_month[claim.claim_month] += claim.matched_this_month_cents
+      claim.lines.sort_by(&:position).each do |line|
+        next if line.trade_id.blank?
+
+        claimed_months[line.trade_id] << claim.claim_month
+        row = rows_by_trade[line.trade_id]
+        next unless row
+
+        month = claim.claim_month
+        old_series = row.forecast.dup
+        old_cents = old_series[month].to_i
+        new_cents = line.this_month_claim_cents.to_i
+        next if new_cents == old_cents
+
+        replace_row_month!(row, month, new_cents)
+        (old_series.keys | row.forecast.keys).each do |changed_month|
+          delta_by_month[changed_month] += row.forecast[changed_month].to_i - old_series[changed_month].to_i
+        end
+      end
+    end
+    [ claimed_by_month.reject { |_month, cents| cents.zero? },
+      delta_by_month.reject { |_month, cents| cents.zero? },
+      claimed_months ]
+  end
+
+  def replace_row_month!(row, month, new_cents)
+    old_cents = row.forecast[month].to_i
+    difference = old_cents - new_cents
+    row.forecast[month] = new_cents
+    row.forecast.delete(month) if new_cents.zero?
+    sync_components_month!(row, month)
+    spread_balance_to_next_months!(row, month, difference)
+  end
+
+  # Moves the difference between the planned claim-month cash and the claimed
+  # amount into the following forecast months that already carry a value, keeping
+  # the trade's total intact. A positive difference adds cash to those months; a
+  # negative difference takes it out proportionally.
+  def spread_balance_to_next_months!(row, month, difference)
+    return if difference.zero?
+
+    next_months = row.forecast.keys.select { |entry| entry > month && row.forecast[entry].to_i.positive? }.sort
+    return if next_months.empty?
+
+    if difference.positive?
+      parts = MoneySplitter.allocate(difference, Array.new(next_months.size, 1.0))
+      next_months.each_with_index { |entry, index| row.forecast[entry] = row.forecast[entry].to_i + parts[index] }
+    else
+      removable = [ -difference, next_months.sum { |entry| row.forecast[entry].to_i } ].min
+      return if removable.zero?
+
+      open = next_months.dup
+      remaining = removable
+      while remaining.positive? && open.any?
+        parts = MoneySplitter.allocate(remaining, Array.new(open.size, 1.0))
+        applied = 0
+        open.each_with_index do |entry, index|
+          cap = row.forecast[entry].to_i
+          take = [ parts[index], cap ].min
+          left = cap - take
+          if left.zero?
+            row.forecast.delete(entry)
+          else
+            row.forecast[entry] = left
+          end
+          applied += take
+        end
+        remaining -= applied
+        open = open.select { |entry| row.forecast[entry].to_i.positive? }
+        break if applied.zero?
+      end
+    end
+    next_months.each { |entry| sync_components_month!(row, entry) }
+  end
+
+  # Re-distributes a row's forecast for one month across its activities/remainder so
+  # the indented rows always add up to the trade.
+  def sync_components_month!(row, month)
+    components = row.activity_rows.map(&:forecast)
+    components << row.remainder.forecast if row.remainder
+    return if components.empty?
+
+    total = row.forecast[month].to_i
+    if total.zero?
+      components.each { |series| series.delete(month) }
+      return
+    end
+
+    old_values = components.map { |series| [ series[month].to_i, 0 ].max }
+    positive_indexes = old_values.each_index.select { |index| old_values[index].positive? }
+    if positive_indexes.any?
+      parts = MoneySplitter.allocate(total, positive_indexes.map { |index| old_values[index].to_f })
+      components.each_index do |index|
+        if positive_indexes.include?(index)
+          value = parts[positive_indexes.index(index)]
+          value.zero? ? components[index].delete(month) : components[index][month] = value
+        else
+          components[index].delete(month)
+        end
+      end
+    else
+      components.each { |series| series.delete(month) }
+      components.last[month] = total
+    end
+  end
 
   # Each approved addition or variation by month: its activities' own shapes when it
   # has them, otherwise its amount spread evenly across its window. Negative amounts
@@ -123,8 +278,8 @@ class CashFlowForecast
     affecting = @delays.select { |delay| delay.days_for(trade).positive? }
     delay_days = affecting.sum { |delay| delay.days_for(trade).to_f }
     method = delay_method(affecting)
-    forecast = delay_days.positive? ? apply(trade, baseline, delay_days, method) : baseline
-    activity_rows, remainder = activity_breakdown(trade, baseline, forecast, delay_days, method)
+    forecast = delay_days.positive? ? apply(trade, baseline, delay_days, method, affecting: affecting) : baseline.dup
+    activity_rows, remainder = activity_breakdown(trade, baseline, forecast, delay_days, method, affecting: affecting)
 
     Row.new(trade: trade, baseline: baseline, forecast: forecast,
             delay_days: delay_days, method: delay_days.positive? ? method : nil,
@@ -138,13 +293,13 @@ class CashFlowForecast
   # activities do not claim (the remainder on the trade) is its own row; rounding
   # cents from the delay stretch are folded into the last row so the rows always add
   # up to the trade's own forecast.
-  def activity_breakdown(trade, trade_baseline, trade_forecast, delay_days, method)
-    activities = trade.trade_activities.sort_by { |activity| [ activity.starts_on, activity.id ] }
+  def activity_breakdown(trade, trade_baseline, trade_forecast, delay_days, method, affecting: [])
+    activities = trade.trade_activities.sort_by { |activity| [ activity.starts_on || Date.new(9999, 12, 31), activity.id ] }
     return [ [], nil ] if activities.empty?
 
     rows = activities.map do |activity|
       baseline = activity.monthly_amounts(@calendar).reject { |_month, cents| cents.zero? }
-      forecast = delay_days.positive? ? apply(trade, baseline, delay_days, method) : baseline.dup
+      forecast = delay_days.positive? ? apply(trade, baseline, delay_days, method, affecting: affecting) : baseline.dup
       ActivityRow.new(activity: activity, baseline: baseline, forecast: forecast)
     end
 
@@ -154,11 +309,14 @@ class CashFlowForecast
     remainder_baseline = trade_baseline.each_with_object(Hash.new(0)) do |(month, cents), series|
       series[month] = cents - claimed.fetch(month, 0)
     end.reject { |_month, cents| cents.zero? }
+    # Per-activity rounding can leave a few cents either way across months; treat that
+    # as rounding noise rather than an "Unallocated" row full of tiny differences.
+    remainder_baseline = {} if rounding_only_remainder?(remainder_baseline)
 
     remainder = nil
     components = rows.map(&:forecast)
     unless remainder_baseline.empty?
-      remainder_forecast = delay_days.positive? ? apply(trade, remainder_baseline, delay_days, method) :
+      remainder_forecast = delay_days.positive? ? apply(trade, remainder_baseline, delay_days, method, affecting: affecting) :
                                                    remainder_baseline.dup
       remainder = RemainderRow.new(baseline: remainder_baseline, forecast: remainder_forecast)
       components << remainder_forecast
@@ -166,6 +324,12 @@ class CashFlowForecast
 
     tie_forecast_to_trade(remainder || rows.last, trade_forecast, components)
     [ rows, remainder ]
+  end
+
+  def rounding_only_remainder?(series)
+    return false if series.empty?
+
+    series.values.sum.abs <= 100 && series.values.all? { |cents| cents.abs <= 100 }
   end
 
   # Adds the cent-level difference between the rows and the trade's own forecast to
@@ -251,10 +415,14 @@ class CashFlowForecast
     "stretch"
   end
 
-  def apply(trade, baseline, delay_days, method)
+  def apply(trade, baseline, delay_days, method, affecting: [])
     return baseline if baseline.empty?
 
-    method == "shift" ? shift_series(baseline, offset_for(trade, delay_days)) : stretch(trade, baseline, delay_days)
+    if method == "shift"
+      shift_series(baseline, offset_for(trade, delay_days))
+    else
+      stretch(trade, baseline, delay_days, affecting: affecting)
+    end
   end
 
   def shifted(date, delta_days)
@@ -275,29 +443,72 @@ class CashFlowForecast
     series.each_with_object(Hash.new(0)) { |(month, cents), moved| moved[month >> offset] += cents }
   end
 
-  # Same total over a longer (or shorter) duration, keeping the imported shape: only
-  # the added days' worth of money moves to the end. Spreading the whole total over the
-  # new month count would smear a lump (a $1.98m preliminaries month) across the job,
-  # which is not what a five-day extension does.
-  def stretch(trade, series, delta)
-    moved = shift_series(series, offset_for(trade, delta))
-    total = series.values.sum
-    days = trade.working_days
-    return moved if delta.zero? || days.zero? || total.zero?
+  # A delay moves the money lost in the delay-start month into the trade's following
+  # months that carry a value. The daily cost is that month's trade cash divided by
+  # the number of business days in that month; multiplied by the lost days, that
+  # amount leaves the delay month and is spread evenly over the following months so
+  # the trade and project totals stay unchanged.
+  def stretch(trade, series, delta, affecting: [])
+    offset = offset_for(trade, delta)
+    moved = shift_series(series, offset)
+    return moved if delta.zero? || series.values.sum.zero?
 
-    share = (total * delta.abs / days).round
+    delays = affecting.select { |delay| delay.days_for(trade).positive? }
+    if delta.positive? && delays.any?
+      delays.each do |delay|
+        days = delay.days_for(trade).to_f
+        month = delay.starts_on.beginning_of_month
+        month_cash = series.fetch(month, 0).to_i
+        working_days = @calendar.working_days_in_month(month)
+        next if days <= 0 || month_cash.zero? || working_days.zero?
+
+        amount = (month_cash * days / working_days).round
+        next if amount.zero?
+
+        target_month = month >> offset
+        target_value = moved.fetch(target_month, 0).to_i
+        available = if amount.positive?
+                      [ amount, [ target_value, 0 ].max ].min
+        else
+                      [ amount, [ target_value, 0 ].min ].max
+        end
+        next if available.zero?
+
+        left = target_value - available
+        if left.zero?
+          moved.delete(target_month)
+        else
+          moved[target_month] = left
+        end
+
+        following = moved.keys.select { |entry| entry > target_month && moved[entry].to_i != 0 }.sort
+        if following.any?
+          parts = MoneySplitter.allocate(available, Array.new(following.size, 1.0))
+          following.each_with_index { |entry, index| moved[entry] = moved[entry].to_i + parts[index] }
+        else
+          tail = @calendar.month_of(shifted(trade.finishes_on, delta))
+          moved[tail] = moved.fetch(tail, 0).to_i + available
+        end
+      end
+      return moved
+    end
+
+    # No itemised delay details (or an accelerated negative stretch): fall back to
+    # the trade-duration daily rate and land the share at the new finish.
+    total = series.values.sum
+    working_days = trade.working_days
+    return moved if working_days.zero?
+
+    share = (total * delta.abs / working_days).round
     return moved if share.zero?
 
     tail = @calendar.month_of(shifted(trade.finishes_on, delta))
     keys = moved.keys.sort
-
     if delta.positive?
-      # Pull the added days' worth out of the curve and land it at the new finish.
       pulled = MoneySplitter.allocate(share, moved.values_at(*keys))
       keys.each_with_index { |month, index| moved[month] -= pulled[index] }
       moved[tail] = (moved[tail] || 0) + share
     else
-      # Accelerated: the same money in less time, so the tail's share returns to the curve.
       from_tail = [ moved[tail].to_i, share ].min
       return moved if from_tail.zero?
 
@@ -305,7 +516,6 @@ class CashFlowForecast
       pushed = MoneySplitter.allocate(from_tail, moved.values_at(*keys).map(&:abs))
       keys.each_with_index { |month, index| moved[month] += pushed[index] }
     end
-
     moved
   end
 end

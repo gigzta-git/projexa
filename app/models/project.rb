@@ -36,6 +36,9 @@ class Project < ApplicationRecord
   has_many :delays, class_name: "ProjectDelay", dependent: :destroy
   # Payment schedules / certificates received: the certified actuals for the forecast.
   has_many :payment_certificates, dependent: :destroy
+  # Progress claims submitted by the contractor; confirmed uncertified claims reduce
+  # forecast cash from their claim month forward until a payment certificate covers them.
+  has_many :progress_claims, dependent: :destroy
   # Approved additions and variations: extra (or deducted) cost added to the forecast.
   has_many :project_variations, dependent: :destroy
   has_many :activities, -> { order(:position, :id) }, dependent: :destroy

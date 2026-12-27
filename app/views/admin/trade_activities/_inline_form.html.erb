@@ -1,0 +1,48 @@
+<%# locals: (project:, trade:, activities:, return_to:) %>
+<% allocated = activities.sum { |activity| activity.amount_cents.to_i } %>
+<% cap = trade.budget_cents || trade.total_cents %>
+<% remaining = [ cap - allocated, 0 ].max %>
+<% first = activities.none? %>
+<% starts = trade.starts_on || Date.current %>
+<% finishes = trade.finishes_on || starts %>
+<% spread = first ? (trade.spread.presence || "even") : "even" %>
+<%= form_with url: project_trade_activities_path(project, trade), scope: :trade_activity, method: :post, class: "activity-form" do |form| %>
+  <%= hidden_field_tag :return_to, return_to if return_to.present? %>
+  <div class="activity-form-grid activity-inline-grid">
+    <div>
+      <%= form.label :name, "Activity", for: "trade_#{trade.id}_activity_name", class: "form-label" %>
+      <%= form.text_field :name, id: "trade_#{trade.id}_activity_name", required: true, placeholder: "e.g. Level 3 formwork",
+            class: "form-control w-full px-2.5 py-2 text-sm" %>
+    </div>
+    <div>
+      <%= form.label :amount, "Cost", for: "trade_#{trade.id}_activity_amount", class: "form-label" %>
+      <%= form.text_field :amount, id: "trade_#{trade.id}_activity_amount", required: true,
+            value: format("%.2f", remaining / 100.0), placeholder: "e.g. 250,000",
+            class: "form-control w-full px-2.5 py-2 text-sm" %>
+    </div>
+    <div>
+      <%= form.label :starts_on, "Start", for: "trade_#{trade.id}_activity_starts_on", class: "form-label" %>
+      <%= form.date_field :starts_on, id: "trade_#{trade.id}_activity_starts_on", value: starts,
+            class: "form-control w-full px-2.5 py-2 text-sm" %>
+    </div>
+    <div>
+      <%= form.label :finishes_on, "Finish", for: "trade_#{trade.id}_activity_finishes_on", class: "form-label" %>
+      <%= form.date_field :finishes_on, id: "trade_#{trade.id}_activity_finishes_on", value: finishes,
+            class: "form-control w-full px-2.5 py-2 text-sm" %>
+    </div>
+    <div>
+      <%= form.label :spread, "How it sits in time", for: "trade_#{trade.id}_activity_spread", class: "form-label" %>
+      <%= form.select :spread, ActivityLine::SPREAD_LABELS.map { |key, label| [ label, key ] }, { selected: spread },
+            id: "trade_#{trade.id}_activity_spread", class: "form-control w-full px-2.5 py-2 text-sm" %>
+    </div>
+    <div>
+      <%= form.label :occurs_on, "Date (one amount)", for: "trade_#{trade.id}_activity_occurs_on", class: "form-label" %>
+      <%= form.date_field :occurs_on, id: "trade_#{trade.id}_activity_occurs_on", value: first ? trade.occurs_on : nil,
+            class: "form-control w-full px-2.5 py-2 text-sm" %>
+    </div>
+    <div>
+      <%= form.submit "Add activity", class: "app-button app-button--primary !h-10" %>
+    </div>
+  </div>
+  <p class="form-help mt-1">The activities' costs can never go over the trade's total — whatever they don't claim stays on the trade.</p>
+<% end %>

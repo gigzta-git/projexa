@@ -15,6 +15,26 @@ class TradeActivity < ApplicationRecord
   after_commit :clear_project_summary
   before_destroy :remember_summary_project
 
+  # Trade activities can be uploaded before their dates are known; dates can be
+  # filled in later from the activity form.
+  def dates_optional? = true
+
+  # An activity imported without dates still shows its cost in the forecast,
+  # spread across the trade's own dates/spread until its own dates are filled in.
+  def monthly_amounts(calendar)
+    return super if has_cash_dates?
+
+    trade_months = trade&.spread == "on_date" ? [] : calendar.months_between(trade&.starts_on, trade&.finishes_on)
+    if trade_months.empty?
+      lands_on = trade&.occurs_on || trade&.starts_on || trade&.project&.data_date || Date.current
+      return { lands_on.beginning_of_month => amount_cents.to_i }
+    end
+
+    trade_spread = trade&.spread.presence || "even"
+    weights = trade_spread == "s_curve" ? MoneySplitter.s_curve_weights(trade_months.size) : Array.new(trade_months.size, 1.0)
+    trade_months.zip(MoneySplitter.allocate(amount_cents.to_i, weights)).to_h
+  end
+
   private
 
   # Activities never take a trade over its total. A trade that has already been pushed

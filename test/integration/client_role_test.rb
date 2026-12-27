@@ -148,6 +148,7 @@ class ClientRoleTest < ActionDispatch::IntegrationTest
     assert_select "h1", text: /Trade disciplines/
     assert_select "a", text: "Add trade", count: 0
     assert_select "a", text: "Edit", count: 0
+    assert_select "a", text: /Unlink|Link/, count: 0
     assert_select "a[href=?]", project_trade_path(@project, @concrete), text: @concrete.name
 
     get project_trade_discipline_path(@project, @structure)

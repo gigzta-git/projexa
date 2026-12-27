@@ -20,7 +20,7 @@
 <% end %>
 <%= link_to "Trade disciplines", project_trade_disciplines_path(@project),
       class: link_class.call(trade_active) %>
-<%= link_to "Payment certificates", project_payment_certificates_path(@project),
+<%= link_to "Claims", project_payment_certificates_path(@project),
       class: link_class.call(certificates_active) %>
 <% reporting_timeframe = controller_name == "reporting" ? Reporting::Timeframe.from_params(params) : Reporting::Timeframe.new %>
 <% report_items = [] %>

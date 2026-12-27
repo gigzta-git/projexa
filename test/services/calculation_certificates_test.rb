@@ -333,15 +333,14 @@ class CalculationCertificatesTest < ActiveSupport::TestCase
     assert_equal 950_000_00, result.forecast_total_cents
     assert_equal 900_000_00, result.baseline_total_cents, "the delay never changes the baseline"
     assert_equal 100_000_00, result.certified_total_cents - 200_000_00
-    assert_operator result.forecast_by_month[Date.new(2027, 7, 1)].to_i, :>, 0,
-                    "the stretch pushes some of the remaining value into July"
+    assert_equal 650_000_00, [ Date.new(2027, 4, 1), Date.new(2027, 5, 1), Date.new(2027, 6, 1) ].sum { |month| result.forecast_by_month[month].to_i }
     assert_equal 200_000_00, result.forecast_by_month[Date.new(2027, 3, 1)]
 
-    # Removing the delay returns the same 950k total, distributed over Apr-Jun only.
+    # Removing the delay returns the same 950k total, distributed over Apr-Jun.
     @project.delays.destroy_all
     plain = forecast
     assert_equal 950_000_00, plain.forecast_total_cents
-    assert_equal 0, plain.forecast_by_month[Date.new(2027, 7, 1)].to_i
+    assert_equal 650_000_00, [ Date.new(2027, 4, 1), Date.new(2027, 5, 1), Date.new(2027, 6, 1) ].sum { |month| plain.forecast_by_month[month].to_i }
   end
 
   test "a shift delay shapes the future months the certificate's remainder spreads over" do

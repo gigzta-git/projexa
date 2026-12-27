@@ -72,18 +72,21 @@
               <tbody class="divide-y divide-line-soft">
                 <% trades.each do |trade| %>
                   <% activities = @activities_by_trade[trade.id] || [] %>
+                  <% programme_links = (@programme_links_by_trade || {})[trade.id] || [] %>
+                  <% open_trade = params[:open_trade].to_s == trade.id.to_s %>
+                  <% search_for_trade = @activity_search_trade_id.to_s == trade.id.to_s %>
                   <tr class="bg-surface-group-open/60 hover:bg-surface-group-open">
                     <td class="px-4 py-2">
                       <div class="flex flex-wrap items-center gap-1">
-                        <% if activities.any? %>
+                        <% if activities.any? || programme_links.any? %>
                           <button type="button" data-action="click->disclosure#toggle"
                                   data-disclosure-id="<%= trade.id %>"
-                                  aria-expanded="false" aria-controls="trade-activities-<%= trade.id %>"
+                                  aria-expanded="<%= open_trade ? 'true' : 'false' %>" aria-controls="trade-activities-<%= trade.id %>"
                                   aria-label="Show activities for <%= trade.name %>"
                                   data-disclosure-label-open="Hide activities for <%= trade.name %>"
                                   data-disclosure-label-closed="Show activities for <%= trade.name %>"
                                   class="p-0.5 -ml-1 rounded text-ink-secondary hover:text-teal-link transition cursor-pointer">
-                            <%= icon "caret-right", class: "w-3.5 h-3.5 transition-transform" %>
+                            <%= icon "caret-right", class: "w-3.5 h-3.5 transition-transform #{'rotate-90' if open_trade}" %>
                           </button>
                         <% end %>
                         <%= link_to trade.name, project_trade_path(@project, trade),
@@ -100,21 +103,45 @@
                         <span class="text-warning-ink">dates not set</span>
                       <% end %>
                     </td>
+                    <td class="px-4 py-2 text-xs whitespace-nowrap">
+                      <% activity_count = activities.size + programme_links.size %>
+                      <% if activity_count.positive? %>
+                        <span class="font-semibold text-teal-link"><%= pluralize(activity_count, "activity", plural: "activities") %></span>
+                      <% else %>
+                        <span class="text-muted">no activities</span>
+                      <% end %>
+                    </td>
                     <td class="px-4 py-2 text-right font-medium text-ink whitespace-nowrap"><%= cash(@trade_totals[trade.id] || 0, @project) %></td>
                     <td class="px-4 py-2 text-right">
                       <% unless Current.user.client? %>
-                        <%= link_to "Edit", edit_project_trade_path(@project, trade), class: "text-xs font-medium text-ink hover:text-teal-link" %>
+                        <div class="flex items-center justify-end gap-3">
+                          <% if activities.empty? && programme_links.empty? %>
+                            <button type="button" data-action="click->disclosure#toggle"
+                                    data-disclosure-id="add-<%= trade.id %>"
+                                    aria-expanded="<%= open_trade ? 'true' : 'false' %>" aria-controls="trade-activity-add-<%= trade.id %>"
+                                    class="text-xs font-medium text-teal-link hover:underline cursor-pointer">Add activity</button>
+                          <% end %>
+                          <%= link_to "Edit", edit_project_trade_path(@project, trade), class: "text-xs font-medium text-ink hover:text-teal-link" %>
+                        </div>
                       <% end %>
                     </td>
                   </tr>
-                  <% if activities.any? %>
-                    <tr id="trade-activities-<%= trade.id %>" data-disclosure-target="panel" data-disclosure-id="<%= trade.id %>" hidden
-                        class="bg-surface-2/40">
-                      <td colspan="4" class="px-4 py-3">
-                        <%= render "admin/trades/activity_list", project: @project, trade: trade,
-                              activities: activities, return_to: request.fullpath %>
-                      </td>
-                    </tr>
+                  <% if activities.any? || programme_links.any? %>
+                    <%= render "admin/trades/activity_rows", project: @project, trade: trade,
+                          activities: activities, programme_links: programme_links,
+                          activity_query: search_for_trade ? @activity_query : nil,
+                          activity_results: search_for_trade ? @activity_results : [],
+                          search_trade_id: @activity_search_trade_id,
+                          return_to: request.fullpath, open_trade: open_trade %>
+                  <% elsif !Current.user.client? %>
+                    <%= render "admin/trades/activity_rows", project: @project, trade: trade,
+                          activities: [], programme_links: [],
+                          activity_query: search_for_trade ? @activity_query : nil,
+                          activity_results: search_for_trade ? @activity_results : [],
+                          search_trade_id: @activity_search_trade_id,
+                          return_to: request.fullpath, open_trade: open_trade,
+                          panel_id: "trade-activity-add-#{trade.id}",
+                          panel_disclosure_id: "add-#{trade.id}" %>
                   <% end %>
                 <% end %>
               </tbody>

@@ -21,7 +21,7 @@ module Admin
       link.save!
       @trade.apply_activity_dates!
 
-      redirect_to project_trade_path(@project, @trade),
+      redirect_to after_change_path,
                   notice: "Linked '#{activity.name}' — the trade's dates now come from its activities."
     end
 
@@ -33,12 +33,24 @@ module Admin
       link.destroy!
       dated = @trade.apply_activity_dates!
 
-      redirect_to project_trade_path(@project, @trade),
+      redirect_to after_change_path,
                   notice: dated ? "Unlinked '#{name}' — dates recalculated from the remaining activities." :
                                   "Unlinked '#{name}'. No activities left, so the dates stay as they were."
     end
 
     private
+
+    def after_change_path
+      path = params[:return_to].to_s
+      path = project_trade_disciplines_path(@project) unless path.start_with?("/") && !path.start_with?("//") && !path.include?("\\")
+      uri = URI.parse(path)
+      query = Rack::Utils.parse_nested_query(uri.query)
+      query["open_trade"] = @trade.id
+      uri.query = query.to_query
+      uri.to_s
+    rescue URI::InvalidURIError
+      project_trade_disciplines_path(@project, open_trade: @trade.id)
+    end
 
     def require_organization
       return if current_organization

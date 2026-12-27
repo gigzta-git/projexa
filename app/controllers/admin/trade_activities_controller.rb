@@ -21,21 +21,31 @@ module Admin
         audit!(@trade_activity, :created)
         redirect_to after_change_path, notice: "Activity '#{@trade_activity.name}' added."
       else
-        load_trade_page
-        render "admin/trades/show", status: :unprocessable_entity
+        redirect_to return_path_with_open_trade(safe_return_to || project_trade_disciplines_path(@project)),
+                    alert: @trade_activity.errors.full_messages.to_sentence
       end
     end
 
     def update
+      inline_dates = params[:inline_dates].to_s == "1"
       @trade_activity.assign_attributes(activity_params)
-      unless assign_amount(@trade_activity)
-        render :edit, status: :unprocessable_entity
+      amount_supplied = params[:trade_activity]&.key?(:amount)
+      if amount_supplied && !assign_amount(@trade_activity)
+        if inline_dates
+          redirect_to return_path_with_open_trade(safe_return_to || project_trade_disciplines_path(@project)),
+                      alert: @trade_activity.errors.full_messages.to_sentence
+        else
+          render :edit, status: :unprocessable_entity
+        end
         return
       end
 
       if @trade_activity.save
         audit!(@trade_activity, :updated)
         redirect_to after_change_path, notice: "Activity '#{@trade_activity.name}' updated."
+      elsif inline_dates
+        redirect_to return_path_with_open_trade(safe_return_to || project_trade_disciplines_path(@project)),
+                    alert: @trade_activity.errors.full_messages.to_sentence
       else
         render :edit, status: :unprocessable_entity
       end
@@ -46,6 +56,46 @@ module Admin
       audit!(@trade_activity, :deleted)
       @trade_activity.destroy!
       redirect_to after_change_path, notice: "Activity '#{name}' removed."
+    end
+
+    # When the trade already has activities, the upload opens on its own screen so
+    # the existing rows can be locked before choosing the new breakdown.
+    def import_form
+      @trade_activities = @trade.trade_activities.order(:starts_on, :id).to_a
+      @return_to = safe_return_to
+    end
+
+    # Replace this trade's unlocked activities from an XLSX spreadsheet: valid rows
+    # are imported; locked activities are kept; invalid / over-total rows reported.
+    def import
+      upload = params[:file]
+      unless upload.respond_to?(:original_filename) && File.extname(upload.original_filename.to_s).downcase == ".xlsx"
+        redirect_to import_return_path, alert: "Upload the trade breakdown spreadsheet as an .xlsx file."
+        return
+      end
+
+      overwrite_all = params[:overwrite_all].to_s == "1"
+      keep_ids = overwrite_all ? [] : Array(params[:keep_activity_ids]).map(&:to_i)
+      result = TradeActivityImporter.call(path: upload.path, trade: @trade, keep_activity_ids: keep_ids)
+      if result.imported_count.positive?
+        result.activities.each do |activity|
+          audit!(activity, :created, metadata: { imported: true, source_filename: upload.original_filename.to_s })
+        end
+        notice = "Imported #{result.imported_count} #{'activity'.pluralize(result.imported_count)} for '#{@trade.name}'"
+        notice += " — kept #{result.kept_count} locked" if result.kept_count.positive?
+        notice += " — replaced #{result.replaced_count} existing" if result.replaced_count.positive?
+        flash[:alert] = rejected_summary(result.rejected) if result.rejected.any?
+        redirect_to import_return_path, notice: "#{notice}."
+      else
+        message = if result.rejected.any?
+                    "No valid activities were imported. #{rejected_summary(result.rejected)}"
+        else
+                    "The spreadsheet has no activity rows."
+        end
+        redirect_to import_return_path, alert: message
+      end
+    rescue TradeActivityImporter::Error => e
+      redirect_to import_return_path, alert: e.message
     end
 
     private
@@ -75,7 +125,31 @@ module Admin
     # Where the change goes back to: the list the user opened the activity from
     # (discipline / trade disciplines) when it sent a return_to, otherwise the trade.
     def after_change_path
-      safe_return_to || project_trade_path(@project, @trade)
+      path = safe_return_to || project_trade_disciplines_path(@project)
+      return_path_with_open_trade(path)
+    end
+
+    def import_return_path
+      return_path_with_open_trade(safe_return_to || project_trade_disciplines_path(@project))
+    end
+
+    def rejected_summary(rejected)
+      listed = rejected.map do |entry|
+        "Row #{entry[:row]} (#{entry[:activity]}): #{entry[:message]}"
+      end
+      "#{rejected.size} #{'row'.pluralize(rejected.size)} rejected — #{listed.join('; ')}"
+    end
+
+    # Returning to a trade list keeps that trade's activity panel expanded so
+    # another activity can be added straight away.
+    def return_path_with_open_trade(path)
+      uri = URI.parse(path)
+      query = Rack::Utils.parse_nested_query(uri.query)
+      query["open_trade"] = @trade.id
+      uri.query = query.to_query
+      uri.to_s
+    rescue URI::InvalidURIError
+      path
     end
 
     # Only a local path from this app is accepted, so return_to cannot send the user

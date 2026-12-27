@@ -1,5 +1,9 @@
 <% baseline = @side == :baseline %>
-<% current_month = Date.current.beginning_of_month %>
+<% current_month = @summary_current_month || Date.current.beginning_of_month %>
+<% admin_user = @summary_admin %>
+<% certified_months = @certified_months || Set.new %>
+<% percentage_months = @percentage_month_set || Set.new %>
+<% basis_cents = @percent_basis_cents || @side_total_cents %>
 <% signed_cash = ->(cents) { cents.negative? ? "−#{cash(cents.abs, @project)}" : cash(cents, @project) } %>
 <% total_cents = baseline ? @result.baseline_total_cents : @result.forecast_total_cents %>
 <% totals_by_month = baseline ? @result.baseline_by_month : @result.forecast_by_month %>
@@ -8,14 +12,18 @@
     Total
   </td>
   <td class="sticky left-[15rem] summary-pinned bottom-0 z-40 w-[9.5rem] min-w-[9.5rem] bg-card-head border-t border-r border-card-border px-4 py-4 text-right text-sm font-bold text-navy whitespace-nowrap tabular-nums">
-    <%= @percent ? percent_of(total_cents, total_cents) : signed_cash.call(total_cents) %>
+    <%= @percent ? (basis_cents.zero? ? "—" : percent_of(basis_cents, basis_cents)) : signed_cash.call(total_cents) %>
   </td>
   <% @months.each do |month| %>
     <% cents = totals_by_month[month].to_i %>
     <% past_month = month < current_month %>
     <% current = month == current_month %>
-    <td class="sticky bottom-0 z-30 bg-card-head border-t border-card-border px-4 py-4 text-right text-xs font-bold text-navy whitespace-nowrap tabular-nums <%= past_month ? 'summary-cell-past' : ('summary-cell-current' if current) %>">
-      <%= @percent ? percent_of(cents, total_cents) : (cents.zero? ? "—" : signed_cash.call(cents)) %>
+    <% certified_month = certified_months.include?(month) %>
+    <% restricted = past_month || certified_month %>
+    <% locked = restricted && !admin_user %>
+    <% percentage_cell = @percent && percentage_months.include?(month) %>
+    <td class="sticky bottom-0 z-30 bg-card-head border-t border-card-border px-4 py-4 text-right text-xs font-bold text-navy whitespace-nowrap tabular-nums <%= locked ? 'summary-cell-past' : (restricted ? 'summary-cell-past-editable' : ('summary-cell-current' if current)) %>">
+      <%= percentage_cell ? percent_of(cents, basis_cents) : (cents.zero? ? "—" : signed_cash.call(cents)) %>
     </td>
   <% end %>
 </tr>

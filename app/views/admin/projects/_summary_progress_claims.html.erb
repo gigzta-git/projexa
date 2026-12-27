@@ -1,0 +1,54 @@
+<% if @confirmed_progress_claims.present? %>
+  <section id="progress-claim-summary" class="rounded-2xl bg-surface border border-card-border shadow-panel overflow-hidden">
+    <div class="px-4 py-3 bg-card-head border-b border-card-border flex flex-wrap items-center justify-between gap-2">
+      <h2 class="text-xs font-bold uppercase tracking-wider text-navy">Progress claims</h2>
+      <span class="text-xs text-navy-soft">
+        uncertified claims reduce forecast cash from their claim month forward · certified claims are replaced by the payment certificate
+      </span>
+    </div>
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm">
+        <thead class="bg-surface-2/60 text-left">
+          <tr>
+            <th class="px-4 py-2 text-[10px] font-bold uppercase tracking-wider text-foreground">Progress claim</th>
+            <th class="px-4 py-2 text-[10px] font-bold uppercase tracking-wider text-foreground">Claim month</th>
+            <th class="px-4 py-2 text-[10px] font-bold uppercase tracking-wider text-foreground text-right">Claimed this month</th>
+            <th class="px-4 py-2 text-[10px] font-bold uppercase tracking-wider text-foreground text-right">Certified</th>
+            <th class="px-4 py-2 text-[10px] font-bold uppercase tracking-wider text-foreground text-right">Non-certified</th>
+            <th class="px-4 py-2 text-[10px] font-bold uppercase tracking-wider text-foreground">Status</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-border">
+          <% @confirmed_progress_claims.each do |claim| %>
+            <tr class="hover:bg-surface-2/40">
+              <td class="px-4 py-2 whitespace-nowrap">
+                <%= link_to "Progress Claim No. #{claim.number}", project_progress_claim_path(@project, claim),
+                      class: "font-semibold text-accent-strong hover:underline" %>
+              </td>
+              <td class="px-4 py-2 text-xs text-navy-soft whitespace-nowrap">
+                <%= claim.reference_date.strftime("%b %Y") %>
+                <span class="block text-[10px] text-muted">reference <%= claim.reference_date.strftime("%d %b %Y") %></span>
+              </td>
+              <td class="px-4 py-2 text-xs text-right text-navy whitespace-nowrap tabular-nums">
+                <%= cash(claim.this_month_claim_cents, @project) %>
+              </td>
+              <td class="px-4 py-2 text-xs text-right text-navy whitespace-nowrap tabular-nums">
+                <%= claim.certified? ? cash(claim.certified_cents, @project) : "—" %>
+              </td>
+              <td class="px-4 py-2 text-xs text-right whitespace-nowrap tabular-nums <%= claim.uncertified_cents.positive? ? "font-semibold text-warning-ink" : "text-muted" %>">
+                <%= claim.uncertified_cents.positive? ? cash(claim.uncertified_cents, @project) : "—" %>
+              </td>
+              <td class="px-4 py-2 text-xs whitespace-nowrap">
+                <% if claim.certified? && claim.certified_by_certificate %>
+                  <span class="font-semibold text-accent-strong">Certified by <%= link_to "Schedule No. #{claim.certified_by_certificate.number}", project_payment_certificate_path(@project, claim.certified_by_certificate), class: "hover:underline" %></span>
+                <% else %>
+                  <span class="font-semibold text-warning-ink">Uncertified — reducing forecast</span>
+                <% end %>
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  </section>
+<% end %>

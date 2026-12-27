@@ -125,7 +125,7 @@ class SummaryInlineEditTest < ActionDispatch::IntegrationTest
     assert_equal 600_000_00, @formwork.reload.total_cents
   end
 
-  test "the Summary can be toggled to percentages of the project total" do
+  test "the Summary can be toggled to percentages of the remaining uncertified forecast" do
     second = @project.trade_disciplines.find_by!(code: "structure").trades.create!(
       name: "Prelims", starts_on: Date.new(2027, 1, 4), finishes_on: Date.new(2027, 1, 31)
     )
@@ -140,12 +140,12 @@ class SummaryInlineEditTest < ActionDispatch::IntegrationTest
 
     get summary_project_path(@project, side: "baseline", cells: "percent")
     assert_response :success
-    # Trade cells and totals are shares of the project total (700k):
-    # Formwork Jan = 150k = 21.4%, trade total 600k = 85.7%; Prelims = 14.3%.
-    assert_select "#summary-cell-#{@formwork.id}-2027-01-01", text: /21\.4%/
-    assert_select "#summary-trade-total-#{@formwork.id}", text: /85\.7%/
-    assert_select "#summary-cell-#{second.id}-2027-01-01", text: /14\.3%/
-    assert_select "#summary-trade-total-#{second.id}", text: /14\.3%/
+    # Each trade's remaining uncertified cells are percentages of that trade's own
+    # remainder: Formwork Jan = 150k/600k = 25%, Prelims = 100%; trade total 100%.
+    assert_select "#summary-cell-#{@formwork.id}-2027-01-01", text: /25%/
+    assert_select "#summary-trade-total-#{@formwork.id}", text: /100%/
+    assert_select "#summary-cell-#{second.id}-2027-01-01", text: /100%/
+    assert_select "#summary-trade-total-#{second.id}", text: /100%/
     # Subtotals and footer are shares of the project total (700k): Jan = 250k = 35.7%.
     assert_select "#summary-totals td", text: /35\.7%/
     assert_select "#summary-totals td", text: /100%/
@@ -153,7 +153,7 @@ class SummaryInlineEditTest < ActionDispatch::IntegrationTest
     assert_select "[data-controller='inline-cell']", minimum: 1
     assert_select "form[action=?]", adjust_month_project_trade_path(@project, @formwork), count: 4
     assert_select "input[name='mode'][value='percent']", minimum: 1
-    assert_select "input[aria-label='Formwork Jan 2027 percentage'][value='21.428571']"
+    assert_select "input[aria-label='Formwork Jan 2027 percentage'][value='25']"
     assert_match(/click any trade cell to edit that month's percentage/, response.body)
     assert_select "a[href=?]", summary_project_path(@project, side: "baseline", cells: "amount"), text: "Amounts"
     # Side switches preserve the percentage view.
@@ -162,7 +162,7 @@ class SummaryInlineEditTest < ActionDispatch::IntegrationTest
     # The percentage choice is remembered for the session until Amounts is chosen.
     get summary_project_path(@project)
     assert_response :success
-    assert_select "#summary-cell-#{@formwork.id}-2027-01-01", text: /21\.4%/
+    assert_select "#summary-cell-#{@formwork.id}-2027-01-01", text: /25%/
     assert_select "input[name='mode'][value='percent']", minimum: 1
 
     get summary_project_path(@project, cells: "amount")
@@ -172,7 +172,7 @@ class SummaryInlineEditTest < ActionDispatch::IntegrationTest
     assert_select "[data-controller='inline-cell']", count: 8
   end
 
-  test "editing a percentage cell converts the percentage of the project total to dollars" do
+  test "editing a percentage cell converts the percentage of the trade remainder to dollars" do
     second = @project.trade_disciplines.find_by!(code: "structure").trades.create!(
       name: "Prelims", starts_on: Date.new(2027, 1, 4), finishes_on: Date.new(2027, 1, 31)
     )
@@ -183,9 +183,9 @@ class SummaryInlineEditTest < ActionDispatch::IntegrationTest
           params: { month: "2027-02-01", amount: "20", mode: "percent", side: "baseline" }
 
     assert_response :success
-    # 20% of the 700k project total = 140k; the new total is 690k, so the cell
-    # redraws at 20.3% and remains in percentage mode with a percentage input.
-    assert_equal 140_000_00, monthly[Date.new(2027, 2, 1)]
+    # 20% of Formwork's 600k remainder = 120k; the trade total stays 600k, so the
+    # cell redraws at 20% and remains in percentage mode with a percentage input.
+    assert_equal 120_000_00, monthly[Date.new(2027, 2, 1)]
     assert_equal 600_000_00, @formwork.reload.total_cents
     assert_includes response.body, "20%"
     assert_select "input[name='mode'][value='percent']", minimum: 1
@@ -201,30 +201,30 @@ class SummaryInlineEditTest < ActionDispatch::IntegrationTest
 
     get summary_project_path(@project, side: "baseline", cells: "percent")
     assert_response :success
-    assert_select "#summary-cell-#{@formwork.id}-2027-01-01", text: /21\.4%/
-    assert_select "#summary-trade-total-#{@formwork.id}", text: /85\.7%/
-    assert_select "#summary-cell-#{second.id}-2027-01-01", text: /14\.3%/
+    assert_select "#summary-cell-#{@formwork.id}-2027-01-01", text: /25%/
+    assert_select "#summary-trade-total-#{@formwork.id}", text: /100%/
+    assert_select "#summary-cell-#{second.id}-2027-01-01", text: /100%/
     assert_select "#summary-totals td", text: /35\.7%/
 
-    # Reduce Formwork's February cell from 21.4% to 20% of the 700k total:
-    # 20% of 700k = 140k (down from 150k). The freed 10k is shared across the
-    # other Formwork months proportionally, keeping Formwork at 600k.
+    # Reduce Formwork's February cell from 25% to 20% of its 600k remainder:
+    # 20% of 600k = 120k (down from 150k). The freed 30k is shared across the
+    # other Formwork months (10k each), keeping Formwork at 600k.
     patch adjust_month_project_trade_path(@project, @formwork, format: :turbo_stream),
           params: { month: "2027-02-01", amount: "20", mode: "percent", side: "baseline" }
     assert_response :success
 
-    assert_equal 140_000_00, monthly[Date.new(2027, 2, 1)]
-    assert_equal 153_333_34, monthly[Date.new(2027, 1, 1)]
-    assert_equal 153_333_33, monthly[Date.new(2027, 3, 1)]
-    assert_equal 153_333_33, monthly[Date.new(2027, 4, 1)]
+    assert_equal 120_000_00, monthly[Date.new(2027, 2, 1)]
+    assert_equal 160_000_00, monthly[Date.new(2027, 1, 1)]
+    assert_equal 160_000_00, monthly[Date.new(2027, 3, 1)]
+    assert_equal 160_000_00, monthly[Date.new(2027, 4, 1)]
     assert_equal 600_000_00, @formwork.reload.total_cents
     assert_equal 100_000_00, second.reload.total_cents, "other trades stay unchanged"
 
-    assert_select "#summary-cell-#{@formwork.id}-2027-01-01", text: /21\.9%/
+    assert_select "#summary-cell-#{@formwork.id}-2027-01-01", text: /26\.7%/
     assert_select "#summary-cell-#{@formwork.id}-2027-02-01", text: /20%/
-    assert_select "#summary-cell-#{second.id}-2027-01-01", text: /14\.3%/
-    assert_select "#summary-trade-total-#{@formwork.id}", text: /85\.7%/
-    assert_select "#summary-totals td", text: /36\.2%/
+    assert_select "#summary-cell-#{second.id}-2027-01-01", text: /100%/
+    assert_select "#summary-trade-total-#{@formwork.id}", text: /100%/
+    assert_select "#summary-totals td", text: /37\.1%/
     assert_select "#summary-totals td", text: /100%/
   end
 
@@ -235,45 +235,33 @@ class SummaryInlineEditTest < ActionDispatch::IntegrationTest
     second.set_cost!(amount_cents: 100_000_00)
     sign_in_as @admin
 
-    # Formwork is 600k over 4 months; project total is 700k. 30% of 700k = 210k
-    # for Feb (up from 150k). The 60k excess reduces Jan/Mar/Apr proportionally
-    # (equal weights here) to 130k each, keeping Formwork at its 600k total.
+    # Formwork is 600k over 4 months. 30% of its 600k remainder = 180k for Feb
+    # (up from 150k). The 30k excess reduces Jan/Mar/Apr proportionally (equal
+    # weights here) to 140k each, keeping Formwork at its 600k total.
     patch adjust_month_project_trade_path(@project, @formwork, format: :turbo_stream),
           params: { month: "2027-02-01", amount: "30", mode: "percent", side: "baseline" }
     assert_response :success
 
-    assert_equal({ Date.new(2027, 1, 1) => 130_000_00, Date.new(2027, 2, 1) => 210_000_00,
-                   Date.new(2027, 3, 1) => 130_000_00, Date.new(2027, 4, 1) => 130_000_00 }, monthly)
+    assert_equal({ Date.new(2027, 1, 1) => 140_000_00, Date.new(2027, 2, 1) => 180_000_00,
+                   Date.new(2027, 3, 1) => 140_000_00, Date.new(2027, 4, 1) => 140_000_00 }, monthly)
     assert_equal 600_000_00, @formwork.reload.total_cents
     assert_not @formwork.over_budget?
     assert_equal 100_000_00, second.reload.total_cents
 
     assert_select "#summary-cell-#{@formwork.id}-2027-02-01", text: /30%/
-    assert_select "#summary-cell-#{@formwork.id}-2027-01-01", text: /18\.6%/
-    assert_select "#summary-trade-total-#{@formwork.id}", text: /85\.7%/
-    assert_select "#summary-cell-#{second.id}-2027-01-01", text: /14\.3%/
+    assert_select "#summary-cell-#{@formwork.id}-2027-01-01", text: /23\.3%/
+    assert_select "#summary-trade-total-#{@formwork.id}", text: /100%/
+    assert_select "#summary-cell-#{second.id}-2027-01-01", text: /100%/
     assert_select "#summary-totals td", text: /100%/
   end
 
-  test "a percentage that would exceed the trade total is refused and nothing changes" do
+  test "a percentage above 100 is refused and nothing changes" do
     sign_in_as @admin
 
     patch adjust_month_project_trade_path(@project, @formwork, format: :turbo_stream),
           params: { month: "2027-02-01", amount: "101", mode: "percent", side: "baseline" }
     assert_redirected_to summary_project_path(@project, side: "baseline", cells: "percent")
     assert_match(/percentage could not be read/, flash[:alert])
-    assert_equal 150_000_00, monthly[Date.new(2027, 2, 1)]
-
-    # With another trade, 90% of the 700k project total is 630k — above Formwork's 600k total.
-    second = @project.trade_disciplines.find_by!(code: "structure").trades.create!(
-      name: "Prelims", starts_on: Date.new(2027, 1, 4), finishes_on: Date.new(2027, 1, 31)
-    )
-    second.set_cost!(amount_cents: 100_000_00)
-
-    patch adjust_month_project_trade_path(@project, @formwork, format: :turbo_stream),
-          params: { month: "2027-02-01", amount: "90", mode: "percent", side: "baseline" }
-    assert_redirected_to summary_project_path(@project, side: "baseline", cells: "percent")
-    assert_match(/over its total of \$600,000\.00/, flash[:alert])
     assert_equal 150_000_00, monthly[Date.new(2027, 2, 1)]
     assert_equal 600_000_00, @formwork.reload.total_cents
   end
@@ -341,14 +329,16 @@ class SummaryInlineEditTest < ActionDispatch::IntegrationTest
     assert_includes response.body, "$600,000.00"
   end
 
-  test "past months on Baseline are locked, tinted and refused by the server" do
+  test "past months are locked for non-admins and editable by admins" do
     @project = @org.projects.create!(name: "Past lock #{SecureRandom.hex(3)}", currency: "AUD")
     structure = @project.trade_disciplines.find_by!(code: "structure")
     starts = Date.current.prev_month(2).beginning_of_month
     finishes = Date.current.next_month.end_of_month
     trade = structure.trades.create!(name: "Legacy trade", starts_on: starts, finishes_on: finishes)
     trade.set_cost!(amount_cents: 400_000_00)
-    sign_in_as @admin
+    member = users(:verified_user)
+    member.project_memberships.create!(project: @project)
+    sign_in_as member
 
     get summary_project_path(@project, side: "baseline")
     assert_response :success
@@ -360,14 +350,14 @@ class SummaryInlineEditTest < ActionDispatch::IntegrationTest
       header = css_select("thead th[title^='Past month']").find { |th| th.text.include?(month.strftime("%b %y")) }
       assert header, "past month #{month.strftime('%b %Y')} header should be marked as locked"
       assert_includes header["class"], "summary-month-past"
-      assert header.at_css("svg"), "past month header carries a lock icon"
+      assert header.at_css("svg"), "past month header carries a lock icon for non-admins"
 
       cell = css_select("#summary-cell-#{trade.id}-#{month.iso8601}").first
       assert cell, "cell for #{month.strftime('%b %Y')} should be rendered"
       assert_includes cell["class"], "summary-cell-past"
       assert_equal "Past month — locked", cell["title"]
-      assert_nil cell.at_css("[data-controller='inline-cell']"), "past month must not offer inline editing"
-      assert_nil cell.at_css("form"), "past month has no inline edit form"
+      assert_nil cell.at_css("[data-controller='inline-cell']"), "past month must not offer inline editing to non-admins"
+      assert_nil cell.at_css("form"), "past month has no inline edit form for non-admins"
     end
 
     current_header = css_select("thead th[data-current-month]").first
@@ -399,17 +389,14 @@ class SummaryInlineEditTest < ActionDispatch::IntegrationTest
           params: { month: past_month.iso8601, amount: "10,000" }
     assert_redirected_to summary_project_path(@project, side: "baseline")
     assert_match(/Past months are locked/, flash[:alert])
-    assert_equal before, trade.reload.total_cents, "a past month cannot be changed even by a direct request"
+    assert_equal before, trade.reload.total_cents, "a non-admin cannot change a past month directly"
 
-    current_before = trade.trade_costs.joins(:project_period)
-                              .where(project_periods: { starts_on: current_month }).sum(:amount_cents)
     patch adjust_month_project_trade_path(@project, trade),
           params: { month: current_month.iso8601, amount: "50,000" }
     assert_redirected_to summary_project_path(@project, side: "baseline")
     current_after = trade.trade_costs.joins(:project_period)
-                             .where(project_periods: { starts_on: current_month }).sum(:amount_cents)
+                            .where(project_periods: { starts_on: current_month }).sum(:amount_cents)
     assert_equal 50_000_00, current_after, "the current month stays editable"
-    assert_not_equal current_before, current_after
     assert_equal before, trade.reload.total_cents, "balancing keeps the trade total"
 
     # The Forecast side is read-only everywhere, and its past months are shaded too.
@@ -421,9 +408,26 @@ class SummaryInlineEditTest < ActionDispatch::IntegrationTest
     assert_select "thead th.summary-month-past svg", minimum: 1
     assert_select "thead th[data-current-month]", count: 1
     assert_select "[data-controller='summary-scroll']", count: 1
-    assert_match(/past months are shaded red/, response.body)
+    assert_match(/past months are shaded green/, response.body)
     current_cell = css_select("#summary-cell-#{trade.id}-#{Date.current.beginning_of_month.iso8601}").first
     assert_not_includes current_cell["class"], "summary-cell-past"
+
+    # Admins can edit past months in Amounts view.
+    sign_in_as @admin
+    get summary_project_path(@project, side: "baseline")
+    assert_response :success
+    admin_past_cell = css_select("#summary-cell-#{trade.id}-#{past_month.iso8601}").first
+    assert_includes admin_past_cell["class"], "summary-cell-past-editable"
+    assert admin_past_cell.at_css("[data-controller='inline-cell']"), "admin can edit the past month"
+    assert_nil css_select("thead th[title^='Past month']").find { |th| th["title"].include?("locked") && th.text.include?(past_month.strftime("%b %y")) },
+               "admin past header is not marked locked"
+    patch adjust_month_project_trade_path(@project, trade),
+          params: { month: past_month.iso8601, amount: "10,000" }
+    assert_redirected_to summary_project_path(@project, side: "baseline")
+    past_after = trade.trade_costs.joins(:project_period)
+                       .where(project_periods: { starts_on: past_month }).sum(:amount_cents)
+    assert_equal 10_000_00, past_after, "an admin can change a past month"
+    assert_equal before, trade.reload.total_cents, "balancing keeps the trade total"
   end
 
   test "a plain HTML submit redirects back to the Baseline grid" do
@@ -539,5 +543,14 @@ class SummaryInlineEditTest < ActionDispatch::IntegrationTest
     assert_equal 650_000_00, formwork.total_cents
     assert_equal 650_000_00, formwork.budget_cents, "replacing the amount resets the budget"
     assert_not formwork.over_budget?
+  end
+  test "the summary grid has zoom and fit controls" do
+    sign_in_as @admin
+    get summary_project_path(@project)
+    assert_response :success
+    assert_select "[data-controller='summary-zoom'] [role='group'][aria-label='Summary zoom']"
+    assert_select "button[aria-label='Zoom out']"
+    assert_select "button[aria-label='Zoom in']"
+    assert_select "button", text: "Fit"
   end
 end

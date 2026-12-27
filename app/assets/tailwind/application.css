@@ -591,6 +591,28 @@
         grid-column: auto;
     }
 
+    .activity-form-grid.activity-inline-grid {
+        align-items: end;
+    }
+
+    @container (min-width: 30rem) {
+        .activity-form-grid.activity-inline-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+    }
+
+    @container (min-width: 42rem) {
+        .activity-form-grid.activity-inline-grid {
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+    }
+
+    @container (min-width: 68rem) {
+        .activity-form-grid.activity-inline-grid {
+            grid-template-columns: minmax(10rem, 1.4fr) minmax(7rem, .8fr) 8.5rem 8.5rem 10rem 8.5rem auto;
+        }
+    }
+
     @container (min-width: 30rem) {
         .activity-form-grid {
             grid-template-columns: repeat(2, minmax(0, 1fr));

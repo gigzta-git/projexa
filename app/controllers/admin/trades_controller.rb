@@ -94,14 +94,35 @@ module Admin
       if month.nil?
         return redirect_to summary_return_path, alert: "Choose a month to adjust."
       end
-      if month < Date.current.beginning_of_month
+
+      result = CashFlowForecast.new(@project).call
+      current_month = Date.current.beginning_of_month
+      past_month = month < current_month
+      certified_month = result.certified_actual_by_month.key?(month)
+      claimed_month = @summary_side == :forecast && result.claimed_months_for_trade(@trade.id).include?(month)
+      if claimed_month
         return redirect_to summary_return_path,
-                           alert: "Past months are locked — #{month.strftime('%b %Y')} can no longer be edited."
+                           alert: "#{month.strftime('%b %Y')} shows the progress claim's claimed amount — " \
+                                  "edit the progress claim to change it."
+      end
+      restricted_month = past_month || certified_month
+      unless Current.user&.staff?
+        if restricted_month
+          label = past_month ? "Past months are locked" : "Certified months are locked"
+          return redirect_to summary_return_path,
+                             alert: "#{label} for your role — #{month.strftime('%b %Y')} can no longer be edited."
+        end
+      end
+      if @percent && restricted_month
+        return redirect_to summary_return_path,
+                           alert: "Percentage editing applies only to the remaining uncertified months — " \
+                                  "switch to Amounts to edit #{past_month ? 'past' : 'certified'} months."
       end
 
-      if @trade.own_activities?
+      if @trade.own_activities? && !@percent
         return redirect_to summary_return_path,
-                           alert: "This trade's cash comes from its activities — edit them on the trade page."
+                           alert: "This trade's cash comes from its activities — edit them on the trade page, " \
+                                  "or use Percentage view to adjust its monthly split."
       end
 
       raw = params[:amount].to_s.strip
@@ -111,11 +132,15 @@ module Admin
           return redirect_to summary_return_path,
                              alert: "That percentage could not be read — enter a number between 0 and 100 such as 12.5%."
         end
-        result = CashFlowForecast.new(@project).call
-        total_cents = @summary_side == :baseline ? result.baseline_total_cents : result.forecast_total_cents
+        row = result.rows.find { |entry| entry.trade.id == @trade.id }
+        series = row ? (@summary_side == :baseline ? row.baseline : row.forecast) : {}
+        certified_months = result.certified_actual_by_month.keys
+        percentage_months = result.months.select { |entry| entry >= current_month && !certified_months.include?(entry) }
+        claimed_months = @summary_side == :forecast ? result.claimed_months_for_trade(@trade.id).to_a : []
+        total_cents = (percentage_months - claimed_months).sum { |entry| series.fetch(entry, 0).to_i }
         if total_cents.zero? && !percentage.zero?
           return redirect_to summary_return_path,
-                             alert: "The project total is zero — a percentage cannot be applied."
+                             alert: "This trade's remaining uncertified forecast is zero — a percentage cannot be applied."
         end
         cents = (percentage * total_cents / 100).round
       else

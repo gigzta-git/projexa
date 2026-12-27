@@ -1,4 +1,4 @@
-<%# locals: (activity:, project:, url:, method:, help_text:, return_to: nil) %>
+<%# locals: (activity:, project:, url:, method:, help_text:, return_to: nil, dates_required: true) %>
 <% editing = activity.persisted? %>
 <% amount_value = activity.amount.presence || (activity.amount_cents ? format("%.2f", activity.amount_cents / 100.0) : "") %>
 <%= form_with model: activity, url: url, method: method, class: "activity-form space-y-4" do |form| %>
@@ -28,11 +28,11 @@
     </div>
     <div>
       <%= form.label :starts_on, "Start", class: "form-label" %>
-      <%= form.date_field :starts_on, required: true, class: "form-control w-full px-3 py-2 text-sm" %>
+      <%= form.date_field :starts_on, required: dates_required, class: "form-control w-full px-3 py-2 text-sm" %>
     </div>
     <div>
       <%= form.label :finishes_on, "Finish", class: "form-label" %>
-      <%= form.date_field :finishes_on, required: true, class: "form-control w-full px-3 py-2 text-sm" %>
+      <%= form.date_field :finishes_on, required: dates_required, class: "form-control w-full px-3 py-2 text-sm" %>
     </div>
     <div class="activity-form-spread">
       <%= form.label :spread, "How it sits in time", class: "form-label" %>

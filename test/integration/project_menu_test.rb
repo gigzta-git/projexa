@@ -69,7 +69,7 @@ class ProjectMenuTest < ActionDispatch::IntegrationTest
                     reporting_report_project_path(@project, "schedule_gantt"),
                     text: "Schedule / Gantt report"
       assert_select "[data-project-menu] a[href=?]", project_trade_disciplines_path(@project), text: "Trade disciplines"
-      assert_select "[data-project-menu] a[href=?]", project_payment_certificates_path(@project), text: "Payment certificates"
+      assert_select "[data-project-menu] a[href=?]", project_payment_certificates_path(@project), text: "Claims"
       assert_select "[data-project-menu] a[href=?]", project_imports_path(@project), text: "Imports"
       assert_select "[data-project-menu] a", text: "Add trade", count: 0
       assert_select "[data-project-menu] a", text: "CSV", count: 0
@@ -111,7 +111,7 @@ class ProjectMenuTest < ActionDispatch::IntegrationTest
     get overview_project_path(@project)
     assert_response :success
     buttons = css_select("[data-project-menu-links] > a, [data-project-menu-links] [data-project-reporting-menu] > button").map { |el| el.text.strip }
-    assert_equal [ "Overview", "Summary", "Cash flow", "Trade disciplines", "Payment certificates", "Reporting", "Imports", "Edit cash flow" ], buttons
+    assert_equal [ "Overview", "Summary", "Cash flow", "Trade disciplines", "Claims", "Reporting", "Imports", "Edit cash flow" ], buttons
     assert_select "[data-project-menu] a.app-button--primary", text: "Overview", count: 1
     assert_select "[data-project-menu] a.app-button--primary", count: 1
 
@@ -130,7 +130,7 @@ class ProjectMenuTest < ActionDispatch::IntegrationTest
     assert_select "[data-project-menu] a.app-button--primary", text: "Trade disciplines", count: 1
 
     get project_payment_certificates_path(@project)
-    assert_select "[data-project-menu] a.app-button--primary", text: "Payment certificates", count: 1
+    assert_select "[data-project-menu] a.app-button--primary", text: "Claims", count: 1
 
     get project_imports_path(@project)
     assert_select "[data-project-menu] a.app-button--primary", text: "Imports", count: 1

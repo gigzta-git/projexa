@@ -24,19 +24,22 @@ class TradeActivitiesTest < ActionDispatch::IntegrationTest
          .pluck("project_periods.starts_on", :amount_cents).to_h
   end
 
-  test "the trade page lists its activities and pre-fills the first one from the trade" do
+  test "activities are added from the inline line on Trade disciplines with the trade defaults" do
     get project_trade_path(@project, @trade)
-
     assert_response :success
     assert_select "a[href=?][aria-label='Back'][data-controller='go-back'][data-action='click->go-back#back']",
                   project_trade_disciplines_path(@project)
-    assert_select "h2", text: "Activities"
-    assert_select "p", text: /No activities yet/
-    assert_select "form[action=?]", project_trade_activities_path(@project, @trade)
-    assert_select "input[name='trade_activity[amount]'][value=?]", "600000.00"
-    assert_select "input[name='trade_activity[starts_on]'][value=?]", "2027-01-04"
-    assert_select "input[name='trade_activity[finishes_on]'][value=?]", "2027-03-31"
-    assert_select "select[name='trade_activity[spread]'] option[selected][value='even']"
+    assert_select "section#activities", count: 0
+    assert_select "form[action=?]", project_trade_activities_path(@project, @trade), count: 0
+
+    get project_trade_disciplines_path(@project, query: "Formwork")
+    assert_response :success
+    assert_select "button[aria-controls='trade-activity-add-#{@trade.id}']", text: "Add activity"
+    assert_select "tr#trade-activity-add-#{@trade.id} form[action=?]", project_trade_activities_path(@project, @trade)
+    assert_select "tr#trade-activity-add-#{@trade.id} input[name='trade_activity[amount]'][value=?]", "600000.00"
+    assert_select "tr#trade-activity-add-#{@trade.id} input[name='trade_activity[starts_on]'][value=?]", "2027-01-04"
+    assert_select "tr#trade-activity-add-#{@trade.id} input[name='trade_activity[finishes_on]'][value=?]", "2027-03-31"
+    assert_select "tr#trade-activity-add-#{@trade.id} select[name='trade_activity[spread]'] option[selected][value='even']"
   end
 
   test "activity names on the trade page and expanded trade lists link to the activity" do
@@ -47,7 +50,7 @@ class TradeActivitiesTest < ActionDispatch::IntegrationTest
     expected = edit_project_trade_activity_path(@project, @trade, activity)
 
     get project_trade_path(@project, @trade)
-    assert_select "a[href=?]", expected, text: /Test activity/
+    assert_select "a[href=?]", expected, count: 0, message: "the trade page no longer lists activities"
 
     get project_trade_disciplines_path(@project)
     link = css_select("a").find { |anchor| anchor.text.include?("Test activity") }
@@ -60,7 +63,7 @@ class TradeActivitiesTest < ActionDispatch::IntegrationTest
       post project_trade_activities_path(@project, @trade), params: activity_params
     end
 
-    assert_redirected_to project_trade_path(@project, @trade)
+    assert_redirected_to project_trade_disciplines_path(@project, open_trade: @trade.id)
     activity = @trade.trade_activities.sole
     assert_equal 240_000_00, activity.amount_cents
     assert_equal "even", activity.spread
@@ -75,9 +78,8 @@ class TradeActivitiesTest < ActionDispatch::IntegrationTest
                               user_id: users(:admin_user).id)
 
     follow_redirect!
-    assert_select "li", text: /Levels 1-2/
-    assert_select "li", text: /\$240,000\.00/
-    assert_match(/of \$600,000\.00 allocated/, response.body)
+    assert_select "tr[data-trade-activity-row]", text: /Levels 1-2/
+    assert_select "tr[data-trade-activity-row]", text: /\$240,000\.00/
   end
 
   test "an activity that would go over the trade's total is refused" do
@@ -86,8 +88,8 @@ class TradeActivitiesTest < ActionDispatch::IntegrationTest
            params: activity_params(name: "Too much", amount: "700,000")
     end
 
-    assert_response :unprocessable_entity
-    assert_match(/more than the trade&#39;s total of \$600,000\.00/, response.body)
+    assert_redirected_to project_trade_disciplines_path(@project, open_trade: @trade.id)
+    assert_match(/more than the trade's total of \$600,000\.00/, flash[:alert])
     assert_equal 600_000_00, @trade.reload.total_cents
   end
 
@@ -96,8 +98,8 @@ class TradeActivitiesTest < ActionDispatch::IntegrationTest
       post project_trade_activities_path(@project, @trade), params: activity_params(amount: "about a lot")
     end
 
-    assert_response :unprocessable_entity
-    assert_match(/cost could not be read/, response.body)
+    assert_redirected_to project_trade_disciplines_path(@project, open_trade: @trade.id)
+    assert_match(/cost could not be read/, flash[:alert])
   end
 
   test "editing and removing an activity re-lays the trade's money" do
@@ -107,12 +109,12 @@ class TradeActivitiesTest < ActionDispatch::IntegrationTest
     get edit_project_trade_activity_path(@project, @trade, activity)
     assert_response :success
     assert_select "a[aria-label='Back'][data-controller='go-back'][data-action='click->go-back#back'][href=?]",
-                  project_trade_path(@project, @trade)
+                  project_trade_disciplines_path(@project, open_trade: @trade.id)
     assert_select "input[name='trade_activity[amount]'][value=?]", "240000.00"
 
     patch project_trade_activity_path(@project, @trade, activity),
           params: activity_params(name: "Levels 1-2 revised", amount: "300,000", spread: "s_curve")
-    assert_redirected_to project_trade_path(@project, @trade)
+    assert_redirected_to project_trade_disciplines_path(@project, open_trade: @trade.id)
     activity.reload
     assert_equal "Levels 1-2 revised", activity.name
     assert_equal 300_000_00, activity.amount_cents
@@ -122,7 +124,7 @@ class TradeActivitiesTest < ActionDispatch::IntegrationTest
     assert_difference -> { TradeActivity.count }, -1 do
       delete project_trade_activity_path(@project, @trade, activity)
     end
-    assert_redirected_to project_trade_path(@project, @trade)
+    assert_redirected_to project_trade_disciplines_path(@project, open_trade: @trade.id)
     assert_equal 600_000_00, @trade.reload.total_cents, "the trade keeps its money as trade-level total"
   end
 
@@ -144,8 +146,8 @@ class TradeActivitiesTest < ActionDispatch::IntegrationTest
     get project_trade_path(@project, trade)
     assert_response :success
     assert_select "p", text: /over its total of \$400,000\.00 by \$200,000\.00/
-    assert_select "a", text: "Edit"
-    assert_select "form[action=?]", project_trade_activity_path(@project, trade, activity), minimum: 1
+    assert_select "a", text: "Edit trade"
+    assert_select "form[action=?] input[type=submit][value='Remove']", project_trade_activity_path(@project, trade, activity), count: 0
 
     get summary_project_path(@project, side: "baseline")
     assert_response :success
@@ -159,7 +161,7 @@ class TradeActivitiesTest < ActionDispatch::IntegrationTest
 
     patch project_trade_activity_path(@project, trade, activity),
           params: activity_params(name: "Whole trade", amount: "400,000")
-    assert_redirected_to project_trade_path(@project, trade)
+    assert_redirected_to project_trade_disciplines_path(@project, open_trade: trade.id)
     assert_not trade.reload.over_budget?
     assert_equal 400_000_00, trade.total_cents
   end
@@ -188,7 +190,7 @@ class TradeActivitiesTest < ActionDispatch::IntegrationTest
 
   test "the Summary grid lists a trade's activities and unallocated money under the trade on both sides" do
     post project_trade_activities_path(@project, @trade), params: activity_params
-    assert_redirected_to project_trade_path(@project, @trade)
+    assert_redirected_to project_trade_disciplines_path(@project, open_trade: @trade.id)
 
     get summary_project_path(@project)
     assert_response :success
@@ -243,5 +245,47 @@ class TradeActivitiesTest < ActionDispatch::IntegrationTest
     post project_trade_activities_path(other, trade), params: activity_params
 
     assert_response :not_found
+  end
+
+  test "inline start and finish dates save from the activity row" do
+    activity = @trade.trade_activities.create!(name: "Awaiting dates", amount_cents: 100_000_00, spread: "even")
+    return_to = project_trade_disciplines_path(@project)
+
+    get project_trade_disciplines_path(@project, open_trade: @trade.id)
+    assert_response :success
+    assert_select "tr[data-trade-activity-row='#{activity.id}'] form.inline-date-form[action=?]",
+                  project_trade_activity_path(@project, @trade, activity)
+    assert_select "tr[data-trade-activity-row='#{activity.id}'] input[type='date'][name='trade_activity[starts_on]']"
+    assert_select "tr[data-trade-activity-row='#{activity.id}'] input[type='date'][name='trade_activity[finishes_on]']"
+
+    patch project_trade_activity_path(@project, @trade, activity), params: {
+      trade_activity: { starts_on: "2027-02-01", finishes_on: "2027-03-31" },
+      return_to: return_to, inline_dates: "1"
+    }
+
+    assert_redirected_to project_trade_disciplines_path(@project, open_trade: @trade.id)
+    activity.reload
+    assert_equal Date.new(2027, 2, 1), activity.starts_on
+    assert_equal Date.new(2027, 3, 31), activity.finishes_on
+    assert_equal 100_000_00, activity.amount_cents
+    assert_equal Date.new(2027, 2, 1), @trade.reload.starts_on
+    assert_equal Date.new(2027, 3, 31), @trade.finishes_on
+    assert_equal 600_000_00, @trade.total_cents
+  end
+
+  test "inline date edits with a finish before the start come back with an error" do
+    activity = @trade.trade_activities.create!(name: "Dated", amount_cents: 100_000_00,
+                                               starts_on: Date.new(2027, 2, 1), finishes_on: Date.new(2027, 3, 31),
+                                               spread: "even")
+
+    patch project_trade_activity_path(@project, @trade, activity), params: {
+      trade_activity: { starts_on: "2027-04-01", finishes_on: "2027-03-31" },
+      return_to: project_trade_disciplines_path(@project), inline_dates: "1"
+    }
+
+    assert_redirected_to project_trade_disciplines_path(@project, open_trade: @trade.id)
+    assert_match(/finish must be on or after/i, flash[:alert])
+    assert_equal Date.new(2027, 2, 1), activity.reload.starts_on
+    assert_equal Date.new(2027, 3, 31), activity.finishes_on
   end
 end
