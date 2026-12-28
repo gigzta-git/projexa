@@ -15,12 +15,13 @@
 
     <div class="space-y-2 text-sm text-foreground">
       <p>
-        You are about to remove the cash flow <span class="font-bold"><%= @cash_flow.name %></span>
+        You are about to permanently remove the cash flow
+        <span class="font-bold"><%= @cash_flow.name %></span>
         (<%= @cash_flow.stance_label %>).
       </p>
       <p class="text-muted">
-        Only this named view is removed. The project's trades, costs, activities, delays, variations,
-        imports and certificates are shared and stay on the project.
+        Deleting this cash flow removes its trades, costs, activities, delays, variations, imports,
+        payment certificates, progress claims and shares from the database. This cannot be undone.
       </p>
       <% if visible_cash_flows.count == 1 %>
         <p class="text-muted">
@@ -32,17 +33,32 @@
       <% end %>
     </div>
 
-    <%= form_with url: project_cash_flow_path(@project, @cash_flow), method: :delete, class: "space-y-4" do |form| %>
+    <%= form_with url: project_cash_flow_path(@project, @cash_flow), method: :delete, class: "space-y-4",
+          data: { controller: "import-progress confirm-name",
+                  action: "submit->import-progress#submit input->confirm-name#refresh",
+                  import_progress_busy_label_value: "Removing…",
+                  confirm_name_name_value: @cash_flow.name } do |form| %>
+      <div class="rounded-xl border border-line-mid bg-surface-2/60 px-3.5 py-3">
+        <p class="text-[10px] font-bold uppercase tracking-wider text-muted">Confirm by typing this name exactly</p>
+        <code class="mt-1 block font-mono text-base font-bold text-foreground break-words"><%= @cash_flow.name %></code>
+        <p class="form-help mt-1">Capital letters, spaces and punctuation must match exactly.</p>
+      </div>
       <div>
-        <%= label_tag :confirmation, "Type #{@cash_flow.name} to confirm", class: "form-label" %>
+        <%= label_tag :confirmation, "Type the cash flow name here", class: "form-label" %>
         <%= text_field_tag :confirmation, @confirmation, required: true, autocomplete: "off", autofocus: true,
-              placeholder: @cash_flow.name, class: "form-control w-full px-3.5 py-2.5 text-sm" %>
-        <p class="form-help mt-1">The name has to match exactly — nothing is deleted until it does.</p>
+              placeholder: "Type #{@cash_flow.name}",
+              class: "form-control w-full px-3.5 py-2.5 text-sm",
+              data: { confirm_name_target: "input" } %>
+        <p class="form-help mt-1">Delete stays disabled until the name matches exactly.</p>
       </div>
       <div class="flex flex-wrap items-center gap-3">
-        <%= form.submit "Delete cash flow", class: "app-button app-button--danger" %>
+        <%= form.submit "Delete cash flow", class: "app-button app-button--danger",
+              data: { confirm_name_target: "submit", import_progress_target: "submit" } %>
         <%= link_to "Cancel", projects_path(open: @project.id), class: "app-button app-button--secondary" %>
       </div>
+      <%= render "admin/shared/import_progress",
+            title: "Removing cash flow…",
+            hint: "Deleting its plan data, certificates, claims and shares — usually a few seconds" %>
     <% end %>
   </div>
 </div>
