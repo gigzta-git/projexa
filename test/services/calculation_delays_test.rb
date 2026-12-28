@@ -390,4 +390,46 @@ class CalculationDelaysTest < ActiveSupport::TestCase
     assert_equal plain.contingency_cents, with_delay.contingency_cents
     assert_equal plain_baseline.projected_cents, plain.projected_cents
   end
+  test "two stretch delays in the same month stack without losing cost or going negative" do
+    stretch_delay(days: 5, starts_on: Date.new(2027, 2, 1), finishes_on: Date.new(2027, 2, 28))
+    stretch_delay(days: 5, starts_on: Date.new(2027, 2, 1), finishes_on: Date.new(2027, 2, 28))
+    result = forecast
+    row = row_for(@trade, result)
+    feb = Date.new(2027, 2, 1)
+    share = (row.baseline[feb] * 5.0 / calendar.working_days_in_month(feb)).round
+
+    assert_equal 10, row.delay_days
+    assert_equal row.baseline_cents, row.forecast_cents
+    assert_equal row.baseline[feb] - (share * 2), row.forecast[feb]
+    assert row.forecast.values.all? { |cents| cents >= 0 }, "stacked stretches never push a month negative"
+  end
+
+  test "activity rows and the trade remainder sum to the trade forecast under a delay" do
+    @trade.trade_activities.create!(name: "Jan-Feb", amount_cents: 40_000_00,
+                                    starts_on: Date.new(2027, 1, 4), finishes_on: Date.new(2027, 2, 28),
+                                    spread: "even")
+    stretch_delay(days: 10)
+    result = forecast
+    row = row_for(@trade, result)
+
+    components = row.activity_rows.map(&:forecast)
+    components << row.remainder.forecast if row.remainder
+    months = (components.flat_map(&:keys) + row.forecast.keys).uniq
+    months.each do |month|
+      assert_equal row.forecast[month].to_i, components.sum { |series| series[month].to_i },
+                   "indented rows add up to the trade in #{month.strftime('%b %Y')}"
+    end
+    assert_equal 100_000_00, row.forecast_cents
+  end
+
+  test "a project holiday reduces the daily cost used by a stretch delay" do
+    stretch_delay(days: 5)
+    without_holiday = row_for(@trade).forecast[Date.new(2027, 2, 1)]
+    @project = Project.find(@project.id)
+    @project.project_holidays.create!(occurs_on: Date.new(2027, 2, 10), name: "Holiday")
+    with_holiday = row_for(@trade, forecast).forecast[Date.new(2027, 2, 1)]
+
+    assert_operator with_holiday, :<, without_holiday,
+                    "one fewer working day in February means a larger daily share leaves the month"
+  end
 end

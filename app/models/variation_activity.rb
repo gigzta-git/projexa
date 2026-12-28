@@ -22,11 +22,10 @@ class VariationActivity < ApplicationRecord
   end
 
   def clear_project_summary
-    project_id = @summary_project_id || project_variation&.project_id
-    Project.clear_summary_for!(project_id)
+    CashFlow.clear_summary_for!(@summary_cash_flow_id || project_variation&.cash_flow_id)
   end
 
   def remember_summary_project
-    @summary_project_id = project_variation&.project_id
+    @summary_cash_flow_id = project_variation&.cash_flow_id
   end
 end

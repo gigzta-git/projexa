@@ -78,7 +78,7 @@ class CashFlowTest < ActiveSupport::TestCase
     assert_equal aggressive, @project.default_cash_flow
   end
 
-  test "the last cash flow can be removed, leaving the project's plan intact" do
+  test "the last cash flow can be removed and its plan data is wiped" do
     balanced = create_first
     @project.trade_disciplines.find_by!(code: "structure").trades.create!(
       name: "FRP", starts_on: Date.new(2027, 1, 4), finishes_on: Date.new(2027, 2, 26)
@@ -88,8 +88,10 @@ class CashFlowTest < ActiveSupport::TestCase
 
     assert_empty @project.cash_flows.reload
     assert_nil @project.default_cash_flow
-    assert_equal 1, @project.trades.count, "the shared plan stays on the project"
-    assert_equal 100_000_00, @project.total_cents
+    assert_equal 0, @project.cash_flows.count
+    assert_empty TradeDiscipline.where.not(cash_flow_id: balanced.id)
+    assert_equal 0, Trade.count
+    assert_equal 0, TradeCost.count
   end
 
   test "removing the default promotes the oldest remaining cash flow" do

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_28_000001) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_28_000007) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -43,7 +43,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_000001) do
   end
 
   create_table "activities", force: :cascade do |t|
-    t.bigint "project_id", null: false
     t.string "source_uid"
     t.string "name", null: false
     t.integer "outline_level", default: 1, null: false
@@ -56,9 +55,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_000001) do
     t.integer "position", default: 0, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
-    t.index ["project_id", "position"], name: "index_activities_on_project_id_and_position"
-    t.index ["project_id", "source_uid"], name: "index_activities_on_project_id_and_source_uid", unique: true
-    t.index ["project_id"], name: "index_activities_on_project_id"
+    t.bigint "cash_flow_id", null: false
+    t.index ["cash_flow_id"], name: "index_activities_on_cash_flow_id"
   end
 
   create_table "activity_links", force: :cascade do |t|
@@ -104,8 +102,13 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_000001) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.bigint "owner_id", null: false
+    t.date "data_date"
+    t.integer "working_days", default: [1, 2, 3, 4, 5], null: false, array: true
+    t.datetime "programme_imported_at"
+    t.jsonb "summary", default: {}, null: false
+    t.datetime "summary_computed_at"
     t.index ["owner_id"], name: "index_cash_flows_on_owner_id"
-    t.index ["project_id", "name"], name: "index_cash_flows_on_project_id_and_name", unique: true
+    t.index ["project_id", "owner_id", "name"], name: "index_cash_flows_on_project_id_and_owner_id_and_name", unique: true
     t.index ["project_id", "owner_id"], name: "index_cash_flows_on_one_default_per_project_owner", unique: true, where: "\"default\""
     t.index ["project_id"], name: "index_cash_flows_on_project_id"
   end
@@ -153,7 +156,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_000001) do
   end
 
   create_table "payment_certificates", force: :cascade do |t|
-    t.bigint "project_id", null: false
     t.bigint "imported_by_id"
     t.integer "number", null: false
     t.string "source_filename"
@@ -178,9 +180,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_000001) do
     t.datetime "updated_at", null: false
     t.jsonb "report", default: {}, null: false
     t.datetime "confirmed_at"
+    t.bigint "cash_flow_id", null: false
+    t.index ["cash_flow_id"], name: "index_payment_certificates_on_cash_flow_id"
     t.index ["imported_by_id"], name: "index_payment_certificates_on_imported_by_id"
-    t.index ["project_id", "number"], name: "index_payment_certificates_on_project_id_and_number", unique: true
-    t.index ["project_id"], name: "index_payment_certificates_on_project_id"
   end
 
   create_table "progress_claim_lines", force: :cascade do |t|
@@ -204,7 +206,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_000001) do
   end
 
   create_table "progress_claims", force: :cascade do |t|
-    t.bigint "project_id", null: false
     t.bigint "imported_by_id"
     t.bigint "certified_by_certificate_id"
     t.integer "number", null: false
@@ -221,14 +222,13 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_000001) do
     t.datetime "certified_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.bigint "cash_flow_id", null: false
+    t.index ["cash_flow_id"], name: "index_progress_claims_on_cash_flow_id"
     t.index ["certified_by_certificate_id"], name: "index_progress_claims_on_certified_by_certificate_id"
     t.index ["imported_by_id"], name: "index_progress_claims_on_imported_by_id"
-    t.index ["project_id", "number"], name: "index_progress_claims_on_project_id_and_number", unique: true
-    t.index ["project_id"], name: "index_progress_claims_on_project_id"
   end
 
   create_table "project_delays", force: :cascade do |t|
-    t.bigint "project_id", null: false
     t.string "kind", default: "weather", null: false
     t.string "label"
     t.date "starts_on", null: false
@@ -240,25 +240,24 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_000001) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.bigint "trade_id"
+    t.bigint "cash_flow_id", null: false
+    t.index ["cash_flow_id"], name: "index_project_delays_on_cash_flow_id"
     t.index ["kind"], name: "index_project_delays_on_kind"
-    t.index ["project_id"], name: "index_project_delays_on_project_id"
     t.index ["trade_discipline_id"], name: "index_project_delays_on_trade_discipline_id"
     t.index ["trade_id"], name: "index_project_delays_on_trade_id"
     t.check_constraint "days_lost >= 0::numeric", name: "project_delays_days_lost_positive"
   end
 
   create_table "project_holidays", force: :cascade do |t|
-    t.bigint "project_id", null: false
     t.date "occurs_on", null: false
     t.string "name"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
-    t.index ["project_id", "occurs_on"], name: "index_project_holidays_on_project_id_and_occurs_on", unique: true
-    t.index ["project_id"], name: "index_project_holidays_on_project_id"
+    t.bigint "cash_flow_id", null: false
+    t.index ["cash_flow_id"], name: "index_project_holidays_on_cash_flow_id"
   end
 
   create_table "project_imports", force: :cascade do |t|
-    t.bigint "project_id", null: false
     t.bigint "imported_by_id"
     t.string "workbook_filename"
     t.string "programme_filename"
@@ -271,9 +270,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_000001) do
     t.bigint "total_cents"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.bigint "cash_flow_id", null: false
+    t.index ["cash_flow_id"], name: "index_project_imports_on_cash_flow_id"
     t.index ["imported_by_id"], name: "index_project_imports_on_imported_by_id"
-    t.index ["project_id", "created_at"], name: "index_project_imports_on_project_id_and_created_at"
-    t.index ["project_id"], name: "index_project_imports_on_project_id"
   end
 
   create_table "project_memberships", force: :cascade do |t|
@@ -286,17 +285,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_000001) do
   end
 
   create_table "project_periods", force: :cascade do |t|
-    t.bigint "project_id", null: false
     t.date "starts_on", null: false
     t.string "label"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
-    t.index ["project_id", "starts_on"], name: "index_project_periods_on_project_id_and_starts_on", unique: true
-    t.index ["project_id"], name: "index_project_periods_on_project_id"
+    t.bigint "cash_flow_id", null: false
+    t.index ["cash_flow_id"], name: "index_project_periods_on_cash_flow_id"
   end
 
   create_table "project_variations", force: :cascade do |t|
-    t.bigint "project_id", null: false
     t.string "description", null: false
     t.bigint "amount_cents", null: false
     t.date "starts_on", null: false
@@ -304,7 +301,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_000001) do
     t.string "effect", default: "extend_pc", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
-    t.index ["project_id"], name: "index_project_variations_on_project_id"
+    t.bigint "cash_flow_id", null: false
+    t.index ["cash_flow_id"], name: "index_project_variations_on_cash_flow_id"
   end
 
   create_table "projects", force: :cascade do |t|
@@ -507,16 +505,14 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_000001) do
   end
 
   create_table "trade_disciplines", force: :cascade do |t|
-    t.bigint "project_id", null: false
     t.string "section", default: "construction", null: false
     t.string "name", null: false
     t.string "code"
     t.integer "position", default: 0, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
-    t.index ["project_id", "code"], name: "index_trade_disciplines_on_project_id_and_code", unique: true
-    t.index ["project_id", "position"], name: "index_trade_disciplines_on_project_id_and_position"
-    t.index ["project_id"], name: "index_trade_disciplines_on_project_id"
+    t.bigint "cash_flow_id", null: false
+    t.index ["cash_flow_id"], name: "index_trade_disciplines_on_cash_flow_id"
   end
 
   create_table "trades", force: :cascade do |t|
@@ -577,34 +573,34 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_000001) do
     t.index ["project_variation_id"], name: "index_variation_activities_on_project_variation_id"
   end
 
-  add_foreign_key "activities", "projects"
-  add_foreign_key "activity_links", "activities"
-  add_foreign_key "activity_links", "trades"
+  add_foreign_key "activities", "cash_flows", on_delete: :cascade
+  add_foreign_key "activity_links", "activities", on_delete: :cascade
+  add_foreign_key "activity_links", "trades", on_delete: :cascade
   add_foreign_key "cash_flow_shares", "cash_flows"
   add_foreign_key "cash_flow_shares", "users"
   add_foreign_key "cash_flows", "projects"
   add_foreign_key "cash_flows", "users", column: "owner_id"
   add_foreign_key "payment_certificate_lines", "payment_certificates", on_delete: :cascade
   add_foreign_key "payment_certificate_lines", "trades", on_delete: :nullify
-  add_foreign_key "payment_certificates", "projects", on_delete: :cascade
+  add_foreign_key "payment_certificates", "cash_flows", on_delete: :cascade
   add_foreign_key "payment_certificates", "users", column: "imported_by_id", on_delete: :nullify
-  add_foreign_key "progress_claims", "projects"
-  add_foreign_key "project_delays", "projects"
-  add_foreign_key "project_delays", "trade_disciplines"
+  add_foreign_key "progress_claims", "cash_flows", on_delete: :cascade
+  add_foreign_key "project_delays", "cash_flows", on_delete: :cascade
+  add_foreign_key "project_delays", "trade_disciplines", on_delete: :cascade
   add_foreign_key "project_delays", "trades", on_delete: :cascade
-  add_foreign_key "project_holidays", "projects"
-  add_foreign_key "project_imports", "projects"
+  add_foreign_key "project_holidays", "cash_flows", on_delete: :cascade
+  add_foreign_key "project_imports", "cash_flows", on_delete: :cascade
   add_foreign_key "project_imports", "users", column: "imported_by_id"
   add_foreign_key "project_memberships", "projects", on_delete: :cascade
   add_foreign_key "project_memberships", "users", on_delete: :cascade
-  add_foreign_key "project_periods", "projects"
-  add_foreign_key "project_variations", "projects", on_delete: :cascade
+  add_foreign_key "project_periods", "cash_flows", on_delete: :cascade
+  add_foreign_key "project_variations", "cash_flows", on_delete: :cascade
   add_foreign_key "projects", "organizations"
-  add_foreign_key "trade_activities", "trades"
-  add_foreign_key "trade_costs", "project_periods"
-  add_foreign_key "trade_costs", "trades"
-  add_foreign_key "trade_disciplines", "projects"
-  add_foreign_key "trades", "trade_disciplines"
+  add_foreign_key "trade_activities", "trades", on_delete: :cascade
+  add_foreign_key "trade_costs", "project_periods", on_delete: :cascade
+  add_foreign_key "trade_costs", "trades", on_delete: :cascade
+  add_foreign_key "trade_disciplines", "cash_flows", on_delete: :cascade
+  add_foreign_key "trades", "trade_disciplines", on_delete: :cascade
   add_foreign_key "users", "projects", column: "last_project_id", on_delete: :nullify
-  add_foreign_key "variation_activities", "project_variations"
+  add_foreign_key "variation_activities", "project_variations", on_delete: :cascade
 end

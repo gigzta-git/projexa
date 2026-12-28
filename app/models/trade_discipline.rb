@@ -7,7 +7,7 @@
 class TradeDiscipline < ApplicationRecord
   SECTIONS = %w[construction preliminaries commercial variations].freeze
 
-  belongs_to :project
+  belongs_to :cash_flow
   has_many :trades, -> { order(:position, :name) }, dependent: :destroy
 
   validates :name, presence: true
@@ -18,6 +18,8 @@ class TradeDiscipline < ApplicationRecord
 
   after_commit :clear_project_summary
 
+  def project = cash_flow&.project
+
   def total_cents
     trades.joins(:trade_costs).sum("trade_costs.amount_cents")
   end
@@ -25,6 +27,6 @@ class TradeDiscipline < ApplicationRecord
   private
 
   def clear_project_summary
-    Project.clear_summary_for!(project_id)
+    CashFlow.clear_summary_for!(cash_flow_id)
   end
 end

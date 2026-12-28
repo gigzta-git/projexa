@@ -209,7 +209,7 @@ class CashFlowCalculationsTest < ActionDispatch::IntegrationTest
       trade: { trade_discipline_id: discipline.id, name: "Formwork",
                starts_on: "2027-06-01", finishes_on: "2027-08-31", amount: "300,000", spread: "even" }
     }
-    assert_redirected_to project_path(project)
+    assert_redirected_to project_cash_flow_path(project, project.cash_flows.order(:id).first)
     formwork.reload
     assert_equal [ Date.new(2027, 6, 1), Date.new(2027, 8, 31) ], [ formwork.starts_on, formwork.finishes_on ]
     assert_equal 300_000_00, formwork.total_cents

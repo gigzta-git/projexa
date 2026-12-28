@@ -78,8 +78,12 @@ module Admin
       @project = accessible_projects.find(params[:project_id])
     end
 
+    def plan_owner
+      Current.cash_flow || @project.cash_flows.order(:id).first
+    end
+
     def load_imports
-      @imports = @project.imports.latest_first.includes(:imported_by).to_a
+      @imports = plan_owner ? plan_owner.imports.latest_first.includes(:imported_by).to_a : []
       # The files currently in use come from the latest import carrying each kind,
       # which may be different imports when the workbook and programme were uploaded
       # in separate steps (e.g. the first-cash-flow setup wizard).
@@ -96,8 +100,9 @@ module Admin
     def prepare_report
       @unmatched_rows = @report ? unmatched_rows(@report) : []
       prepare_unlinked_activities
-      @live_dated = @project.trades.joins(:activity_links).distinct.count
-      @live_trades = @project.trades.count
+      owner = plan_owner
+      @live_dated = owner ? owner.trades.joins(:activity_links).distinct.count : 0
+      @live_trades = owner ? owner.trades.count : 0
     end
 
     # The unmatched trade names resolved to the project's current trades, grouped by
@@ -107,7 +112,10 @@ module Admin
       names = Array(report.unmatched_trades)
       return [] if names.empty?
 
-      trades = @project.trades.includes(:trade_discipline).where(name: names).to_a
+      owner = plan_owner
+      return names.map { |name| { name: name, trade: nil } } unless owner
+
+      trades = owner.trades.includes(:trade_discipline).where(name: names).to_a
       rows = trades.map { |trade| { trade: trade } }
       (names - trades.map(&:name)).each { |name| rows << { name: name, trade: nil } }
       rows.sort_by do |row|
@@ -121,7 +129,15 @@ module Admin
     end
 
     def prepare_unlinked_activities
-      unlinked = @project.activities.dated.where(summary: false).where.missing(:activity_links)
+      owner = plan_owner
+      unless owner
+        @activity_query = params[:activity_query].to_s.strip
+        @unlinked_count = 0
+        @unlinked_activities = []
+        @linkable_trades = []
+        return
+      end
+      unlinked = owner.activities.dated.where(summary: false).where.missing(:activity_links)
       @activity_query = params[:activity_query].to_s.strip
       @unlinked_count = unlinked.count
       scope = unlinked
@@ -129,7 +145,7 @@ module Admin
         scope = scope.where("lower(name) LIKE ?", "%#{@activity_query.downcase}%")
       end
       @unlinked_activities = scope.order(:starts_on, :position).limit(50).to_a
-      @linkable_trades = @project.trades.includes(:trade_discipline).to_a
+      @linkable_trades = owner.trades.includes(:trade_discipline).to_a
                                 .sort_by { |t| [ t.trade_discipline.position, t.trade_discipline.name, t.name ] }
     end
   end

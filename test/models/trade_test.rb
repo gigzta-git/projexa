@@ -199,7 +199,7 @@ class ProjectDelayTest < ActiveSupport::TestCase
     foreign = @project.delays.new(starts_on: Date.new(2027, 2, 1), finishes_on: Date.new(2027, 2, 28),
                                   days_lost: 2, scope: "trade", trade: theirs)
     assert_not foreign.valid?
-    assert_includes foreign.errors[:trade], "belongs to another project"
+    assert_includes foreign.errors[:trade], "belongs to another cash flow"
 
     wrong_scope = @project.delays.new(starts_on: Date.new(2027, 2, 1), finishes_on: Date.new(2027, 2, 28),
                                       days_lost: 2, scope: "project", trade: mine)

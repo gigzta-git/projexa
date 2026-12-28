@@ -26,7 +26,7 @@ class TradeActivity < ApplicationRecord
 
     trade_months = trade&.spread == "on_date" ? [] : calendar.months_between(trade&.starts_on, trade&.finishes_on)
     if trade_months.empty?
-      lands_on = trade&.occurs_on || trade&.starts_on || trade&.project&.data_date || Date.current
+      lands_on = trade&.occurs_on || trade&.starts_on || trade&.cash_flow&.data_date || Date.current
       return { lands_on.beginning_of_month => amount_cents.to_i }
     end
 
@@ -43,7 +43,7 @@ class TradeActivity < ApplicationRecord
     return if trade.blank? || amount_cents.blank? || amount_cents.negative?
 
     cap = trade.budget_cents || trade.total_cents
-    currency = trade.project.money_currency
+    currency = trade.cash_flow.money_currency
     others = TradeActivity.where(trade_id: trade_id).where.not(id: id).sum(:amount_cents)
     new_sum = others + amount_cents
     previous_sum = others + (persisted? ? amount_cents_was.to_i : 0)
@@ -62,11 +62,10 @@ class TradeActivity < ApplicationRecord
   end
 
   def clear_project_summary
-    project_id = @summary_project_id || trade&.trade_discipline&.project_id
-    Project.clear_summary_for!(project_id)
+    CashFlow.clear_summary_for!(@summary_cash_flow_id || trade&.trade_discipline&.cash_flow_id)
   end
 
   def remember_summary_project
-    @summary_project_id = trade&.trade_discipline&.project_id
+    @summary_cash_flow_id = trade&.trade_discipline&.cash_flow_id
   end
 end

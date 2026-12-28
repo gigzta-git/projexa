@@ -58,9 +58,8 @@ module Admin
     def new
       source = visible_cash_flows.ordered.first
       @first_cash_flow = visible_cash_flows.none?
-      # The wizard runs only when the project is still empty: trades imported before
-      # mean a first cash flow just shows the existing plan.
-      @wizard = @first_cash_flow && @project.trades.none?
+      @wizard = @first_cash_flow
+      @copy_from_cash_flows = visible_cash_flows.ordered.to_a
       @cash_flow = @project.cash_flows.new(
         forecast_stance: source&.forecast_stance || "balanced",
         contingency_pct: source ? source.contingency_pct : 2.5,
@@ -70,9 +69,14 @@ module Admin
 
     def create
       @first_cash_flow = visible_cash_flows.none?
-      @wizard = @first_cash_flow && @project.trades.none?
+      @wizard = @first_cash_flow && params.dig(:cash_flow, :copy_from_cash_flow_id).blank?
+      @copy_from_cash_flows = visible_cash_flows.ordered.to_a
+      copy_from_id = params.dig(:cash_flow, :copy_from_cash_flow_id).presence
       @cash_flow = @project.cash_flows.new(cash_flow_params.merge(owner: Current.user))
       if @cash_flow.save
+        if copy_from_id.present? && (source = visible_cash_flows.find_by(id: copy_from_id))
+          CashFlowCopier.new(source: source, target: @cash_flow).call
+        end
         audit!(@cash_flow, :created)
         if @wizard
           redirect_to setup_project_cash_flow_path(@project, @cash_flow, step: "workbook"),
@@ -100,7 +104,7 @@ module Admin
 
     def update
       if @cash_flow.update(cash_flow_params)
-        audit!(@cash_flow, :updated)
+        audit!(@cash_flow, :updated, metadata: audit_metadata)
         redirect_to summary_project_cash_flow_path(@project, @cash_flow),
                     notice: "Cash flow '#{@cash_flow.name}' updated."
       else
@@ -123,12 +127,15 @@ module Admin
         return render :confirm_destroy, status: :unprocessable_entity
       end
 
+      audit_metadata_for_delete = audit_metadata.merge("label" => @cash_flow.name)
       @cash_flow.destroy
-      audit!(@cash_flow, :deleted)
+      session.delete(:cash_flow_id) if session[:cash_flow_id].to_i == @cash_flow.id
+      Current.cash_flow = nil
+      AuditEvent.record!(auditable: @cash_flow, kind: :deleted, user: Current.user, metadata: audit_metadata_for_delete)
       remaining = visible_cash_flows.ordered.to_a
       message = "Cash flow '#{name}' removed."
       if remaining.empty?
-        message += " The project's plan stays — create a cash flow to view it again."
+        message += " Its plan data was removed with it — create a cash flow to start again."
       elsif was_default && (promoted = remaining.find(&:default?))
         message += " '#{promoted.name}' is now the default."
       end
@@ -137,7 +144,7 @@ module Admin
 
     def make_default
       @cash_flow.make_default!
-      audit!(@cash_flow, :updated, metadata: { "default" => true })
+      audit!(@cash_flow, :updated, metadata: audit_metadata.merge("default" => true))
       redirect_to summary_project_cash_flow_path(@project, @cash_flow),
                   notice: "'#{@cash_flow.name}' is now the default cash flow."
     end
@@ -167,6 +174,15 @@ module Admin
 
     def cash_flow_params
       params.require(:cash_flow).permit(:name, :forecast_stance, :contingency_pct, :include_provisional_sums)
+    end
+
+    def audit_metadata
+      meta = { "owner_id" => @cash_flow.owner_id }
+      if Current.user&.staff? && @cash_flow.owner_id != Current.user.id
+        meta["admin_override"] = true
+        meta["owner_username"] = @cash_flow.owner&.username
+      end
+      meta
     end
   end
 end

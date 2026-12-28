@@ -33,13 +33,13 @@ class TradeCostTest < ActiveSupport::TestCase
     assert_includes cost.errors[:project_period], "must be blank for a whole-scope amount"
   end
 
-  test "a period from another project is refused" do
+  test "a period from another cash flow is refused" do
     other = Project.create!(organization: organizations(:acme), name: "Elsewhere #{SecureRandom.hex(3)}")
     foreign_period = other.project_periods.create!(starts_on: Date.new(2027, 1, 1))
 
     cost = @trade.trade_costs.new(basis: "monthly", project_period: foreign_period, amount_cents: 100)
     assert_not cost.valid?
-    assert_includes cost.errors[:project_period], "belongs to another project"
+    assert_includes cost.errors[:project_period], "belongs to another cash flow"
   end
 
   test "a period is normalised to its month and cannot repeat" do

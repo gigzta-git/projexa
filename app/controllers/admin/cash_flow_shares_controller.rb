@@ -26,7 +26,12 @@ module Admin
         (user_ids - existing).each { |user_id| @cash_flow.cash_flow_shares.create!(user_id: user_id) }
       end
 
-      audit!(@cash_flow, :updated, metadata: { "shared_with" => user_ids })
+      metadata = { "shared_with" => user_ids, "owner_id" => @cash_flow.owner_id }
+      if Current.user&.staff? && @cash_flow.owner_id != Current.user.id
+        metadata["admin_override"] = true
+        metadata["owner_username"] = @cash_flow.owner&.username
+      end
+      audit!(@cash_flow, :updated, metadata: metadata)
       redirect_to projects_path(open: @project.id), notice: "Sharing for '#{@cash_flow.name}' updated."
     end
 

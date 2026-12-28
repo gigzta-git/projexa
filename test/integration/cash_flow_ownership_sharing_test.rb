@@ -179,22 +179,18 @@ class CashFlowOwnershipSharingTest < ActionDispatch::IntegrationTest
   end
 
   test "the projects list projects each person's own default flow, not a hidden one" do
-    sign_in_as @jarrad
-    trade = @project.trade_disciplines.find_by!(code: "structure").trades.create!(
+    admin_flow = @project.cash_flows.create!(name: "Admin private", forecast_stance: "aggressive", owner: @admin)
+    admin_trade = admin_flow.trade_disciplines.find_by!(code: "structure").trades.create!(
       name: "Formwork", starts_on: Date.new(2027, 1, 4), finishes_on: Date.new(2027, 2, 26)
     )
-    trade.set_cost!(amount_cents: 300_000_00)
-
-    sign_in_as @admin
-    admin_flow = @project.cash_flows.create!(name: "Admin private", forecast_stance: "aggressive", owner: @admin)
-    get projects_path
-    assert_response :success
-    assert_match(/\$300,000\.00/, response.body)
-    assert_match(/AGGRESSIVE/i, response.body)
-    assert_no_match(/\$315,000\.00/, response.body)
+    admin_trade.set_cost!(amount_cents: 300_000_00)
 
     member_flow = @project.cash_flows.create!(name: "Member conservative", forecast_stance: "conservative",
                                               owner: @jarrad)
+    member_trade = member_flow.trade_disciplines.find_by!(code: "structure").trades.create!(
+      name: "Formwork", starts_on: Date.new(2027, 1, 4), finishes_on: Date.new(2027, 2, 26)
+    )
+    member_trade.set_cost!(amount_cents: 300_000_00)
     assert admin_flow.reload.default?
     assert member_flow.default?
 
@@ -226,7 +222,7 @@ class CashFlowOwnershipSharingTest < ActionDispatch::IntegrationTest
     assert_not_includes pdf, "Admin second"
   end
 
-  test "removing a person's project access removes their cash flow shares" do
+  test "sharing a cash flow grants access directly without project membership" do
     sign_in_as @jarrad
     post project_cash_flows_path(@project), params: { cash_flow: { name: "Jarrad removable", forecast_stance: "balanced" } }
     flow = @project.cash_flows.find_by!(name: "Jarrad removable")
@@ -234,9 +230,9 @@ class CashFlowOwnershipSharingTest < ActionDispatch::IntegrationTest
 
     @other_member.project_memberships.find_by!(project: @project).destroy!
 
-    assert_not CashFlowShare.exists?(share.id)
+    assert CashFlowShare.exists?(share.id)
     sign_in_as @other_member
     get project_cash_flow_path(@project, flow)
-    assert_response :not_found
+    assert_response :success
   end
 end

@@ -4,8 +4,8 @@
           <span>
             <span class="font-semibold text-foreground">Cash flow workbook (.xlsx)</span>
             <span class="block text-muted">the trade disciplines, the trades and their monthly money</span>
-            <span class="block mt-1 font-semibold <%= @project.trades.exists? ? 'text-accent-strong' : 'text-muted' %>">
-              <%= @project.trades.exists? ? "✓ #{pluralize(@project.trades.count, 'trade')} on this project" : "not imported yet" %>
+            <span class="block mt-1 font-semibold <%= (Current.cash_flow || @project.cash_flows.order(:id).first)&.trades&.exists? ? 'text-accent-strong' : 'text-muted' %>">
+              <%= (Current.cash_flow || @project.cash_flows.order(:id).first) ? ((trade_count = (Current.cash_flow || @project.cash_flows.order(:id).first).trades.count).positive? ? "✓ #{pluralize(trade_count, 'trade')} on this project" : "not imported yet") : "not imported yet" %>
             </span>
           </span>
         </li>
@@ -14,8 +14,8 @@
           <span>
             <span class="font-semibold text-foreground">Programme (.pdf or .xml)</span>
             <span class="block text-muted">the activities and dates — each trade takes the span of its activities</span>
-            <span class="block mt-1 font-semibold <%= @project.activities.exists? ? 'text-accent-strong' : 'text-muted' %>">
-              <%= @project.activities.exists? ? "✓ #{pluralize(@project.activities.count, 'activity', plural: 'activities')} imported" : "not imported yet" %>
+            <span class="block mt-1 font-semibold <%= (Current.cash_flow || @project.cash_flows.order(:id).first)&.activities&.exists? ? 'text-accent-strong' : 'text-muted' %>">
+              <%= (Current.cash_flow || @project.cash_flows.order(:id).first) ? ((activity_count = (Current.cash_flow || @project.cash_flows.order(:id).first).activities.count).positive? ? "✓ #{pluralize(activity_count, 'activity', plural: 'activities')} imported" : "not imported yet") : "not imported yet" %>
             </span>
           </span>
         </li>

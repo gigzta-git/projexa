@@ -9,7 +9,8 @@ class Trade < ApplicationRecord
   SPREADS = %w[even s_curve on_date].freeze
 
   belongs_to :trade_discipline
-  has_one :project, through: :trade_discipline
+  has_one :cash_flow, through: :trade_discipline
+  has_one :project, through: :cash_flow
   has_many :trade_costs, dependent: :destroy
   # Delays recorded against this trade only (the project's whole-project and
   # discipline delays live on the project).
@@ -31,6 +32,8 @@ class Trade < ApplicationRecord
 
   after_commit :clear_project_summary
   before_destroy :remember_summary_project
+
+  def cash_flow = trade_discipline&.cash_flow
 
   def total_cents
     trade_costs.sum(:amount_cents)
@@ -105,7 +108,7 @@ class Trade < ApplicationRecord
         if activity.has_cash_dates?
           allocate_activity_costs(activity, monthly, lumps)
         else
-          activity.monthly_amounts(project.calendar).each { |month, cents| monthly[month] += cents }
+          activity.monthly_amounts(cash_flow.calendar).each { |month, cents| monthly[month] += cents }
         end
         allocated_cents += activity.amount_cents.to_i
       end
@@ -122,7 +125,7 @@ class Trade < ApplicationRecord
   def working_days
     return 0 if starts_on.blank? || finishes_on.blank?
 
-    project.calendar.working_days_between(starts_on, finishes_on)
+    cash_flow.calendar.working_days_between(starts_on, finishes_on)
   end
 
   # Lays the trade's money down across the months it spans — evenly or on an
@@ -133,7 +136,7 @@ class Trade < ApplicationRecord
   def set_cost!(amount_cents:, spread: "even", occurs_on: nil, reset_budget: true)
     spread = SPREADS.include?(spread.to_s) ? spread.to_s : "even"
     amount_cents = amount_cents.to_i
-    lands_on = occurs_on || starts_on || project.data_date || Date.current
+    lands_on = occurs_on || starts_on || cash_flow.data_date || Date.current
 
     transaction do
       trade_costs.destroy_all
@@ -141,9 +144,9 @@ class Trade < ApplicationRecord
                      budget_cents: reset_budget ? amount_cents : budget_cents)
       return self if amount_cents.zero?
 
-      months = spread == "on_date" ? [] : project.calendar.months_between(starts_on, finishes_on)
+      months = spread == "on_date" ? [] : cash_flow.calendar.months_between(starts_on, finishes_on)
       if months.any?
-        periods = project.periods_for!(months)
+        periods = cash_flow.periods_for!(months)
         weights = spread == "s_curve" ? MoneySplitter.s_curve_weights(months.size) : Array.new(months.size, 1.0)
         MoneySplitter.allocate(amount_cents, weights).each_with_index do |cents, index|
           trade_costs.create!(basis: "monthly", project_period: periods[index], amount_cents: cents,
@@ -181,7 +184,7 @@ class Trade < ApplicationRecord
           lump.destroy!
         else
           lump_month = lump.occurs_on.beginning_of_month
-          period = project.periods_for!([ lump_month ]).first
+          period = cash_flow.periods_for!([ lump_month ]).first
           trade_costs.create!(basis: "monthly", project_period: period,
                               amount_cents: lump.amount_cents, origin: lump.origin)
           lump.destroy!
@@ -232,7 +235,7 @@ class Trade < ApplicationRecord
         end
       end
 
-      period = project.periods_for!([ month ]).first
+      period = cash_flow.periods_for!([ month ]).first
       if amount_cents.zero?
         existing&.destroy!
       elsif existing
@@ -251,7 +254,7 @@ class Trade < ApplicationRecord
   # One activity's cost: across the months it spans by its own spread, or as one
   # amount on its date.
   def allocate_activity_costs(activity, monthly, lumps)
-    months = activity.spread == "on_date" ? [] : project.calendar.months_between(activity.starts_on, activity.finishes_on)
+    months = activity.spread == "on_date" ? [] : cash_flow.calendar.months_between(activity.starts_on, activity.finishes_on)
     if months.empty?
       lumps[activity.occurs_on_date] += activity.amount_cents.to_i
       return
@@ -267,9 +270,9 @@ class Trade < ApplicationRecord
   # trade's own spread over its dates.
   def lay_remainder(remainder, monthly, lumps, lump_date)
     trade_spread = spread.presence || "even"
-    months = trade_spread == "on_date" ? [] : project.calendar.months_between(starts_on, finishes_on)
+    months = trade_spread == "on_date" ? [] : cash_flow.calendar.months_between(starts_on, finishes_on)
     if months.empty?
-      lumps[lump_date || starts_on || project.data_date || Date.current] += remainder
+      lumps[lump_date || starts_on || cash_flow.data_date || Date.current] += remainder
       return
     end
 
@@ -283,7 +286,7 @@ class Trade < ApplicationRecord
   # per date.
   def write_relayed_costs(monthly, lumps)
     nonzero_months = monthly.reject { |_month, cents| cents.zero? }
-    periods = nonzero_months.any? ? project.periods_for!(nonzero_months.keys).index_by(&:starts_on) : {}
+    periods = nonzero_months.any? ? cash_flow.periods_for!(nonzero_months.keys).index_by(&:starts_on) : {}
     nonzero_months.sort.each do |month, cents|
       trade_costs.create!(basis: "monthly", project_period: periods.fetch(month), amount_cents: cents,
                           origin: origin)
@@ -294,12 +297,11 @@ class Trade < ApplicationRecord
   end
 
   def clear_project_summary
-    project_id = @summary_project_id || trade_discipline&.project_id
-    Project.clear_summary_for!(project_id)
+    CashFlow.clear_summary_for!(@summary_cash_flow_id || trade_discipline&.cash_flow_id)
   end
 
   def remember_summary_project
-    @summary_project_id = trade_discipline&.project_id
+    @summary_cash_flow_id = trade_discipline&.cash_flow_id
   end
 
   def finish_after_start

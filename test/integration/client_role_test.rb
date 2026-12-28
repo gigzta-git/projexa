@@ -220,6 +220,7 @@ class ClientRoleTest < ActionDispatch::IntegrationTest
     proxy = rails_storage_proxy_path(certificate.document)
 
     @client.project_memberships.destroy_all
+    @client.cash_flow_shares.destroy_all
     sign_in_as @client
     get proxy
     assert_response :not_found

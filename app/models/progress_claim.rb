@@ -5,7 +5,7 @@
 # Claim" values. When a payment certificate covering that claim is confirmed, the
 # claim is marked certified and the certificate drives the forecast instead.
 class ProgressClaim < ApplicationRecord
-  belongs_to :project
+  belongs_to :cash_flow
   belongs_to :imported_by, class_name: "User", optional: true
   belongs_to :certified_by_certificate, class_name: "PaymentCertificate", optional: true
   has_many :lines, class_name: "ProgressClaimLine", dependent: :destroy, inverse_of: :progress_claim
@@ -15,7 +15,7 @@ class ProgressClaim < ApplicationRecord
   after_commit :clear_project_summary
 
   validates :number, presence: true, numericality: { only_integer: true, greater_than: 0 },
-                     uniqueness: { scope: :project_id }
+                     uniqueness: { scope: :cash_flow_id }
   validates :reference_date, presence: true
   validates :contract_works_cents, :variations_cents, :contract_total_cents,
             :claimed_to_date_cents, :previously_approved_cents, :this_month_claim_cents,
@@ -26,6 +26,8 @@ class ProgressClaim < ApplicationRecord
   scope :drafts, -> { where(confirmed_at: nil) }
   scope :uncertified, -> { confirmed.where(certified_at: nil) }
   scope :applied_uncertified, -> { uncertified.order(:reference_date, :number, :id) }
+
+  def project = cash_flow&.project
 
   def label = "Progress Claim No. #{number}"
   def audit_label = label
@@ -66,8 +68,9 @@ class ProgressClaim < ApplicationRecord
 
   # Marks confirmed uncertified claims covered by a newly confirmed payment
   # certificate as certified. Idempotent; returns the claims it changed.
-  def self.certify_covered_by!(project:, certificate:)
-    claims = project.progress_claims.confirmed
+  def self.certify_covered_by!(project: nil, certificate:, cash_flow: nil)
+    owner = cash_flow || certificate.cash_flow || project&.plan_cash_flow
+    claims = owner.progress_claims.confirmed
                     .where(certified_at: nil)
                     .where("number <= ? OR reference_date <= ?", certificate.number, certificate.reference_date)
                     .to_a
@@ -84,19 +87,19 @@ class ProgressClaim < ApplicationRecord
   # If a confirmed certificate is removed, claims it certified become uncertified
   # again so their reduction returns to the forecast.
   def self.release_certificate!(certificate)
-    claims = certificate.project.progress_claims.where(certified_by_certificate_id: certificate.id).to_a
+    claims = certificate.cash_flow.progress_claims.where(certified_by_certificate_id: certificate.id).to_a
     return [] if claims.empty?
 
-    certificate.project.progress_claims.where(id: claims.map(&:id)).update_all(
+    certificate.cash_flow.progress_claims.where(id: claims.map(&:id)).update_all(
       certified_at: nil, certified_by_certificate_id: nil, updated_at: Time.current
     )
-    Project.clear_summary_for!(certificate.project_id)
+    CashFlow.clear_summary_for!(certificate.cash_flow_id)
     claims
   end
 
   private
 
   def clear_project_summary
-    Project.clear_summary_for!(project_id)
+    CashFlow.clear_summary_for!(cash_flow_id)
   end
 end

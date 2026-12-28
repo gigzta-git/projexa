@@ -18,20 +18,20 @@ module Admin
     def index
       scope = accessible_projects.order(:name)
       @pagy, @projects = pagy(scope, page_key: "projects_page")
-      # The list reads each project's stored summary; only a project whose facts
-      # changed since its summary was built recalculates (once).
-      @summaries = @projects.index_with(&:summary_data)
       project_ids = @projects.map(&:id)
       @cash_flows_by_project = CashFlow.where(project_id: project_ids)
                                        .visible_to(Current.user)
                                        .includes(:owner)
                                        .ordered.group_by(&:project_id)
       @cash_flow_counts = CashFlow.where(project_id: project_ids).group(:project_id).count
+      @summaries = {}
       @projected_totals = {}
       @projects.each do |project|
         flows = @cash_flows_by_project[project.id] || []
+        summary = flows.first ? flows.first.summary_data : {}
+        @summaries[project] = summary
         @projected_totals[project.id] = flows.to_h do |cash_flow|
-          [ cash_flow.id, ProjectForecast.projected_from_summary(@summaries[project], cash_flow) ]
+          [ cash_flow.id, ProjectForecast.projected_from_summary(cash_flow.summary_data, cash_flow) ]
         end
       end
     end
@@ -218,8 +218,8 @@ module Admin
     def summary
       # No visible cash flow falls back to a neutral balanced view, never another
       # person's private cash flow settings.
-      @cash_flow = visible_cash_flows(@project).ordered.first || CashFlow.new(name: CashFlow::DEFAULT_NAME,
-                                                                              forecast_stance: "balanced")
+      @cash_flow = current_cash_flow || CashFlow.new(name: CashFlow::DEFAULT_NAME, forecast_stance: "balanced")
+      remember_cash_flow(@cash_flow)
       @summary_nested = false
       @percent = summary_percent_view?
       load_summary(params[:side] == "baseline" ? :baseline : :forecast)
@@ -228,8 +228,8 @@ module Admin
     # The cash flow as a document: PDF for the client, CSV for a spreadsheet.
     # The default cash flow's document; each cash flow has its own scoped copy.
     def cash_flow
-      @cash_flow = visible_cash_flows(@project).ordered.first || CashFlow.new(name: CashFlow::DEFAULT_NAME,
-                                                                              forecast_stance: "balanced")
+      @cash_flow = current_cash_flow || CashFlow.new(name: CashFlow::DEFAULT_NAME, forecast_stance: "balanced")
+      remember_cash_flow(@cash_flow)
       result = CashFlowForecast.new(@project).call
 
       respond_to do |format|
