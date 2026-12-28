@@ -42,8 +42,11 @@ class FilesController < ApplicationController
     return true if Current.user.super_admin?
     return false if Current.user.organization_id.nil? || organization.id != Current.user.organization_id
 
-    # A file that hangs off a project is only for the people who may open that
-    # project (an admin of the organisation, or a member it was shared with).
+    # A file hanging off a cash flow's plan is only for people who can open that
+    # cash flow (its owner, someone it is shared with, or an admin).
+    if record.respond_to?(:cash_flow)
+      return Current.user.staff? || record.cash_flow&.visible_to?(Current.user).present?
+    end
     return Current.user.accessible_project?(record.project) if record.respond_to?(:project)
 
     true

@@ -4,13 +4,15 @@
 # trades the programme could date. Kept so the project page can say what happened the
 # last time a file was uploaded.
 class ProjectImport < ApplicationRecord
-  belongs_to :project
+  belongs_to :cash_flow
   belongs_to :imported_by, class_name: "User", optional: true
 
   # The uploaded source files, kept so the import report can always be traced
   # back to the workbook and the programme it was read from.
   has_one_attached :workbook
   has_one_attached :programme
+
+  def project = cash_flow&.project
 
   scope :latest_first, -> { order(created_at: :desc, id: :desc) }
 

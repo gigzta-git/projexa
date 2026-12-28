@@ -30,7 +30,7 @@ class ProjectDelay < ApplicationRecord
   METHODS = %w[stretch shift].freeze
   METHOD_LABELS = { "stretch" => "Extend PC Date", "shift" => "Hold PC Date" }.freeze
 
-  belongs_to :project
+  belongs_to :cash_flow
   belongs_to :trade_discipline, optional: true
   belongs_to :trade, optional: true
 
@@ -99,8 +99,10 @@ class ProjectDelay < ApplicationRecord
   private
 
   def clear_project_summary
-    Project.clear_summary_for!(project_id)
+    CashFlow.clear_summary_for!(cash_flow_id)
   end
+
+  def project = cash_flow&.project
 
   def days_lost_in_half_days
     return if days_lost.blank?
@@ -124,10 +126,10 @@ class ProjectDelay < ApplicationRecord
   end
 
   def discipline_belongs_to_project
-    return if trade_discipline.blank? || project.blank?
-    return if trade_discipline.project_id == project_id
+    return if trade_discipline.blank? || cash_flow.blank?
+    return if trade_discipline.cash_flow_id == cash_flow_id
 
-    errors.add(:trade_discipline, "belongs to another project")
+    errors.add(:trade_discipline, "belongs to another cash flow")
   end
 
   def trade_matches_scope
@@ -139,9 +141,9 @@ class ProjectDelay < ApplicationRecord
   end
 
   def trade_belongs_to_project
-    return if trade.blank? || project.blank?
-    return if trade.project == project
+    return if trade.blank? || cash_flow.blank?
+    return if trade.trade_discipline.cash_flow_id == cash_flow_id
 
-    errors.add(:trade, "belongs to another project")
+    errors.add(:trade, "belongs to another cash flow")
   end
 end

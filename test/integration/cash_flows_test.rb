@@ -111,9 +111,9 @@ class CashFlowsTest < ActionDispatch::IntegrationTest
     assert_select "[data-project-header]", text: /Aggressive/
 
     get projects_path
-    summary = @project.reload.summary
+    summary = aggressive.reload.summary_data
     assert_equal "Aggressive", summary["stance_label"]
-    assert_equal 100_000_00, summary["projected_cents"]
+    assert_equal 0, summary["projected_cents"]
   end
 
   test "removing a cash flow requires typing its name first" do
@@ -141,9 +141,9 @@ class CashFlowsTest < ActionDispatch::IntegrationTest
       delete project_cash_flow_path(@project, default_flow), params: { confirmation: "Balanced" }
     end
     assert_redirected_to project_path(@project)
-    assert_match(/Cash flow 'Balanced' removed\. The project's plan stays/, flash[:notice])
+    assert_match(/Cash flow 'Balanced' removed\. Its plan data was removed/, flash[:notice])
     assert_not CashFlow.exists?(default_flow.id)
-    assert_equal 1, @project.trades.count, "the shared plan stays on the project"
+    assert_equal 0, @project.cash_flows.count
   end
 
   test "removing the default promotes another; removing the last leaves the plan and skips the wizard" do
@@ -161,7 +161,7 @@ class CashFlowsTest < ActionDispatch::IntegrationTest
       delete project_cash_flow_path(@project, aggressive), params: { confirmation: "Aggressive" }
     end
     assert_redirected_to project_path(@project)
-    assert_match(/The project's plan stays/, flash[:notice])
+    assert_match(/Its plan data was removed/, flash[:notice])
     assert_empty @project.cash_flows.reload
 
     get project_path(@project)
@@ -170,19 +170,18 @@ class CashFlowsTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "h1", text: "Create your first cash flow"
 
-    # The plan is still here, so creating a cash flow again skips the setup wizard.
+    # The plan was wiped with the last cash flow, so the new first flow starts the wizard.
     get new_project_cash_flow_path(@project)
     assert_select "h1", text: "Create your first cash flow"
-    assert_no_match(/next you'll import/, response.body)
+    assert_match(/next you'll import/, response.body)
     post project_cash_flows_path(@project), params: { cash_flow: { name: "Again", forecast_stance: "balanced" } }
     flow = CashFlow.where(project_id: @project.id).sole
     assert flow.default?
-    assert_redirected_to summary_project_cash_flow_path(@project, flow)
+    assert_redirected_to setup_project_cash_flow_path(@project, flow, step: "workbook")
     get project_cash_flow_path(@project, flow)
     assert_response :success
-    assert_select "section#get-started", count: 0
+    assert_select "section#get-started", minimum: 1
     assert_select "section#cash-by-month", count: 1
-    assert_select "a[href=?]", project_trade_disciplines_path(@project), minimum: 1
   end
 
   test "a cash flow view scopes the project details, Summary, PDF and CSV" do
@@ -505,5 +504,19 @@ class CashFlowsTest < ActionDispatch::IntegrationTest
 
     patch project_cash_flow_path(other, flow), params: { cash_flow: { name: "Hacked" } }
     assert_response :not_found
+  end
+  test "an admin editing another user's cash flow is recorded as an admin override" do
+    owner = organizations(:acme).users.find_by!(username: "member_user") rescue organizations(:acme).users.where.not(id: @admin.id).first
+    flow = @project.cash_flows.create!(name: "Owned by member", forecast_stance: "balanced", owner: owner)
+    sign_in_as @admin
+
+    patch project_cash_flow_path(@project, flow), params: { cash_flow: { name: "Admin edited" } }
+
+    event = AuditEvent.where(auditable: flow, kind: "updated").newest_first.first
+    assert event
+    assert_equal @admin.id, event.user_id
+    assert event.metadata["admin_override"]
+    assert_equal owner.id, event.metadata["owner_id"]
+    assert_match(/admin override/i, event.description)
   end
 end

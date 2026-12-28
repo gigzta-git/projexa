@@ -111,6 +111,11 @@ class ImportFilesTest < ActionDispatch::IntegrationTest
     @project.project_memberships.create!(user: member)
     sign_in_as member
     get blob_path
+    assert_response :not_found
+
+    @project.imports.latest_first.first.cash_flow.cash_flow_shares.create!(user: member)
+    sign_in_as member
+    get blob_path
     assert_response :success
 
     globex = organizations(:globex)

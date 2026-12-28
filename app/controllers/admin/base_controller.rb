@@ -61,11 +61,31 @@ module Admin
     # Remember the cash flow a person is working inside, so detail pages and the
     # actions they trigger come back to that cash flow's view.
     def remember_cash_flow(cash_flow)
-      session[:cash_flow_id] = cash_flow.id if cash_flow&.persisted?
+      return unless cash_flow&.persisted?
+
+      session[:cash_flow_id] = cash_flow.id
+      Current.cash_flow = cash_flow
+    end
+
+    # Pick the cash flow this project-scoped request works inside: the explicit
+    # cash flow route id, else the remembered one, else the first visible one.
+    def set_current_cash_flow
+      Current.cash_flow = nil
+      return unless Current.user && params[:project_id].present?
+
+      project = accessible_projects.find_by(id: params[:project_id])
+      return unless project
+
+      explicit_id = params[:controller] == "admin/cash_flows" ? params[:id] : nil
+      flow_id = explicit_id.presence || session[:cash_flow_id]
+      flow = visible_cash_flows(project).find_by(id: flow_id) if flow_id.present?
+      flow ||= visible_cash_flows(project).ordered.first
+      Current.cash_flow = flow
     end
 
     # The remembered cash flow, scoped to the project of the current page.
     def remembered_cash_flow
+      return Current.cash_flow if Current.cash_flow && Current.cash_flow.project_id == @project&.id
       return @remembered_cash_flow if defined?(@remembered_cash_flow)
 
       id = session[:cash_flow_id]

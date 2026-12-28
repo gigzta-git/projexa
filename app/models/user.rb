@@ -127,20 +127,25 @@ class User < ApplicationRecord
   # the shared ones for a member or client, none for the platform super admin.
   def accessible_projects
     return Project.none if organization_id.blank?
+    return organization.projects if staff?
 
-    staff? ? organization.projects : shared_projects
+    Project.where(id: shared_projects.select(:id))
+           .or(Project.where(id: CashFlow.visible_to(self).select(:project_id)))
+           .distinct
   end
 
   def accessible_project?(project)
     return false unless project && organization_id.present? && project.organization_id == organization_id
+    return true if staff?
+    return true if project_memberships.exists?(project_id: project.id)
 
-    staff? || project_memberships.exists?(project_id: project.id)
+    CashFlow.visible_to(self).where(project_id: project.id).exists?
   end
 
-  # A member or client who has been given at least one project — the people who work
-  # inside Projects and Trade disciplines instead of the admin screens.
+  # A member or client who can open at least one project/cash flow — the people who
+  # work inside Projects and Trade disciplines instead of the admin screens.
   def project_access?
-    member_or_client? && project_memberships.exists?
+    member_or_client? && accessible_projects.exists?
   end
 
   # Members and clients are both given projects by an admin, and both use the emailed

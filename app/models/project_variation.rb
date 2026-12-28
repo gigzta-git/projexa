@@ -8,7 +8,7 @@ class ProjectVariation < ApplicationRecord
   EFFECTS = %w[extend_pc hold_pc].freeze
   EFFECT_LABELS = { "extend_pc" => "Extend PC Date", "hold_pc" => "Hold PC Date" }.freeze
 
-  belongs_to :project
+  belongs_to :cash_flow
   has_many :variation_activities, inverse_of: :project_variation, dependent: :destroy
 
   validates :description, presence: true
@@ -23,6 +23,8 @@ class ProjectVariation < ApplicationRecord
 
   after_commit :clear_project_summary
   before_destroy :remember_summary_project
+
+  def project = cash_flow&.project
 
   def effect_label = EFFECT_LABELS[effect] || effect.to_s.humanize
 
@@ -80,10 +82,10 @@ class ProjectVariation < ApplicationRecord
   end
 
   def clear_project_summary
-    Project.clear_summary_for!(@summary_project_id || project_id)
+    CashFlow.clear_summary_for!(@summary_cash_flow_id || cash_flow_id)
   end
 
   def remember_summary_project
-    @summary_project_id = project_id
+    @summary_cash_flow_id = cash_flow_id
   end
 end

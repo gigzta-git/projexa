@@ -322,8 +322,8 @@ class TradeActivityImporter
           accepted << adjusted
           total_cents += adjusted[:amount_cents]
         else
-          message = "would take this trade to #{Money.new(total_cents + amount_cents, @trade.project.money_currency).format}, " \
-                    "over its total of #{Money.new(cap, @trade.project.money_currency).format}."
+          message = "would take this trade to #{Money.new(total_cents + amount_cents, @trade.cash_flow.money_currency).format}, " \
+                    "over its total of #{Money.new(cap, @trade.cash_flow.money_currency).format}."
           rejected << { row: attributes[:row_number], activity: attributes[:name], message: message }
         end
       else

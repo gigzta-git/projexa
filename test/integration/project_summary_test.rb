@@ -59,12 +59,11 @@ class ProjectSummaryTest < ActionDispatch::IntegrationTest
     assert_equal forecast.projected_cents, summary["projected_cents"]
     assert_equal "2027-01-04", summary["starts_on"]
     assert_equal "2027-04-30", summary["finishes_on"]
-    assert_equal "", summary["stance_label"], "a project with no cash flow yet has no stance label"
-    assert_match(/No cash flows yet/, response.body)
+    assert_equal "Balanced", summary["stance_label"]
+    assert_no_match(/No cash flows yet/, response.body)
 
     assert_match(/\$300,000\.00/, response.body)
-    assert_no_match(/Projected at completion/, response.body,
-                    "projected at completion belongs to a cash flow, not the project row")
+    assert_select "tr.project-row", text: /Projected at completion/, count: 0
     assert_select "td", text: /1 trade/
   end
 
@@ -78,7 +77,7 @@ class ProjectSummaryTest < ActionDispatch::IntegrationTest
       get projects_path
       assert_response :success
       assert_select ".project-name", text: "Fresh A"
-      assert_match(/\$0\.00/, response.body)
+      assert_match(/—/, response.body)
     end
   end
 

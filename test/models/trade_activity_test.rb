@@ -159,4 +159,41 @@ class TradeActivityTest < ActiveSupport::TestCase
     assert_not negative.valid?
     assert_match(/cannot be negative/, negative.errors.full_messages.to_sentence)
   end
+  test "an undated activity falls back to its own cash flow's data date" do
+    owner = users(:admin_user)
+    other = @project.cash_flows.create!(name: "Other flow", forecast_stance: "balanced", owner: owner)
+    other.update_columns(data_date: Date.new(2027, 6, 15))
+    trade = other.trade_disciplines.find_by!(code: "structure").trades.create!(name: "Lump", spread: "on_date")
+    trade.set_cost!(amount_cents: 100_000_00, spread: "on_date")
+    activity = trade.trade_activities.create!(name: "Awaiting dates", amount_cents: 50_000_00, spread: "even")
+
+    assert_equal({ Date.new(2027, 6, 1) => 50_000_00 }, activity.monthly_amounts(other.calendar))
+    assert_equal 100_000_00, trade.reload.total_cents
+  end
+
+  test "removing one of two activities keeps the remaining activity's cash and returns the rest" do
+    first = add_activity("Jan-Feb", 100_000_00, Date.new(2027, 1, 4), Date.new(2027, 2, 28))
+    add_activity("Mar", 200_000_00, Date.new(2027, 3, 1), Date.new(2027, 3, 31))
+    assert_equal 600_000_00, @trade.reload.total_cents
+
+    first.destroy!
+
+    assert_equal 600_000_00, @trade.reload.total_cents
+    assert_equal 600_000_00, @trade.budget_cents
+    assert_equal [ "Mar" ], @trade.trade_activities.pluck(:name)
+    months = monthly
+    assert_equal 600_000_00, months.values.sum
+    # Remaining activity 200k stays in March; the other 400k is back on the trade for March.
+    assert_equal 600_000_00, months[Date.new(2027, 3, 1)]
+    assert_equal Date.new(2027, 3, 1), @trade.reload.starts_on
+    assert_equal Date.new(2027, 3, 31), @trade.finishes_on
+  end
+
+  test "a one-date activity with only occurs_on lands its cost on that month" do
+    activity = @trade.trade_activities.create!(name: "Retention", amount_cents: 100_000_00,
+                                               spread: "on_date", occurs_on: Date.new(2027, 2, 15))
+    assert activity.persisted?
+    assert_equal({ Date.new(2027, 2, 1) => 100_000_00 }, activity.monthly_amounts(@project.calendar))
+    assert_equal 600_000_00, @trade.reload.total_cents
+  end
 end

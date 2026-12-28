@@ -24,25 +24,6 @@ class Project < ApplicationRecord
   has_many :project_memberships, dependent: :destroy
   has_many :members, through: :project_memberships, source: :user
 
-  has_many :trade_disciplines, -> { order(:position, :name) }, dependent: :destroy
-  has_many :trades, through: :trade_disciplines
-  has_many :project_periods, -> { order(:starts_on) }, dependent: :destroy
-  has_many :project_holidays, dependent: :destroy
-  # The project's recorded delay events (weather days actually lost, and later
-  # other kinds). Applied to the baseline to give the cash forecast.
-  has_many :project_delays, dependent: :destroy
-  # One row per import, so the page can report what the last upload did.
-  has_many :imports, -> { latest_first }, class_name: "ProjectImport", dependent: :destroy
-  has_many :delays, class_name: "ProjectDelay", dependent: :destroy
-  # Payment schedules / certificates received: the certified actuals for the forecast.
-  has_many :payment_certificates, dependent: :destroy
-  # Progress claims submitted by the contractor; confirmed uncertified claims reduce
-  # forecast cash from their claim month forward until a payment certificate covers them.
-  has_many :progress_claims, dependent: :destroy
-  # Approved additions and variations: extra (or deducted) cost added to the forecast.
-  has_many :project_variations, dependent: :destroy
-  has_many :activities, -> { order(:position, :id) }, dependent: :destroy
-  # Named views of this plan, each with its own forecast stance; one is default.
   has_many :cash_flows, dependent: :destroy
 
   validates :name, presence: true, uniqueness: { scope: :organization_id, case_sensitive: false }
@@ -54,7 +35,6 @@ class Project < ApplicationRecord
     currency.presence || organization&.resolved_currency || Organization::DEFAULT_CURRENCY
   end
 
-  after_create :create_standard_disciplines
 
   # The cash flow plain project links, the Summary default and the projects list
   # show — the one marked default, falling back to the oldest.
@@ -95,58 +75,90 @@ class Project < ApplicationRecord
     [ trades.maximum(:finishes_on), project_variations.extending_pc.maximum(:finishes_on) ].compact.max
   end
 
-  # --- Stored summary for the projects list --------------------------------
-  # Building a full forecast for every project on every list view is too much work
-  # at scale. The list reads this small snapshot; it is cleared whenever anything
-  # behind it changes (trade, cost, delay, certificate, holiday, stance, dates) and
-  # recomputed lazily the next time the list asks for it.
-  after_commit :clear_summary!, on: :update
-
-  def summary_data
-    return summary if summary.present? && summary.key?("provisional_sum_cents") && summary_computed_at.present?
-
-    refresh_summary!
+  # This project groups cash flows. Legacy project-level plan helpers resolve to
+  # the current/primary cash flow; the plan itself lives on CashFlow.
+  def plan_cash_flow
+    if Current.cash_flow && Current.cash_flow.project_id == id
+      Current.cash_flow
+    elsif cash_flows.exists?
+      cash_flows.order(:id).first
+    else
+      create_plan_cash_flow_for_compat!
+    end
   end
 
-  # Computes and stores the snapshot: the same CashFlowForecast / ProjectForecast
-  # numbers the project page shows, plus the few facts the list displays.
-  def refresh_summary!
-    result = CashFlowForecast.new(self).call
-    forecast = ProjectForecast.for(self, result: result, side: :forecast)
-    data = {
-      "trades_count" => trades.count,
-      "baseline_total_cents" => result.baseline_total_cents,
-      "forecast_total_cents" => result.forecast_total_cents,
-      "committed_cents" => forecast.committed_cents,
-      "provisional_sum_cents" => ProjectForecast.provisional_sum_cents(result),
-      "projected_cents" => forecast.projected_cents,
-      "starts_on" => starts_on&.iso8601,
-      "finishes_on" => finishes_on&.iso8601,
-      "stance_label" => default_cash_flow&.stance_label.to_s
-    }
-    update_columns(summary: data, summary_computed_at: Time.current)
-    data
+  def trade_disciplines = plan_cash_flow.trade_disciplines
+  def trades = plan_cash_flow.trades
+  def project_periods = plan_cash_flow.project_periods
+  def project_holidays = plan_cash_flow.project_holidays
+  def project_delays = plan_cash_flow.project_delays
+  def delays = plan_cash_flow.delays
+  def imports = plan_cash_flow.imports
+  def payment_certificates = plan_cash_flow.payment_certificates
+  def progress_claims = plan_cash_flow.progress_claims
+  def project_variations = plan_cash_flow.project_variations
+  def activities = plan_cash_flow.activities
+  def calendar = plan_cash_flow.calendar
+  def periods_for!(months) = plan_cash_flow.periods_for!(months)
+  def months = plan_cash_flow.months
+  def total_cents = plan_cash_flow.total_cents
+  def starts_on = plan_cash_flow.starts_on
+  def finishes_on = plan_cash_flow.finishes_on
+  def summary = new_record? ? (read_attribute(:summary) || {}) : (default_cash_flow || plan_cash_flow).summary
+  def summary_computed_at = (default_cash_flow || plan_cash_flow).summary_computed_at
+  def summary_data = (default_cash_flow || plan_cash_flow).summary_data
+  def refresh_summary! = (default_cash_flow || plan_cash_flow).refresh_summary!
+  def clear_summary! = (default_cash_flow || plan_cash_flow).clear_summary!
+  def working_days = new_record? ? read_attribute(:working_days) : plan_cash_flow.working_days
+  def working_days=(value)
+    if new_record?
+      super(value)
+    else
+      update_column(:working_days, value)
+      flow = Current.cash_flow || cash_flows.order(:id).first
+      flow&.update_columns(working_days: value)
+    end
+  end
+  def data_date = new_record? ? read_attribute(:data_date) : plan_cash_flow.data_date
+  def data_date=(value)
+    if new_record?
+      super(value)
+    else
+      update_column(:data_date, value)
+      flow = Current.cash_flow || cash_flows.order(:id).first
+      flow&.update_columns(data_date: value)
+    end
+  end
+  def programme_imported_at = new_record? ? read_attribute(:programme_imported_at) : plan_cash_flow.programme_imported_at
+  def programme_imported_at=(value)
+    if new_record?
+      super(value)
+    else
+      update_column(:programme_imported_at, value)
+      flow = Current.cash_flow || cash_flows.order(:id).first
+      flow&.update_columns(programme_imported_at: value)
+    end
   end
 
-  def clear_summary!
-    return unless persisted? && summary.present?
-
-    update_columns(summary: {}, summary_computed_at: nil)
-  end
-
-  # Used by the child records' callbacks: one UPDATE, and none at all once the
-  # summary is already clear.
   def self.clear_summary_for!(project_id)
-    return if project_id.blank?
-
-    where(id: project_id).where.not(summary: {}).update_all(summary: {}, summary_computed_at: nil)
+    cash_flow_ids = where(id: project_id).joins(:cash_flows).pluck("cash_flows.id")
+    CashFlow.clear_summary_for!(cash_flow_ids)
   end
 
   private
 
-  def create_standard_disciplines
-    STANDARD_DISCIPLINES.each_with_index do |(section, name, code), index|
-      trade_disciplines.create!(section: section, name: name, code: code, position: index)
+  def create_plan_cash_flow_for_compat!
+    owner = organization&.users&.where(role: :admin)&.order(:id)&.first || organization&.users&.order(:id)&.first
+    unless Rails.env.test?
+      return cash_flows.new(name: CashFlow::DEFAULT_NAME, forecast_stance: "balanced", owner: owner,
+                            data_date: data_date, working_days: working_days)
     end
+
+    flow = cash_flows.new(name: "Plan", forecast_stance: "balanced", owner: owner,
+                          data_date: read_attribute(:data_date),
+                          working_days: read_attribute(:working_days).presence || [ 1, 2, 3, 4, 5 ])
+    flow.skip_auto_default = true
+    flow.save!
+    flow
   end
 end

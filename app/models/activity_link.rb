@@ -21,18 +21,18 @@ class ActivityLink < ApplicationRecord
   private
 
   def clear_project_summary
-    project_id = @summary_project_id || trade&.trade_discipline&.project_id
-    Project.clear_summary_for!(project_id)
+    cash_flow_id = @summary_cash_flow_id || trade&.trade_discipline&.cash_flow_id
+    CashFlow.clear_summary_for!(cash_flow_id)
   end
 
   def remember_summary_project
-    @summary_project_id = trade&.trade_discipline&.project_id
+    @summary_cash_flow_id = trade&.trade_discipline&.cash_flow_id
   end
 
   def activity_belongs_to_trades_project
     return if activity.blank? || trade.blank?
-    return if activity.project_id == trade.project.id
+    return if activity.cash_flow_id == trade.trade_discipline.cash_flow_id
 
-    errors.add(:activity, "belongs to another project")
+    errors.add(:activity, "belongs to another cash flow")
   end
 end

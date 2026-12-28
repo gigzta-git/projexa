@@ -38,7 +38,16 @@
     </div>
     <p class="form-help">A preset stance fills the allowance and provisional-sums switch; Custom uses the numbers above.</p>
 
-    <div class="flex flex-wrap items-center gap-3">
+    <% if @copy_from_cash_flows.present? && !cash_flow.persisted? %>
+  <div>
+    <label class="form-label" for="cash_flow_copy_from_cash_flow_id">Start from</label>
+    <%= select_tag "cash_flow[copy_from_cash_flow_id]",
+          options_for_select([ [ "Empty cash flow", "" ] ] + @copy_from_cash_flows.map { |flow| [ "Copy #{flow.name} (#{flow.stance_label})", flow.id ] }, params.dig(:cash_flow, :copy_from_cash_flow_id).to_s),
+          id: "cash_flow_copy_from_cash_flow_id", class: "form-control w-full px-3 py-2 text-sm" %>
+    <p class="form-help mt-1">Copying brings the other cash flow’s trades, costs, programme, delays, variations, certificates and claims into this one.</p>
+  </div>
+<% end %>
+<div class="flex flex-wrap items-center gap-3">
       <%= form.submit(cash_flow.persisted? ? "Save cash flow" : "Create cash flow",
             class: "app-button app-button--primary") %>
       <%= link_to "Cancel", cash_flow.persisted? ? project_cash_flow_path(project, cash_flow) : projects_path(open: project.id),

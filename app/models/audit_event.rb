@@ -37,15 +37,21 @@ class AuditEvent < ApplicationRecord
 
   # What the trail prints for this event, in words that name the subject.
   def description
-    case kind
-    when "created" then "#{subject_label} created"
-    when "updated" then "#{subject_label} updated"
-    when "deleted" then "#{subject_label} deleted"
-    when "confirmed" then "#{subject_label} confirmed — applied to the forecast"
-    when "certified" then "#{subject_label} certified — replaced by a payment certificate"
+    label = metadata["label"].presence || subject_label
+    base = case kind
+    when "created" then "#{label} created"
+    when "updated" then "#{label} updated"
+    when "deleted" then "#{label} deleted"
+    when "confirmed" then "#{label} confirmed — applied to the forecast"
+    when "certified" then "#{label} certified — replaced by a payment certificate"
     when "support_access" then "Opened by support (#{metadata["file"].presence || "a file"})"
     else kind.to_s.humanize
     end
+    if metadata["admin_override"]
+      owner = metadata["owner_username"].presence || "owner ##{metadata["owner_id"]}"
+      base += " — admin override for #{owner}"
+    end
+    base
   end
 
   def actor

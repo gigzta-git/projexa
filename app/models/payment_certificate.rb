@@ -4,7 +4,7 @@
 # progress claim). It is a fact, like a recorded delay: the certified amounts to date
 # are actuals, and the remaining contract value is re-forecast from it.
 class PaymentCertificate < ApplicationRecord
-  belongs_to :project
+  belongs_to :cash_flow
   belongs_to :imported_by, class_name: "User", optional: true
   has_many :lines, class_name: "PaymentCertificateLine", dependent: :destroy, inverse_of: :payment_certificate
 
@@ -14,7 +14,7 @@ class PaymentCertificate < ApplicationRecord
   after_commit :clear_project_summary
 
   validates :number, presence: true, numericality: { only_integer: true, greater_than: 0 },
-                     uniqueness: { scope: :project_id }
+                     uniqueness: { scope: :cash_flow_id }
   validates :date_issued, :reference_date, :payment_due_on, presence: true
   validates :claimed_cents, :assessed_cents, :assessed_to_date_cents, :contract_total_cents,
             numericality: { only_integer: true }
@@ -24,6 +24,8 @@ class PaymentCertificate < ApplicationRecord
   # certificates count: one uploaded for review is a draft until someone confirms it.
   scope :latest_first, -> { order(payment_due_on: :desc, reference_date: :desc, number: :desc, id: :desc) }
   scope :confirmed, -> { where.not(confirmed_at: nil) }
+
+  def project = cash_flow&.project
 
   def confirmed? = confirmed_at.present?
   def draft? = confirmed_at.nil?
@@ -48,6 +50,6 @@ class PaymentCertificate < ApplicationRecord
   private
 
   def clear_project_summary
-    Project.clear_summary_for!(project_id)
+    CashFlow.clear_summary_for!(cash_flow_id)
   end
 end
