@@ -381,6 +381,9 @@ class CashFlowsTest < ActionDispatch::IntegrationTest
     get setup_project_cash_flow_path(fresh, flow, step: "schedule")
     assert_response :success
     assert_select "input[type=file][name='programme']"
+    assert_select "li", text: /2\. Trades & budget complete/
+    assert_select "p", text: /Step 2 complete — trades & budget imported/
+    assert_select "span", text: "Step 3 of 3"
 
     post import_project_path(fresh), params: {
       setup_cash_flow_id: flow.id, setup_step: "schedule",

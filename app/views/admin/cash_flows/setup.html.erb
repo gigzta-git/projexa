@@ -1,21 +1,49 @@
 <% step_labels = { "workbook" => "Trades & budget", "schedule" => "Project schedule" } %>
+<% workbook_complete = @cash_flow.trades.exists? %>
+<% trade_count = @cash_flow.trades.count %>
+<% budget_cents = @cash_flow.total_cents %>
 <div class="w-full mx-auto space-y-6">
   <div class="flex items-center gap-4 pb-4 border-b border-border">
     <div>
       <h1 class="text-2xl font-bold text-foreground tracking-tight">Set up <%= @cash_flow.name %></h1>
-      <p class="text-sm text-muted"><%= @project.name %> · get the cash flow started with the plan and schedule</p>
+      <p class="text-sm text-muted"><%= @project.name %> · step <%= @step == "workbook" ? "2" : "3" %> of 3 · get the cash flow started with the plan and schedule</p>
     </div>
   </div>
 
   <ol class="flex flex-wrap items-center gap-2 text-xs font-semibold">
-    <li class="px-3 py-1.5 rounded-lg bg-surface border border-border text-accent-strong">1. Details ✓</li>
-    <li class="px-3 py-1.5 rounded-lg <%= @step == "workbook" ? 'bg-accent text-on-dark' : 'bg-surface border border-border text-muted' %>">2. Trades &amp; budget</li>
-    <li class="px-3 py-1.5 rounded-lg <%= @step == "schedule" ? 'bg-accent text-on-dark' : 'bg-surface border border-border text-muted' %>">3. Project schedule</li>
+    <li class="px-3 py-1.5 rounded-lg bg-teal/10 border border-teal/40 text-teal-dark">✓ 1. Details complete</li>
+    <li class="px-3 py-1.5 rounded-lg <%= @step == "workbook" ? 'bg-accent text-on-dark' : (workbook_complete ? 'bg-teal/10 border border-teal/40 text-teal-dark' : 'bg-surface border border-border text-muted') %>">
+      <%= workbook_complete && @step != "workbook" ? "✓ 2. Trades & budget complete" : "2. Trades & budget" %>
+    </li>
+    <li class="px-3 py-1.5 rounded-lg <%= @step == "schedule" ? 'bg-accent text-on-dark' : 'bg-surface border border-border text-muted' %>">
+      <%= workbook_complete && @step == "schedule" ? "→ 3. Project schedule" : "3. Project schedule" %>
+    </li>
   </ol>
+
+  <% if @step == "schedule" %>
+    <% if workbook_complete %>
+      <div class="rounded-xl border border-teal/40 bg-teal/5 px-4 py-3 flex items-start gap-3">
+        <span class="mt-0.5 flex h-5 w-5 items-center justify-center rounded-full bg-teal text-on-dark flex-shrink-0"><%= icon "check", class: "w-3 h-3" %></span>
+        <div class="min-w-0">
+          <p class="text-sm font-bold text-teal-dark">Step 2 complete — trades &amp; budget imported</p>
+          <p class="text-xs text-ink-secondary mt-0.5">
+            <%= pluralize(trade_count, "trade") %> · <%= cash(budget_cents, @project) %> imported.
+            Next, upload the project schedule (PDF or XML) so the trades are dated from the programme.
+          </p>
+        </div>
+      </div>
+    <% else %>
+      <div class="rounded-xl border border-warning/40 bg-warning/10 px-4 py-3">
+        <p class="text-sm font-bold text-warning-ink">Step 2 skipped — no trades imported yet</p>
+        <p class="text-xs text-ink-secondary mt-0.5">You can upload the workbook later or go back to trades &amp; budget now.</p>
+      </div>
+    <% end %>
+  <% end %>
 
   <div class="p-5 sm:p-6 rounded-2xl bg-surface border border-border space-y-4">
     <% if @step == "workbook" %>
       <div>
+        <span class="inline-block mb-1 rounded-full bg-surface-2 border border-line-mid px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-muted">Step 2 of 3</span>
         <h2 class="text-sm font-bold text-foreground">Import the trade list + budget workbook</h2>
         <p class="text-sm text-muted mt-1">
           Upload the contractor's cash flow workbook (<span class="font-semibold text-foreground">.xlsx</span> with the
@@ -46,6 +74,7 @@
       <% end %>
     <% else %>
       <div>
+        <span class="inline-block mb-1 rounded-full bg-surface-2 border border-line-mid px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-muted">Step 3 of 3</span>
         <h2 class="text-sm font-bold text-foreground">Import the project schedule</h2>
         <p class="text-sm text-muted mt-1">
           Upload the schedule — a Microsoft Project <span class="font-semibold text-foreground">.xml</span> export or

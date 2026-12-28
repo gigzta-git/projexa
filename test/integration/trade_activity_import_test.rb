@@ -42,6 +42,13 @@ class TradeActivityImportTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "form[action=?][enctype=?]", import_project_trade_activities_path(@project, @trade), "multipart/form-data"
     assert_select "input[type='file'][name='file'][accept='.xlsx']"
+    assert_select "details#trade-upload-breakdown-#{@trade.id} form[action=?]", import_project_trade_activities_path(@project, @trade)
+    assert_select "button[data-details-toggle-id-value=?][data-details-toggle-close-id-value=?]",
+                  "trade-add-activity-#{@trade.id}", "trade-upload-breakdown-#{@trade.id}"
+    assert_select "button[data-details-toggle-id-value=?][data-details-toggle-close-id-value=?]",
+                  "trade-upload-breakdown-#{@trade.id}", "trade-add-activity-#{@trade.id}"
+    assert_select "details#trade-upload-breakdown-#{@trade.id} button", text: "Close"
+    assert_select "details#trade-add-activity-#{@trade.id} button", text: "Close"
     assert_select "input[type='checkbox'][name='keep_activity_ids[]']", count: 0
     assert_select "input[type='checkbox'][name='overwrite_all']", count: 0
     assert_select "input[type='submit'][value='Upload trade breakdown']"

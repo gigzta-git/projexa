@@ -4,48 +4,29 @@
 <% anchor_pending = true %>
 <% capture_anchor = -> { if anchor_pending; anchor_pending = false; raw("id=\"#{panel_id}\"") end } %>
 <% unless Current.user.client? %>
-<%# Upload / replace trade breakdown and Add activity sit at the top of the expanded trade. %>
+<%# One consistent action bar: Add activity and Upload trade breakdown open their own panels. %>
   <tr data-disclosure-target="panel" data-disclosure-id="<%= panel_disclosure_id %>" <%= "hidden" unless open_trade %>
       class="bg-surface-2/40">
     <td colspan="5" class="px-2 pt-2">
-      <% if activities.any? %>
-        <div class="flex flex-wrap items-center justify-end gap-2">
-          <button type="button" class="app-button app-button--secondary !h-9 !px-3 !text-xs"
-                  data-controller="details-toggle" data-action="click->details-toggle#toggle"
-                  data-details-toggle-id-value="trade-add-activity-<%= trade.id %>" aria-expanded="false">
-            Add activity
-          </button>
+      <div class="flex flex-wrap items-center justify-end gap-2">
+        <button type="button" class="app-button app-button--secondary !h-9 !px-3 !text-xs"
+                data-controller="details-toggle" data-action="click->details-toggle#toggle"
+                data-details-toggle-id-value="trade-add-activity-<%= trade.id %>"
+                data-details-toggle-close-id-value="trade-upload-breakdown-<%= trade.id %>" aria-expanded="false">
+          Add activity
+        </button>
+        <% if activities.any? %>
           <%= link_to "Upload trade breakdown", new_import_project_trade_activities_path(project, trade, return_to: return_to),
                 class: "app-button app-button--secondary !h-9 !px-3 !text-xs" %>
-        </div>
-      <% else %>
-        <div class="flex flex-wrap items-center justify-end gap-2 pb-2">
+        <% else %>
           <button type="button" class="app-button app-button--secondary !h-9 !px-3 !text-xs"
                   data-controller="details-toggle" data-action="click->details-toggle#toggle"
-                  data-details-toggle-id-value="trade-add-activity-<%= trade.id %>" aria-expanded="false">
-            Add activity
+                  data-details-toggle-id-value="trade-upload-breakdown-<%= trade.id %>"
+                  data-details-toggle-close-id-value="trade-add-activity-<%= trade.id %>" aria-expanded="false">
+            Upload trade breakdown
           </button>
-        </div>
-        <%= form_with url: import_project_trade_activities_path(project, trade), multipart: true,
-              class: "rounded-xl border border-line-mid bg-surface px-3 py-2.5",
-              data: { controller: "import-progress", action: "submit->import-progress#submit",
-                      import_progress_busy_label_value: "Importing…" } do |form| %>
-          <%= hidden_field_tag :return_to, return_to if return_to.present? %>
-          <div class="flex flex-wrap items-end gap-2">
-            <div class="min-w-[16rem] flex-1">
-              <label class="form-label" for="trade_<%= trade.id %>_breakdown_file">Upload trade breakdown (XLSX)</label>
-              <%= file_field_tag :file, id: "trade_#{trade.id}_breakdown_file", accept: ".xlsx", required: true,
-                    class: "form-control w-full px-2.5 py-1.5 text-xs" %>
-              <p class="form-help mt-1">Columns: Activity (or Description), Cost (or Amount), Start, Finish, Spread. Dates can be left blank and added later. If the workbook has multiple tabs, the tab matching this trade’s name is used.</p>
-            </div>
-            <%= form.submit "Upload trade breakdown", class: "app-button app-button--primary !h-9 !px-3 !text-xs",
-                  data: { import_progress_target: "submit" } %>
-          </div>
-          <%= render "admin/shared/import_progress",
-                title: "Uploading trade breakdown…",
-                hint: "Reading the workbook and replacing the trade’s activities — usually a few seconds" %>
         <% end %>
-      <% end %>
+      </div>
     </td>
   </tr>
   <tr <%= capture_anchor.call if activities.empty? && programme_links.empty? %> data-disclosure-target="panel" data-disclosure-id="<%= panel_disclosure_id %>" <%= "hidden" unless open_trade %>
@@ -55,6 +36,13 @@
         <summary class="hidden"></summary>
         <div class="px-2 pt-2">
           <div class="rounded-xl border border-line-mid bg-surface px-3 py-2.5">
+            <div class="flex justify-end mb-1.5">
+              <button type="button" class="text-xs font-semibold text-ink-secondary hover:text-ink cursor-pointer"
+                      data-controller="details-toggle" data-action="click->details-toggle#toggle"
+                      data-details-toggle-id-value="trade-add-activity-<%= trade.id %>">
+                Close
+              </button>
+            </div>
             <%= render "admin/trade_activities/inline_form", project: project, trade: trade,
                   activities: activities, return_to: return_to %>
           </div>
@@ -62,6 +50,44 @@
       </details>
     </td>
   </tr>
+  <% if activities.empty? %>
+    <tr data-disclosure-target="panel" data-disclosure-id="<%= panel_disclosure_id %>" <%= "hidden" unless open_trade %>
+        class="bg-surface-2/40">
+      <td colspan="5" class="p-0">
+        <details id="trade-upload-breakdown-<%= trade.id %>">
+          <summary class="hidden"></summary>
+          <div class="px-2 pt-2">
+            <div class="flex justify-end mb-1.5">
+              <button type="button" class="text-xs font-semibold text-ink-secondary hover:text-ink cursor-pointer"
+                      data-controller="details-toggle" data-action="click->details-toggle#toggle"
+                      data-details-toggle-id-value="trade-upload-breakdown-<%= trade.id %>">
+                Close
+              </button>
+            </div>
+            <%= form_with url: import_project_trade_activities_path(project, trade), multipart: true,
+                  class: "rounded-xl border border-line-mid bg-surface px-3 py-2.5",
+                  data: { controller: "import-progress", action: "submit->import-progress#submit",
+                          import_progress_busy_label_value: "Importing…" } do |form| %>
+              <%= hidden_field_tag :return_to, return_to if return_to.present? %>
+              <div class="flex flex-wrap items-end gap-2">
+                <div class="min-w-[16rem] flex-1">
+                  <label class="form-label" for="trade_<%= trade.id %>_breakdown_file">Upload trade breakdown (XLSX)</label>
+                  <%= file_field_tag :file, id: "trade_#{trade.id}_breakdown_file", accept: ".xlsx", required: true,
+                        class: "form-control w-full px-2.5 py-1.5 text-xs" %>
+                  <p class="form-help mt-1">Columns: Activity (or Description), Cost (or Amount), Start, Finish, Spread. Dates can be left blank and added later. If the workbook has multiple tabs, the tab matching this trade’s name is used.</p>
+                </div>
+                <%= form.submit "Upload trade breakdown", class: "app-button app-button--primary !h-9 !px-3 !text-xs",
+                      data: { import_progress_target: "submit" } %>
+              </div>
+              <%= render "admin/shared/import_progress",
+                    title: "Uploading trade breakdown…",
+                    hint: "Reading the workbook and replacing the trade’s activities — usually a few seconds" %>
+            <% end %>
+          </div>
+        </details>
+      </td>
+    </tr>
+  <% end %>
 <% end %>
 <% activities.each_with_index do |activity, index| %>
   <tr <%= capture_anchor.call %> data-disclosure-target="panel" data-disclosure-id="<%= panel_disclosure_id %>" <%= "hidden" unless open_trade %>
@@ -137,23 +163,6 @@
   </tr>
 <% end %>
 <% unless Current.user.client? %>
-  <tr <%= capture_anchor.call %> data-disclosure-target="panel" data-disclosure-id="<%= panel_disclosure_id %>" <%= "hidden" unless open_trade %>
-      class="bg-surface-2/40">
-    <td colspan="5" class="px-2 py-2">
-      <details class="group rounded-xl border border-line-mid bg-surface">
-        <summary class="flex items-center justify-between gap-2 px-3 py-2 cursor-pointer list-none [&::-webkit-details-marker]:hidden">
-          <span class="flex items-center gap-1.5 text-xs font-medium text-teal-link">
-            <%= icon "plus", class: "w-3.5 h-3.5" %> Add activity
-          </span>
-          <span class="text-[11px] text-ink-secondary group-open:hidden">Expand to add an activity</span>
-        </summary>
-        <div class="border-t border-line-mid px-3 py-2.5">
-          <%= render "admin/trade_activities/inline_form", project: project, trade: trade,
-                activities: activities, return_to: return_to %>
-        </div>
-      </details>
-    </td>
-  </tr>
   <tr <%= capture_anchor.call %> data-disclosure-target="panel" data-disclosure-id="<%= panel_disclosure_id %>" <%= "hidden" unless open_trade %>
       class="bg-surface-2/40">
     <td colspan="5" class="px-2 py-2">
