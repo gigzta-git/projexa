@@ -11,9 +11,10 @@ module Admin
     before_action :require_organization
     before_action :require_project_member_or_staff
     before_action :require_admin_for_new_project, only: %i[ new create ]
-    before_action :set_project, only: %i[ show overview edit update destroy cash_flow import summary ]
+    before_action :set_project, only: %i[ show overview edit update destroy confirm_destroy cash_flow import summary ]
     before_action :require_project_editor, only: %i[ edit update destroy import ]
     before_action :require_admin_for_project_settings, only: %i[ edit update ]
+    before_action :require_admin_for_project_destroy, only: %i[ destroy confirm_destroy ]
 
     def index
       scope = accessible_projects.order(:name)
@@ -21,7 +22,7 @@ module Admin
       project_ids = @projects.map(&:id)
       @cash_flows_by_project = CashFlow.where(project_id: project_ids)
                                        .visible_to(Current.user)
-                                       .includes(:owner)
+                                       .includes(:owner, cash_flow_shares: :user)
                                        .ordered.group_by(&:project_id)
       @cash_flow_counts = CashFlow.where(project_id: project_ids).group(:project_id).count
       @summaries = {}
@@ -253,8 +254,28 @@ module Admin
       end
     end
 
+    def confirm_destroy
+      if CashFlow.where(project_id: @project.id).exists?
+        return redirect_to edit_project_path(@project),
+                           alert: "This project has cash flows — remove all of its cash flows before deleting the project."
+      end
+
+      @confirmation = ""
+    end
+
     def destroy
+      if CashFlow.where(project_id: @project.id).exists?
+        return redirect_to edit_project_path(@project),
+                           alert: "This project has cash flows — remove all of its cash flows before deleting the project."
+      end
+
       name = @project.name
+      @confirmation = params[:confirmation].to_s.strip
+      unless @confirmation == name
+        @confirmation_error = "Type \"#{name}\" exactly to confirm — nothing was deleted."
+        return render :confirm_destroy, status: :unprocessable_entity
+      end
+
       audit!(@project, :deleted)
       @project.destroy
       redirect_to projects_path, notice: "Project '#{name}' deleted."
@@ -279,6 +300,12 @@ module Admin
       target = visible_cash_flows(@project).ordered.first
       redirect_to target ? project_cash_flow_path(@project, target) : projects_path,
                   alert: "Only an organization admin can change project settings."
+    end
+
+    def require_admin_for_project_destroy
+      return if Current.user&.staff?
+
+      redirect_to projects_path, alert: "Only an organization admin can remove projects."
     end
 
     # Projects belong to an organization; the platform super admin has none.

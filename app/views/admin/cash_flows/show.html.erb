@@ -6,8 +6,9 @@
           <%= link_to @project.name, project_path(@project), class: "hover:text-accent-strong" %> · cash flow
         </p>
         <h1 class="text-2xl font-bold text-foreground tracking-tight mt-1">Cash flow</h1>
-        <p class="text-sm text-muted mt-1">
-          <%= @cash_flow.name %> · <%= @cash_flow.stance_label %> cash flow
+        <p class="text-sm text-muted mt-1 flex flex-wrap items-center gap-2">
+          <span><%= @cash_flow.name %> · <%= @cash_flow.stance_label %> cash flow</span>
+          <%= render "admin/cash_flows/shared_badge", cash_flow: @cash_flow %>
         </p>
       </div>
     </div>
@@ -15,6 +16,13 @@
       <%= link_to "Open Summary", summary_project_cash_flow_path(@project, @cash_flow),
             class: "app-button app-button--secondary" %>
       <% unless Current.user.client? %>
+        <%= button_to duplicate_project_cash_flow_path(@project, @cash_flow), method: :post,
+              class: "app-button app-button--secondary",
+              title: "Duplicate this cash flow for your own edits",
+              aria: { label: "Duplicate cash flow" } do %>
+          <%= icon "copy", class: "w-4 h-4" %>
+          Duplicate
+        <% end %>
         <%= link_to "Change the stance", edit_project_cash_flow_path(@project, @cash_flow),
               class: "app-button app-button--secondary" %>
       <% end %>

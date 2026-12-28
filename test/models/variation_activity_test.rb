@@ -109,4 +109,35 @@ class VariationActivityTest < ActiveSupport::TestCase
     assert_not negative.valid?
     assert_match(/cannot be negative/, negative.errors.full_messages.to_sentence)
   end
+  test "removing one activity keeps the variation's sign and recalculates amount and window" do
+    credit = add_variation(description: "Omitted joinery", amount_cents: -100_000_00,
+                           starts_on: Date.new(2027, 3, 1), finishes_on: Date.new(2027, 5, 31))
+    glazing = add_activity(credit, "Glazing", 60_000_00, Date.new(2027, 3, 1), Date.new(2027, 4, 30))
+    add_activity(credit, "Doors", 40_000_00, Date.new(2027, 4, 1), Date.new(2027, 5, 31))
+    assert_equal(-100_000_00, credit.reload.amount_cents)
+    assert_equal Date.new(2027, 3, 1), credit.starts_on
+    assert_equal Date.new(2027, 5, 31), credit.finishes_on
+
+    glazing.destroy!
+
+    credit.reload
+    assert_equal(-40_000_00, credit.amount_cents)
+    assert_equal Date.new(2027, 4, 1), credit.starts_on
+    assert_equal Date.new(2027, 5, 31), credit.finishes_on
+    assert_equal({ Date.new(2027, 4, 1) => -20_000_00, Date.new(2027, 5, 1) => -20_000_00 },
+                 credit.month_series(@project.calendar))
+  end
+
+  test "a negative variation with mixed activity shapes negates every activity to the cent" do
+    credit = add_variation(description: "Omitted works", amount_cents: -160_000_00,
+                           starts_on: Date.new(2027, 3, 1), finishes_on: Date.new(2027, 5, 31))
+    add_activity(credit, "Even", 100_000_00, Date.new(2027, 3, 1), Date.new(2027, 4, 30))
+    add_activity(credit, "On date", 60_000_00, Date.new(2027, 5, 1), Date.new(2027, 5, 31),
+                 spread: "on_date", occurs_on: Date.new(2027, 5, 15))
+
+    credit.reload
+    assert_equal(-160_000_00, credit.amount_cents)
+    assert_equal({ Date.new(2027, 3, 1) => -50_000_00, Date.new(2027, 4, 1) => -50_000_00,
+                   Date.new(2027, 5, 1) => -60_000_00 }, credit.month_series(@project.calendar))
+  end
 end

@@ -1,0 +1,31 @@
+<% shares = if cash_flow.cash_flow_shares.loaded?
+              cash_flow.cash_flow_shares.to_a
+            else
+              cash_flow.cash_flow_shares.includes(:user).to_a
+            end %>
+<% if shares.any? %>
+  <% recipients = shares.filter_map(&:user) %>
+  <% shared_with_me = shares.any? { |share| share.user_id == Current.user&.id } %>
+  <% shown = recipients.first(3) %>
+  <% extra = recipients.size - shown.size %>
+  <% names = recipients.map(&:username) %>
+  <% accessible = shared_with_me ? "Shared with you and #{names.size == 1 ? 'no one else' : "#{names.size - 1} others"}" : "Shared with #{names.join(', ')}" %>
+  <span class="inline-flex max-w-full items-center gap-1.5 rounded-full border px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider <%= shared_with_me ? 'border-teal/40 bg-teal/10 text-teal-dark' : 'border-line-mid bg-surface-2 text-ink-secondary' %>"
+        title="Shared with <%= names.join(', ') %>" aria-label="<%= accessible %>">
+    <%= icon "share-network", class: "w-3 h-3 flex-shrink-0" %>
+    <span class="whitespace-nowrap"><%= shared_with_me ? "Shared with you" : "Shared" %></span>
+    <span class="flex items-center -space-x-1">
+      <% shown.each do |user| %>
+        <% if user.avatar.attached? %>
+          <%= image_tag rails_storage_proxy_path(user.avatar), alt: "",
+                class: "w-4 h-4 rounded-full object-cover ring-1 ring-surface" %>
+        <% else %>
+          <span class="inline-flex h-4 w-4 items-center justify-center rounded-full bg-primary text-[8px] font-bold leading-none text-on-dark ring-1 ring-surface"><%= user.username&.first&.upcase || "?" %></span>
+        <% end %>
+      <% end %>
+      <% if extra.positive? %>
+        <span class="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-surface-2 px-1 text-[8px] font-bold text-ink-secondary ring-1 ring-surface">+<%= extra %></span>
+      <% end %>
+    </span>
+  </span>
+<% end %>

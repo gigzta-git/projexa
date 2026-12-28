@@ -21,7 +21,7 @@ class TradeActivityImportTest < ActionDispatch::IntegrationTest
     get project_trade_disciplines_path(@project, open_trade: @trade.id)
 
     assert_response :success
-    assert_select "a", text: "Upload trade breakdown"
+    assert_select "a[title='Upload trade breakdown'][aria-label='Upload trade breakdown']"
     assert_select "form[action=?]", import_project_trade_activities_path(@project, @trade), count: 0
 
     get new_import_project_trade_activities_path(@project, @trade, return_to: project_trade_disciplines_path(@project))

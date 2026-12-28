@@ -235,4 +235,103 @@ class CashFlowOwnershipSharingTest < ActionDispatch::IntegrationTest
     get project_cash_flow_path(@project, flow)
     assert_response :success
   end
+  test "a shared user can duplicate a cash flow and edit their own copy independently" do
+    sign_in_as @admin
+    source = @project.cash_flows.create!(name: "Admin plan", forecast_stance: "balanced", owner: @admin)
+    trade = source.trade_disciplines.find_by!(code: "structure").trades.create!(
+      name: "Formwork", starts_on: Date.new(2027, 1, 4), finishes_on: Date.new(2027, 2, 26)
+    )
+    trade.set_cost!(amount_cents: 300_000_00)
+    source.cash_flow_shares.create!(user: @other_member)
+
+    sign_in_as @other_member
+    get project_cash_flow_path(@project, source)
+    assert_response :success
+    assert_select "form[action=?] button[aria-label='Duplicate cash flow']",
+                  duplicate_project_cash_flow_path(@project, source)
+
+    get projects_path(open: @project.id)
+    assert_response :success
+    assert_select "#project-cash-flows-#{@project.id} form[action=?] button",
+                  duplicate_project_cash_flow_path(@project, source)
+
+    assert_difference -> { @project.cash_flows.count }, 1 do
+      post duplicate_project_cash_flow_path(@project, source)
+    end
+    copy = @project.cash_flows.order(:id).last
+    assert_equal @other_member, copy.owner
+    assert_equal "Admin plan (copy)", copy.name
+    assert_redirected_to summary_project_cash_flow_path(@project, copy)
+    assert_match(/this copy is yours to edit/, flash[:notice])
+
+    copied_trade = copy.trade_disciplines.find_by!(code: "structure").trades.find_by!(name: "Formwork")
+    assert_equal 300_000_00, copied_trade.total_cents
+    copied_trade.update!(name: "Formwork revised")
+    assert_equal "Formwork", trade.reload.name, "editing the copy does not change the shared source"
+    assert_equal @admin, source.reload.owner
+  end
+
+  test "a client cannot duplicate a cash flow" do
+    source = @project.cash_flows.create!(name: "Shared to client", forecast_stance: "balanced", owner: @admin)
+    source.cash_flow_shares.create!(user: @client)
+    sign_in_as @client
+
+    assert_no_difference -> { @project.cash_flows.count } do
+      post duplicate_project_cash_flow_path(@project, source)
+    end
+    assert_redirected_to project_path(@project)
+  end
+  test "the projects list and cash flow pages clearly show when a cash flow is shared" do
+    flow = @project.cash_flows.create!(name: "Collaborative plan", forecast_stance: "balanced", owner: @jarrad)
+    flow.cash_flow_shares.create!(user: @other_member)
+
+    sign_in_as @jarrad
+    get projects_path(open: @project.id)
+    assert_response :success
+    assert_select "#project-cash-flows-#{@project.id} span[title='Shared with other_owner_member']"
+
+    sign_in_as @other_member
+    get projects_path(open: @project.id)
+    assert_response :success
+    assert_select "#project-cash-flows-#{@project.id}", text: /Shared with you/
+
+    get project_cash_flow_path(@project, flow)
+    assert_response :success
+    assert_select "span", text: /Shared with you/
+
+    get summary_project_cash_flow_path(@project, flow)
+    assert_response :success
+    assert_select "span", text: /Shared with you/
+  end
+  test "an admin sees their own and each user's cash flows grouped in collapsible sections" do
+    admin_flow = @project.cash_flows.create!(name: "Admin plan", forecast_stance: "balanced", owner: @admin)
+    member_flow = @project.cash_flows.create!(name: "Member plan", forecast_stance: "conservative", owner: @jarrad)
+    sign_in_as @admin
+
+    get projects_path(open: @project.id)
+    assert_response :success
+    assert_select "#project-cash-flows-#{@project.id} details[open] summary", text: /Your cash flows/
+    assert_select "#project-cash-flows-#{@project.id} details[open] summary", text: /jarrad_owner's cash flows/
+    assert_select "#project-cash-flows-#{@project.id} a", text: "Admin plan"
+    assert_select "#project-cash-flows-#{@project.id} a", text: "Member plan"
+    assert_select "#project-cash-flows-#{@project.id} details summary", count: 2
+  end
+  test "the shared badge scales to many recipients with avatars and an overflow count" do
+    flow = @project.cash_flows.create!(name: "Team plan", forecast_stance: "balanced", owner: @jarrad)
+    users = 4.times.map do |index|
+      @org.users.create!(username: "shared_user_#{index}_#{SecureRandom.hex(2)}",
+                         email: "shared_user_#{index}_#{SecureRandom.hex(2)}@example.com",
+                         password: "Secret1*3*5*", password_confirmation: "Secret1*3*5*", role: :member)
+    end
+    users.each { |user| flow.cash_flow_shares.create!(user: user) }
+
+    sign_in_as @jarrad
+    get projects_path(open: @project.id)
+    assert_response :success
+    badge = css_select("#project-cash-flows-#{@project.id} span[aria-label^='Shared with']").first
+    assert badge
+    assert_includes badge.text, "Shared"
+    assert_includes badge.text, "+1"
+    assert_includes badge["title"], users.first.username
+  end
 end

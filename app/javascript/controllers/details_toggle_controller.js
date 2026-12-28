@@ -18,6 +18,7 @@ export default class extends Controller {
       }
     })
     if (details.open) {
+      this.revealEnclosingPanel(details)
       if (this.hasCloseIdValue && this.closeIdValue) {
         const other = document.getElementById(this.closeIdValue)
         if (other) other.open = false
@@ -30,5 +31,21 @@ export default class extends Controller {
       const field = details.querySelector("input:not([type='hidden']), select, textarea")
       if (field) field.focus({ preventScroll: true })
     }
+  }
+
+  revealEnclosingPanel(details) {
+    const panelRow = details.closest("tr[data-disclosure-id]")
+    if (!panelRow) return
+    const id = panelRow.dataset.disclosureId
+    document.querySelectorAll("[data-disclosure-target='panel']").forEach((row) => {
+      if (row.dataset.disclosureId === id) row.hidden = false
+    })
+    document.querySelectorAll("[data-disclosure-id]").forEach((button) => {
+      if (button.dataset.disclosureId === id && button.dataset.action?.includes("disclosure#toggle")) {
+        button.setAttribute("aria-expanded", "true")
+        const caret = button.querySelector("svg")
+        if (caret) caret.classList.add("rotate-90")
+      }
+    })
   }
 }

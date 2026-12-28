@@ -45,6 +45,7 @@ module Admin
     end
 
     def edit
+      @return_to = safe_return_to
       load_trade_form
     end
 
@@ -262,6 +263,13 @@ module Admin
 
     def set_trade
       @trade = @project.trades.find(params[:id])
+    end
+
+    def safe_return_to
+      path = params[:return_to].to_s
+      return nil unless path.start_with?("/") && !path.start_with?("//") && !path.include?("\\")
+
+      path
     end
 
     # A trade's money is entered as one total plus how it should sit in time:

@@ -1,5 +1,9 @@
 <div class="w-full mx-auto space-y-6">
   <div class="flex items-center gap-4 pb-4 border-b border-border">
+    <%= link_to(project_trade_disciplines_path(@project), class: "app-button app-button--secondary app-button--icon",
+          title: "Back", aria: { label: "Back" }) do %>
+      <%= icon "arrow-left", class: "w-5 h-5" %>
+    <% end %>
     <div>
       <h1 class="text-2xl font-bold text-foreground tracking-tight">Add a trade</h1>
       <p class="text-sm text-muted">Its dates and money are what the forecast is built from.</p>

@@ -143,4 +143,52 @@ class ProjectVariationForecastTest < ActiveSupport::TestCase
     assert_equal result.forecast_total_cents, result.forecast_by_month.values.sum
     assert_equal 600_000_00, result.baseline_total_cents
   end
+  test "activity-based additions and credits combine with plain variations on the forecast only" do
+    add_variation(description: "Plain addition", amount_cents: 85_000_00,
+                  starts_on: Date.new(2027, 3, 1), finishes_on: Date.new(2027, 5, 31))
+    credit = add_variation(description: "Activity credit", amount_cents: -100_000_00,
+                           starts_on: Date.new(2027, 3, 1), finishes_on: Date.new(2027, 4, 30))
+    credit.variation_activities.create!(name: "Omit marble", amount_cents: 60_000_00,
+                                        starts_on: Date.new(2027, 3, 1), finishes_on: Date.new(2027, 4, 30),
+                                        spread: "even")
+    credit.variation_activities.create!(name: "Omit joinery", amount_cents: 40_000_00,
+                                        starts_on: Date.new(2027, 4, 1), finishes_on: Date.new(2027, 4, 30),
+                                        spread: "even")
+    credit.variation_activities.create!(name: "Added doors", amount_cents: 60_000_00,
+                                        starts_on: Date.new(2027, 3, 1), finishes_on: Date.new(2027, 4, 30),
+                                        spread: "even")
+
+    result = forecast
+
+    # The credit's activities total 160k and are all negated; combined with the
+    # plain +85k addition, variations net to -75k.
+    assert_equal(-75_000_00, result.variation_total_cents)
+    expected_mar = 28_333_34 - 60_000_00
+    expected_apr = 28_333_33 - 100_000_00
+    expected_may = 28_333_33
+    assert_equal({ Date.new(2027, 3, 1) => expected_mar, Date.new(2027, 4, 1) => expected_apr,
+                   Date.new(2027, 5, 1) => expected_may }, result.variation_by_month)
+    assert_equal 600_000_00, result.baseline_total_cents
+    assert_equal 525_000_00, result.forecast_total_cents
+    assert_equal result.forecast_total_cents, result.forecast_by_month.values.sum
+  end
+
+  test "an activity-based Extend PC variation moves the project finish to its latest activity" do
+    variation = add_variation(description: "Extended works", effect: "extend_pc",
+                              amount_cents: 40_000_00, starts_on: Date.new(2027, 2, 1),
+                              finishes_on: Date.new(2027, 2, 28))
+    variation.variation_activities.create!(name: "Phase 1", amount_cents: 25_000_00,
+                                           starts_on: Date.new(2027, 5, 1), finishes_on: Date.new(2027, 6, 30),
+                                           spread: "even")
+    assert_equal Date.new(2027, 6, 30), @project.reload.finishes_on
+
+    phase2 = variation.variation_activities.create!(name: "Phase 2", amount_cents: 15_000_00,
+                                                    starts_on: Date.new(2027, 7, 1), finishes_on: Date.new(2027, 8, 31),
+                                                    spread: "even")
+    assert_equal Date.new(2027, 8, 31), @project.reload.finishes_on
+
+    phase2.destroy!
+    assert_equal Date.new(2027, 6, 30), @project.reload.finishes_on
+    assert_equal 25_000_00, variation.reload.amount_cents
+  end
 end

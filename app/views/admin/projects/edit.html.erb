@@ -6,4 +6,25 @@
     </div>
   </div>
   <%= render "form", project: @project %>
+
+  <% if Current.user&.staff? %>
+    <section class="rounded-2xl border border-danger/40 bg-surface p-5 sm:p-6 space-y-3">
+      <div>
+        <h2 class="text-sm font-bold text-foreground">Remove project</h2>
+        <% if @project.cash_flows.exists? %>
+          <p class="text-sm text-muted mt-1">
+            This project has cash flows. Remove all of its cash flows first, then you can remove the project itself.
+          </p>
+        <% else %>
+          <p class="text-sm text-muted mt-1">
+            This project has no cash flows. Removing it permanently deletes the project and its memberships — this cannot be undone.
+          </p>
+        <% end %>
+      </div>
+      <% unless @project.cash_flows.exists? %>
+        <%= link_to "Remove project", confirm_destroy_project_path(@project),
+              class: "app-button app-button--danger" %>
+      <% end %>
+    </section>
+  <% end %>
 </div>

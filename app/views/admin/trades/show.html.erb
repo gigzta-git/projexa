@@ -22,7 +22,8 @@
     </div>
     <div class="flex items-center gap-2">
       <% unless Current.user.client? %>
-        <%= link_to "Edit trade", edit_project_trade_path(@project, @trade),
+        <%= link_to "Edit trade", edit_project_trade_path(@project, @trade,
+                          return_to: params[:return_to].presence || project_trade_disciplines_path(@project, open_trade: @trade.id)),
               class: "app-button app-button--secondary" %>
         <% if @trade.origin == "client" %>
           <%= button_to "Remove", project_trade_path(@project, @trade), method: :delete, form: { data: { turbo_confirm: "Remove #{@trade.name} and its money?" } }, class: "app-button app-button--danger" %>

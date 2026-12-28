@@ -28,7 +28,10 @@
           </span>
         </div>
         <p class="text-sm text-muted mt-1 min-h-[2.5rem] line-clamp-2">
-          <%= @cash_flow.name %> cash flow (<%= @cash_flow.stance_label %>) ·
+          <span class="inline-flex flex-wrap items-center gap-2 align-middle">
+            <span><%= @cash_flow.name %> cash flow (<%= @cash_flow.stance_label %>)</span>
+            <%= render "admin/cash_flows/shared_badge", cash_flow: @cash_flow %>
+          </span> ·
           trade cash flow by month — <%= baseline ? "baseline plan as imported" : "forecast with delays, additions/variations and confirmed certificates" %>
           · <%= pluralize(@trades.size, "trade") %>
         </p>

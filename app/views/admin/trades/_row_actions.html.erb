@@ -1,0 +1,32 @@
+<%# locals: (project:, trade:, activities:, programme_links:, return_to:) %>
+<% unless Current.user.client? %>
+  <div class="flex items-center justify-end gap-1">
+    <button type="button" class="app-button app-button--secondary app-button--icon !h-8 !w-8"
+            title="Add activity" aria-label="Add activity" aria-controls="trade-add-activity-<%= trade.id %>"
+            data-controller="details-toggle" data-action="click->details-toggle#toggle"
+            data-details-toggle-id-value="trade-add-activity-<%= trade.id %>"
+            data-details-toggle-close-id-value="trade-upload-breakdown-<%= trade.id %>" aria-expanded="false">
+      <%= icon "plus", class: "w-4 h-4" %>
+    </button>
+    <% if activities.any? %>
+      <%= link_to new_import_project_trade_activities_path(project, trade, return_to: return_to),
+            class: "app-button app-button--secondary app-button--icon !h-8 !w-8",
+            title: "Upload trade breakdown", aria: { label: "Upload trade breakdown" } do %>
+        <%= icon "file-arrow-up", class: "w-4 h-4" %>
+      <% end %>
+    <% else %>
+      <button type="button" class="app-button app-button--secondary app-button--icon !h-8 !w-8"
+              title="Upload trade breakdown" aria-label="Upload trade breakdown" aria-controls="trade-upload-breakdown-<%= trade.id %>"
+              data-controller="details-toggle" data-action="click->details-toggle#toggle"
+              data-details-toggle-id-value="trade-upload-breakdown-<%= trade.id %>"
+              data-details-toggle-close-id-value="trade-add-activity-<%= trade.id %>" aria-expanded="false">
+        <%= icon "file-arrow-up", class: "w-4 h-4" %>
+      </button>
+    <% end %>
+    <%= link_to edit_project_trade_path(project, trade, return_to: return_to),
+          class: "app-button app-button--secondary app-button--icon !h-8 !w-8",
+          title: "Edit trade", aria: { label: "Edit trade" } do %>
+      <%= icon "pencil", class: "w-4 h-4" %>
+    <% end %>
+  </div>
+<% end %>
