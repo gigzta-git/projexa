@@ -73,7 +73,11 @@
                 <% trades.each do |trade| %>
                   <% activities = @activities_by_trade[trade.id] || [] %>
                   <% programme_links = (@programme_links_by_trade || {})[trade.id] || [] %>
-                  <% open_trade = params[:open_trade].to_s == trade.id.to_s %>
+                  <% query_text = params[:query].to_s.downcase.strip %>
+                  <% matches_search = query_text.present? &&
+                       (trade.name.downcase.include?(query_text) || trade.code.to_s.downcase.include?(query_text)) &&
+                       (activities.any? || programme_links.any?) %>
+                  <% open_trade = params[:open_trade].to_s == trade.id.to_s || matches_search %>
                   <% search_for_trade = @activity_search_trade_id.to_s == trade.id.to_s %>
                   <tr class="bg-surface-group-open/60 hover:bg-surface-group-open">
                     <td class="px-4 py-2">
@@ -113,17 +117,8 @@
                     </td>
                     <td class="px-4 py-2 text-right font-medium text-ink whitespace-nowrap"><%= cash(@trade_totals[trade.id] || 0, @project) %></td>
                     <td class="px-4 py-2 text-right">
-                      <% unless Current.user.client? %>
-                        <div class="flex items-center justify-end gap-3">
-                          <% if activities.empty? && programme_links.empty? %>
-                            <button type="button" data-action="click->disclosure#toggle"
-                                    data-disclosure-id="add-<%= trade.id %>"
-                                    aria-expanded="<%= open_trade ? 'true' : 'false' %>" aria-controls="trade-activity-add-<%= trade.id %>"
-                                    class="text-xs font-medium text-teal-link hover:underline cursor-pointer">Add activity</button>
-                          <% end %>
-                          <%= link_to "Edit", edit_project_trade_path(@project, trade), class: "text-xs font-medium text-ink hover:text-teal-link" %>
-                        </div>
-                      <% end %>
+                      <%= render "admin/trades/row_actions", project: @project, trade: trade,
+                            activities: activities, programme_links: programme_links, return_to: request.fullpath %>
                     </td>
                   </tr>
                   <% if activities.any? || programme_links.any? %>

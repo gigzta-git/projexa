@@ -13,7 +13,7 @@ module Admin
     before_action :require_project_member_or_staff
     before_action :set_project
     before_action :set_cash_flow,
-                  only: %i[ show summary cash_flow edit update destroy confirm_destroy make_default setup ]
+                  only: %i[ show summary cash_flow edit update destroy confirm_destroy make_default duplicate setup ]
     before_action :require_project_editor, except: %i[ show summary cash_flow ]
     before_action :require_cash_flow_manager, only: %i[ edit update destroy confirm_destroy make_default ]
 
@@ -112,6 +112,27 @@ module Admin
       end
     end
 
+    # Copy this cash flow's plan into a new cash flow owned by the current user so a
+    # shared/view-only flow can be edited independently.
+    def duplicate
+      source = @cash_flow
+      copy = @project.cash_flows.new(
+        name: unique_copy_name(source), forecast_stance: source.forecast_stance,
+        contingency_pct: source.contingency_pct, include_provisional_sums: source.include_provisional_sums,
+        owner: Current.user
+      )
+      CashFlow.transaction do
+        copy.save!
+        CashFlowCopier.new(source: source, target: copy).call
+        audit!(copy, :created, metadata: { "duplicated_from_id" => source.id, "duplicated_from" => source.name })
+      end
+      remember_cash_flow(copy)
+      redirect_to summary_project_cash_flow_path(@project, copy),
+                  notice: "Duplicated '#{source.name}' as '#{copy.name}' — this copy is yours to edit."
+    rescue ActiveRecord::RecordInvalid => e
+      redirect_to project_cash_flow_path(@project, @cash_flow), alert: e.record.errors.full_messages.to_sentence
+    end
+
     # Asking for the name to be typed makes deleting a deliberate act — nothing is
     # removed until it matches.
     def confirm_destroy
@@ -163,6 +184,17 @@ module Admin
 
     def set_cash_flow
       @cash_flow = visible_cash_flows.find(params[:id])
+    end
+
+    def unique_copy_name(source)
+      base = "#{source.name} (copy)"
+      name = base
+      counter = 2
+      while CashFlow.where(project_id: @project.id, owner_id: Current.user.id, name: name).exists?
+        name = "#{source.name} (copy #{counter})"
+        counter += 1
+      end
+      name
     end
 
     def require_cash_flow_manager

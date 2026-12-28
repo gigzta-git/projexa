@@ -45,7 +45,7 @@ class TradeActivityExpandTest < ApplicationSystemTestCase
 
   test "a trade's activities expand from the Trade disciplines page too" do
     sign_in_as @admin
-    visit project_trade_disciplines_path(@project, query: "Formwork")
+    visit project_trade_disciplines_path(@project, query: @discipline.name)
 
     panel = "#trade-activities-#{@trade.id}"
     button = "button[aria-controls='#{panel.delete_prefix('#')}']"
@@ -79,5 +79,32 @@ class TradeActivityExpandTest < ApplicationSystemTestCase
     assert_selector "#{details_selector}[open]"
     assert_selector panel, visible: :visible
     assert_selector "#{button}[aria-expanded='true']"
+  end
+
+  test "row action buttons expand the trade and open the right panel" do
+    empty = @discipline.trades.create!(name: "Precast", starts_on: Date.new(2027, 1, 4),
+                                       finishes_on: Date.new(2027, 3, 31))
+    empty.set_cost!(amount_cents: 100_000_00, spread: "even")
+    programme = @project.activities.create!(name: "Pour 1", starts_on: Date.new(2027, 1, 4),
+                                            finishes_on: Date.new(2027, 2, 28), outline_level: 2)
+    empty.activity_links.create!(activity: programme, origin: "manual")
+    sign_in_as @admin
+    visit project_trade_disciplines_path(@project, query: @discipline.name)
+
+    panel = "#trade-activities-#{empty.id}"
+    assert_selector panel, visible: :hidden
+
+    find("button[aria-label='Add activity'][data-details-toggle-id-value='trade-add-activity-#{empty.id}']").click
+    assert_selector panel, visible: :visible
+    assert_selector "details#trade-add-activity-#{empty.id}[open]"
+    assert_no_selector "details#trade-upload-breakdown-#{empty.id}[open]"
+
+    find("details#trade-add-activity-#{empty.id} button", text: "Close").click
+    assert_no_selector "details#trade-add-activity-#{empty.id}[open]"
+
+    find("button[aria-label='Upload trade breakdown'][data-details-toggle-id-value='trade-upload-breakdown-#{empty.id}']").click
+    assert_selector panel, visible: :visible
+    assert_selector "details#trade-upload-breakdown-#{empty.id}[open]"
+    assert_no_selector "details#trade-add-activity-#{empty.id}[open]"
   end
 end

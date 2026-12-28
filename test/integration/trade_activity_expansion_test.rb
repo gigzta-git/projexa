@@ -39,7 +39,7 @@ class TradeActivityExpansionTest < ActionDispatch::IntegrationTest
                   edit_project_trade_activity_path(@project, @trade, @activity,
                                                    return_to: project_trade_disciplines_path(@project)),
                   text: "Edit"
-    assert_select "button[data-details-toggle-id-value='trade-add-activity-#{@trade.id}']", text: "Add activity"
+    assert_select "button[data-details-toggle-id-value='trade-add-activity-#{@trade.id}'][aria-label='Add activity'][title='Add activity']"
     assert_select "details#trade-add-activity-#{@trade.id} form[action=?]",
                   project_trade_activities_path(@project, @trade)
     assert_select "tr[data-disclosure-id='#{@trade.id}'] input[name='return_to'][value=?]",
@@ -48,8 +48,7 @@ class TradeActivityExpansionTest < ActionDispatch::IntegrationTest
     assert_select "tr[data-disclosure-id='#{@trade.id}'] input[name='trade_activity[amount]']"
     assert_select "tr[data-disclosure-id='#{@trade.id}'] input[type=submit][value='Add activity']"
 
-    assert_select "button[data-disclosure-id='add-#{@empty_trade.id}'][aria-controls='trade-activity-add-#{@empty_trade.id}']",
-                  text: "Add activity"
+    assert_select "button[data-details-toggle-id-value='trade-add-activity-#{@empty_trade.id}'][aria-label='Add activity'][aria-controls='trade-add-activity-#{@empty_trade.id}']"
     assert_select "tr#trade-activity-add-#{@empty_trade.id}[hidden] form[action=?]",
                   project_trade_activities_path(@project, @empty_trade)
   end
@@ -64,7 +63,7 @@ class TradeActivityExpansionTest < ActionDispatch::IntegrationTest
     assert_select "#trade-activities-#{@trade.id} a[href*=?]", "return_to", text: /Levels 1-2/, count: 1
     assert_select "#trade-activities-#{@trade.id} a[href*=?]", "return_to", count: 2
     assert_select "button[aria-controls=?]", "trade-activities-#{@empty_trade.id}", count: 0
-    assert_select "button[aria-controls=?]", "trade-activity-add-#{@empty_trade.id}", text: "Add activity"
+    assert_select "button[data-details-toggle-id-value=?][aria-label='Add activity']", "trade-add-activity-#{@empty_trade.id}"
   end
 
   test "adding an activity inline from Trade disciplines returns to that screen" do

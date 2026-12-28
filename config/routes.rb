@@ -97,6 +97,8 @@ Rails.application.routes.draw do
   # shared with work here too.
   resources :projects, controller: "admin/projects" do
     member do
+      # Removing a project asks for its name to be typed first.
+      get :confirm_destroy
       get :overview
       get :cash_flow, defaults: { format: :pdf }
       # The trade × month cash flow grid (Forecast, with a Baseline switch).
@@ -143,6 +145,8 @@ Rails.application.routes.draw do
     resources :cash_flows, only: %i[ new create show edit update destroy ], controller: "admin/cash_flows" do
       member do
         patch :make_default
+        # Make a private, editable copy of this cash flow for the current user.
+        post :duplicate
         get :summary
         get :document, action: :cash_flow
         # Deleting asks for the cash flow's name to be typed first.

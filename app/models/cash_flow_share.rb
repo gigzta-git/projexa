@@ -15,8 +15,8 @@ class CashFlowShare < ApplicationRecord
   def user_has_project_access
     return if cash_flow.blank? || user.blank?
     return if user.id == cash_flow.owner_id
-    return if user.member_or_client? && user.project_memberships.exists?(project_id: cash_flow.project_id)
+    return if user.organization_id.present? && user.organization_id == cash_flow.project.organization_id
 
-    errors.add(:user, "must have access to the project to be shared a cash flow")
+    errors.add(:user, "must belong to the cash flow's organization to be shared it")
   end
 end

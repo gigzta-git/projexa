@@ -34,7 +34,7 @@ class TradeActivitiesTest < ActionDispatch::IntegrationTest
 
     get project_trade_disciplines_path(@project, query: "Formwork")
     assert_response :success
-    assert_select "button[aria-controls='trade-activity-add-#{@trade.id}']", text: "Add activity"
+    assert_select "button[data-details-toggle-id-value='trade-add-activity-#{@trade.id}'][aria-label='Add activity']"
     assert_select "tr#trade-activity-add-#{@trade.id} form[action=?]", project_trade_activities_path(@project, @trade)
     assert_select "tr#trade-activity-add-#{@trade.id} input[name='trade_activity[amount]'][value=?]", "600000.00"
     assert_select "tr#trade-activity-add-#{@trade.id} input[name='trade_activity[starts_on]'][value=?]", "2027-01-04"

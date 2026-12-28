@@ -1,0 +1,53 @@
+<div class="w-full mx-auto space-y-6">
+  <div class="flex items-center gap-4 pb-4 border-b border-border">
+    <div>
+      <h1 class="text-2xl font-bold text-foreground tracking-tight">Remove project</h1>
+      <p class="text-sm text-muted"><%= @project.name %> · project settings</p>
+    </div>
+  </div>
+
+  <div class="p-5 sm:p-6 rounded-2xl bg-surface border border-danger/40 space-y-4">
+    <% if @confirmation_error.present? %>
+      <div class="p-4 bg-danger/10 border border-danger/40 text-danger-ink rounded-xl text-sm">
+        <%= @confirmation_error %>
+      </div>
+    <% end %>
+
+    <div class="space-y-2 text-sm text-foreground">
+      <p>
+        You are about to permanently remove the project <span class="font-bold"><%= @project.name %></span>.
+      </p>
+      <p class="text-muted">
+        This deletes the project and its memberships from the database. It is only allowed while the project has no
+        cash flows. This cannot be undone.
+      </p>
+    </div>
+
+    <%= form_with url: project_path(@project), method: :delete, class: "space-y-4",
+          data: { controller: "import-progress confirm-name",
+                  action: "submit->import-progress#submit input->confirm-name#refresh",
+                  import_progress_busy_label_value: "Removing…",
+                  confirm_name_name_value: @project.name } do |form| %>
+      <div class="rounded-xl border border-line-mid bg-surface-2/60 px-3.5 py-3">
+        <p class="text-[10px] font-bold uppercase tracking-wider text-muted">Confirm by typing this project name exactly</p>
+        <code class="mt-1 block font-mono text-base font-bold text-foreground break-words"><%= @project.name %></code>
+        <p class="form-help mt-1">Capital letters, spaces and punctuation must match exactly.</p>
+      </div>
+      <div>
+        <label class="form-label" for="confirmation">Type the project name here</label>
+        <%= text_field_tag :confirmation, @confirmation, required: true, autocomplete: "off", autofocus: true,
+              placeholder: "Type #{@project.name}", class: "form-control w-full px-3.5 py-2.5 text-sm",
+              data: { confirm_name_target: "input" } %>
+        <p class="form-help mt-1">Remove stays disabled until the name matches exactly.</p>
+      </div>
+      <div class="flex flex-wrap items-center gap-3">
+        <%= form.submit "Remove project", class: "app-button app-button--danger",
+              data: { confirm_name_target: "submit", import_progress_target: "submit" } %>
+        <%= link_to "Cancel", projects_path(open: @project.id), class: "app-button app-button--secondary" %>
+      </div>
+      <%= render "admin/shared/import_progress",
+            title: "Removing project…",
+            hint: "Deleting the project and its memberships — usually a few seconds" %>
+    <% end %>
+  </div>
+</div>

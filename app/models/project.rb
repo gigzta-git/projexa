@@ -104,12 +104,20 @@ class Project < ApplicationRecord
   def total_cents = plan_cash_flow.total_cents
   def starts_on = plan_cash_flow.starts_on
   def finishes_on = plan_cash_flow.finishes_on
-  def summary = new_record? ? (read_attribute(:summary) || {}) : (default_cash_flow || plan_cash_flow).summary
+  def summary
+    return read_attribute(:summary) || {} if new_record? || !cash_flows.exists?
+
+    (default_cash_flow || cash_flows.order(:id).first).summary
+  end
   def summary_computed_at = (default_cash_flow || plan_cash_flow).summary_computed_at
   def summary_data = (default_cash_flow || plan_cash_flow).summary_data
   def refresh_summary! = (default_cash_flow || plan_cash_flow).refresh_summary!
   def clear_summary! = (default_cash_flow || plan_cash_flow).clear_summary!
-  def working_days = new_record? ? read_attribute(:working_days) : plan_cash_flow.working_days
+  def working_days
+    return read_attribute(:working_days) if new_record? || !cash_flows.exists?
+
+    (Current.cash_flow&.project_id == id ? Current.cash_flow : cash_flows.order(:id).first).working_days
+  end
   def working_days=(value)
     if new_record?
       super(value)
@@ -119,7 +127,11 @@ class Project < ApplicationRecord
       flow&.update_columns(working_days: value)
     end
   end
-  def data_date = new_record? ? read_attribute(:data_date) : plan_cash_flow.data_date
+  def data_date
+    return read_attribute(:data_date) if new_record? || !cash_flows.exists?
+
+    (Current.cash_flow&.project_id == id ? Current.cash_flow : cash_flows.order(:id).first).data_date
+  end
   def data_date=(value)
     if new_record?
       super(value)
@@ -129,7 +141,11 @@ class Project < ApplicationRecord
       flow&.update_columns(data_date: value)
     end
   end
-  def programme_imported_at = new_record? ? read_attribute(:programme_imported_at) : plan_cash_flow.programme_imported_at
+  def programme_imported_at
+    return read_attribute(:programme_imported_at) if new_record? || !cash_flows.exists?
+
+    (Current.cash_flow&.project_id == id ? Current.cash_flow : cash_flows.order(:id).first).programme_imported_at
+  end
   def programme_imported_at=(value)
     if new_record?
       super(value)

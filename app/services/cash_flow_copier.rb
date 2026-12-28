@@ -131,6 +131,7 @@ class CashFlowCopier
               .merge(trade_id: @trades[line.trade_id]&.id)
         )
       end
+      copy_attachment(certificate, copy, :document)
     end
   end
 
@@ -146,14 +147,26 @@ class CashFlowCopier
               .merge(trade_id: @trades[line.trade_id]&.id)
         )
       end
+      copy_attachment(claim, copy, :document)
     end
   end
 
   def copy_imports
     @source.imports.each do |import|
-      @target.imports.create!(
+      copy = @target.imports.create!(
         import.attributes.except("id", "cash_flow_id", "created_at", "updated_at")
       )
+      copy_attachment(import, copy, :workbook)
+      copy_attachment(import, copy, :programme)
     end
+  end
+
+  def copy_attachment(source, target, name)
+    return unless source.respond_to?(name) && source.public_send(name).attached?
+
+    attachment = source.public_send(name)
+    target.public_send(name).attach(io: StringIO.new(attachment.download),
+                                    filename: attachment.filename.to_s,
+                                    content_type: attachment.content_type)
   end
 end

@@ -452,13 +452,20 @@ class AdminTradeDisciplinesTest < ActionDispatch::IntegrationTest
     assert_select "summary", text: /Structure/, count: 0
   end
 
-  test "a discipline is found by a trade inside it, and the matching trade is named" do
+  test "a discipline is found by a trade inside it, and the matching trade is named and expanded" do
+    @joinery.trade_activities.create!(name: "Joinery fitout", amount_cents: 20_000_00,
+                                      starts_on: Date.new(2027, 1, 4), finishes_on: Date.new(2027, 2, 26),
+                                      spread: "even")
+
     get project_trade_disciplines_path(@project), params: { query: "joinery" }
 
     assert_response :success
     assert_select "details[open] summary", text: /Fit Out/
     assert_select "p", text: /matches: Joinery Subcontractor/
     assert_select "summary", text: /Structure/, count: 0
+    assert_select "button[aria-controls='trade-activities-#{@joinery.id}'][aria-expanded='true']"
+    assert_select "tr[data-trade-activity-row] td", text: /Joinery fitout/
+    assert_select "tr[data-disclosure-id='#{@joinery.id}'][hidden]", count: 0
   end
 
   test "a search that matches nothing says so" do
