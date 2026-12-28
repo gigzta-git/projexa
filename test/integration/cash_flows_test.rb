@@ -123,7 +123,11 @@ class CashFlowsTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "h1", text: "Remove cash flow"
     assert_select "input[name='confirmation']"
-    assert_match(/Only this named view is removed/, response.body)
+    assert_match(/removes its trades, costs, activities, delays, variations, imports/, response.body)
+    assert_select "code", text: "Balanced"
+    assert_select "form[data-controller~='import-progress'][data-controller~='confirm-name'] [role='progressbar']"
+    assert_select "input[data-confirm-name-target='input']"
+    assert_select "input[type='submit'][data-confirm-name-target='submit'][data-import-progress-target='submit']"
 
     assert_no_difference -> { CashFlow.count } do
       delete project_cash_flow_path(@project, default_flow), params: { confirmation: "Balanced-ish" }
@@ -377,6 +381,9 @@ class CashFlowsTest < ActionDispatch::IntegrationTest
     get setup_project_cash_flow_path(fresh, flow, step: "schedule")
     assert_response :success
     assert_select "input[type=file][name='programme']"
+    assert_select "li", text: /2\. Trades & budget complete/
+    assert_select "p", text: /Step 2 complete — trades & budget imported/
+    assert_select "span", text: "Step 3 of 3"
 
     post import_project_path(fresh), params: {
       setup_cash_flow_id: flow.id, setup_step: "schedule",

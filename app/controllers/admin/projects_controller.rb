@@ -184,7 +184,12 @@ module Admin
                                   "Give a trade a match pattern (Edit trade) or link activities by hand.")
       end
 
-      redirect_to import_success_path, notice: "Imported — #{messages.join(' · ')}."
+      notice = if @setup_cash_flow && @setup_step == "workbook" && workbook.present?
+                 "Workbook imported — step 2 complete. Next, import the project schedule."
+      else
+                 "Imported — #{messages.join(' · ')}."
+      end
+      redirect_to import_success_path, notice: notice
     end
     private :process_import
 
