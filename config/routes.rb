@@ -129,10 +129,16 @@ Rails.application.routes.draw do
     end
     # Contractor progress claims (XLSX): uncertified claims reduce the forecast from
     # their claim month forward until a payment certificate covers them.
-    resources :progress_claims, only: %i[ show create destroy ],
+    resources :progress_claims, only: %i[ show new edit create update destroy ],
               controller: "admin/progress_claims" do
+      collection do
+        # Members generate a progress claim from the cash flow's trade breakdown.
+        post :generate
+      end
       member do
         post :confirm
+        post :issue
+        get :document
       end
     end
     resources :trade_disciplines, only: %i[ index show ], controller: "admin/trade_disciplines"

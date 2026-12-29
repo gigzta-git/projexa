@@ -1,0 +1,85 @@
+<%= form_with url: url, method: method, class: "space-y-5" do |form| %>
+  <% if claim.errors.any? %>
+    <div class="p-4 bg-danger/10 border border-danger/40 text-danger-ink rounded-xl text-sm">
+      <ul class="list-disc list-inside space-y-1">
+        <% claim.errors.full_messages.each do |message| %><li><%= message %></li><% end %>
+      </ul>
+    </div>
+  <% end %>
+
+  <div class="p-5 sm:p-6 rounded-2xl bg-surface border border-border grid grid-cols-1 sm:grid-cols-3 gap-4">
+    <div>
+      <%= label_tag "progress_claim_number", "Claim number", class: "form-label" %>
+      <%= number_field_tag "progress_claim[number]", claim.number, id: "progress_claim_number", min: 1, required: true,
+            class: "form-control w-full px-3.5 py-2.5 text-sm" %>
+    </div>
+    <div>
+      <%= label_tag "progress_claim_reference_date", "Reference date (claim month)", class: "form-label" %>
+      <%= date_field_tag "progress_claim[reference_date]", claim.reference_date, id: "progress_claim_reference_date", required: true,
+            class: "form-control w-full px-3.5 py-2.5 text-sm" %>
+    </div>
+    <div>
+      <%= label_tag "progress_claim_payment_due_on", "Payment due date", class: "form-label" %>
+      <%= date_field_tag "progress_claim[payment_due_on]", claim.payment_due_on, id: "progress_claim_payment_due_on",
+            class: "form-control w-full px-3.5 py-2.5 text-sm" %>
+    </div>
+  </div>
+
+  <section class="rounded-2xl bg-surface border border-border overflow-hidden">
+    <div class="px-4 py-3 border-b border-border">
+      <h2 class="text-xs font-bold uppercase tracking-wider text-foreground">Claim lines</h2>
+      <p class="form-help mt-1">This month’s claim is pre-filled from the Summary forecast for the claim month — adjust any line before saving. Claimed to date is previously approved plus this month’s claim.</p>
+  <div class="mt-3 rounded-xl border border-teal/25 bg-teal/5 px-3 py-2 text-xs text-navy-soft">
+    <span class="font-semibold text-navy">Submitting to:</span>
+    active clients on <%= @project.name %> —
+    <span class="font-semibold text-navy"><%= @active_clients.map(&:username).to_sentence.presence || "none yet (share the project with an active client first)" %></span>.
+    Only submitted claims are visible to clients.
+  </div>
+    </div>
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm">
+        <thead class="bg-surface-2/60 text-left">
+          <tr>
+            <th class="px-3 py-2 text-[10px] font-bold uppercase tracking-wider text-foreground">Description</th>
+            <th class="px-3 py-2 text-[10px] font-bold uppercase tracking-wider text-foreground text-right">Contract sum</th>
+            <th class="px-3 py-2 text-[10px] font-bold uppercase tracking-wider text-foreground text-right">Previously approved</th>
+            <th class="px-3 py-2 text-[10px] font-bold uppercase tracking-wider text-foreground">This month claim</th>
+            <th class="px-3 py-2 text-[10px] font-bold uppercase tracking-wider text-foreground">Comments</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-border">
+          <% line_rows.each do |row| %>
+            <tr>
+              <td class="px-3 py-2 text-xs text-foreground">
+                <%= row[:description] %>
+                <% if row[:section] == "variation" %><span class="ml-1 text-[10px] font-semibold uppercase tracking-wider text-muted">variation</span><% end %>
+                <% if row[:error] %><span class="block text-[11px] text-danger-ink"><%= row[:error] %></span><% end %>
+              </td>
+              <td class="px-3 py-2 text-right text-xs tabular-nums whitespace-nowrap"><%= cash(row[:contract_sum_cents], @project) %></td>
+              <td class="px-3 py-2 text-right text-xs tabular-nums whitespace-nowrap"><%= cash(row[:previously_approved_cents], @project) %></td>
+              <td class="px-3 py-2">
+                <div class="flex items-center gap-1">
+                  <span class="text-xs text-muted"><%= currency_symbol(@project.money_currency) %></span>
+                  <%= text_field_tag "lines[#{row[:key]}][this_month_claim]", format("%.2f", row[:this_month_claim_cents].to_i / 100.0),
+                        inputmode: "decimal", autocomplete: "off",
+                        class: "form-control w-28 px-2 py-1 text-xs text-right tabular-nums",
+                        "aria-label": "#{row[:description]} this month claim" %>
+                </div>
+              </td>
+              <td class="px-3 py-2">
+                <%= text_field_tag "lines[#{row[:key]}][comments]", row[:comments], placeholder: "Optional note",
+                      class: "form-control w-full px-2 py-1 text-xs",
+                      "aria-label": "#{row[:description]} comments" %>
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <div class="flex flex-wrap items-center gap-3">
+    <button type="submit" class="app-button app-button--primary"><%= submit_label %></button>
+    <%= link_to "Cancel", project_payment_certificates_path(@project, anchor: "progress-claims"), class: "app-button app-button--secondary" %>
+  </div>
+<% end %>

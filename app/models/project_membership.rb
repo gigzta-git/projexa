@@ -35,8 +35,12 @@ class ProjectMembership < ApplicationRecord
 
   def member_of_the_projects_organization
     return if project.blank? || user.blank?
-    return if user.member_or_client? && user.organization_id == project.organization_id
+    return if user.member_or_client? && user.organization_id == project.organization_id && user.active?
 
-    errors.add(:user, "must be a member of the project's organization")
+    if user.member_or_client? && user.organization_id == project.organization_id
+      errors.add(:user, "must have an active account to be added to a project")
+    else
+      errors.add(:user, "must be a member of the project's organization")
+    end
   end
 end

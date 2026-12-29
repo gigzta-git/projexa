@@ -13,13 +13,19 @@ module Admin
     def index
       @certificates = @project.payment_certificates.latest_first.includes(:imported_by).to_a
       @latest_confirmed = @certificates.find(&:confirmed?)
-      @progress_claims = @project.progress_claims.latest_first.includes(:certified_by_certificate).to_a
+      claims = @project.progress_claims.latest_first.includes(:certified_by_certificate, :imported_by)
+      claims = claims.confirmed if Current.user.client?
+      @progress_claims = claims.to_a
+      @progress_claim_options = @progress_claims.select(&:confirmed?)
       # Match each claim to its payment certificate: the certified one when linked,
-      # otherwise the earliest certificate whose number/reference date covers it
-      # (including drafts, so the pairing is visible before confirmation).
+      # then a certificate uploaded against the claim, otherwise the earliest
+      # certificate whose number/reference date covers it (including drafts, so the
+      # pairing is visible before confirmation).
       @matched_certificate_by_claim = @progress_claims.each_with_object({}) do |claim, matches|
         matches[claim.id] = if claim.certified_by_certificate
                               claim.certified_by_certificate
+        elsif (explicit = @certificates.find { |certificate| certificate.progress_claim_id == claim.id })
+                              explicit
         else
                               @certificates.reverse.find { |certificate| claim.covered_by_certificate?(certificate) }
         end
@@ -30,6 +36,15 @@ module Admin
 
     def show
       @certificate = @project.payment_certificates.find(params[:id])
+      @linked_claim = @certificate.progress_claim
+      @active_team_members = @project.active_team_members.to_a
+      @certificate_recipient = if @linked_claim&.imported_by&.active?
+        @linked_claim.imported_by
+      elsif @certificate.cash_flow&.owner&.active?
+        @certificate.cash_flow.owner
+      else
+        @active_team_members.first
+      end
       @lines = @certificate.lines.ordered.includes(:trade)
       @latest = @project.payment_certificates.confirmed.latest_first.first
       @earlier = @certificate.confirmed? && @latest && @latest.id != @certificate.id
@@ -48,21 +63,34 @@ module Admin
                            alert: "Upload the payment certificate as a PDF."
       end
 
+      progress_claim = if params[:progress_claim_id].present?
+        claim = @project.progress_claims.find_by(id: params[:progress_claim_id])
+        if Current.user.client? && claim && !claim.confirmed?
+          return redirect_to project_payment_certificates_path(@project, anchor: "progress-claims"),
+                             alert: "That progress claim has not been submitted yet."
+        end
+        claim
+      end
+
       certificate = nil
       @project.with_lock do
         certificate = PaymentCertificateImporter.from_pdf(upload.path, project: @project, imported_by: Current.user,
-                                                          source_filename: upload.original_filename.to_s)
+                                                          source_filename: upload.original_filename.to_s,
+                                                          progress_claim: progress_claim)
         certificate.document.attach(io: File.open(upload.path, "rb"), filename: upload.original_filename.to_s,
                                     content_type: "application/pdf")
         audit!(certificate, :created, metadata: {
           number: certificate.number,
           assessed_cents: certificate.assessed_cents,
-          assessed_to_date_cents: certificate.assessed_to_date_cents
+          assessed_to_date_cents: certificate.assessed_to_date_cents,
+          progress_claim_id: progress_claim&.id,
+          progress_claim_number: progress_claim&.number
         })
       end
 
+      related = progress_claim ? " against Progress Claim No. #{progress_claim.number}" : ""
       redirect_to project_payment_certificate_path(@project, certificate),
-                  notice: "Payment Schedule No. #{certificate.number} saved as a draft — review the report, " \
+                  notice: "Payment Schedule No. #{certificate.number} saved as a draft#{related} — review the report, " \
                           "then confirm the import to apply it to the forecast."
     rescue PaymentCertificateImporter::Error => e
       redirect_to project_payment_certificates_path(@project), alert: e.message

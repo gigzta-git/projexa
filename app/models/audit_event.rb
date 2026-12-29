@@ -9,7 +9,7 @@ class AuditEvent < ApplicationRecord
   # `support_access` is a person, not a change: the platform owner reading an
   # organization's file they do not belong to. It is recorded on the record they
   # looked at, so that organization's trail says so.
-  KINDS = %w[created updated deleted confirmed certified support_access].freeze
+  KINDS = %w[created updated deleted confirmed certified issued support_access].freeze
 
   belongs_to :auditable, polymorphic: true
   belongs_to :user, optional: true
@@ -44,6 +44,7 @@ class AuditEvent < ApplicationRecord
     when "deleted" then "#{label} deleted"
     when "confirmed" then "#{label} confirmed — applied to the forecast"
     when "certified" then "#{label} certified — replaced by a payment certificate"
+    when "issued" then "#{label} issued — sent to the client"
     when "support_access" then "Opened by support (#{metadata["file"].presence || "a file"})"
     else kind.to_s.humanize
     end

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_28_000007) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_30_000000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -181,8 +181,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_000007) do
     t.jsonb "report", default: {}, null: false
     t.datetime "confirmed_at"
     t.bigint "cash_flow_id", null: false
+    t.bigint "progress_claim_id"
     t.index ["cash_flow_id"], name: "index_payment_certificates_on_cash_flow_id"
     t.index ["imported_by_id"], name: "index_payment_certificates_on_imported_by_id"
+    t.index ["progress_claim_id"], name: "index_payment_certificates_on_progress_claim_id"
   end
 
   create_table "progress_claim_lines", force: :cascade do |t|
@@ -223,9 +225,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_000007) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.bigint "cash_flow_id", null: false
+    t.string "origin", default: "imported", null: false
+    t.datetime "issued_at"
     t.index ["cash_flow_id"], name: "index_progress_claims_on_cash_flow_id"
     t.index ["certified_by_certificate_id"], name: "index_progress_claims_on_certified_by_certificate_id"
     t.index ["imported_by_id"], name: "index_progress_claims_on_imported_by_id"
+    t.index ["origin"], name: "index_progress_claims_on_origin"
   end
 
   create_table "project_delays", force: :cascade do |t|
@@ -583,6 +588,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_000007) do
   add_foreign_key "payment_certificate_lines", "payment_certificates", on_delete: :cascade
   add_foreign_key "payment_certificate_lines", "trades", on_delete: :nullify
   add_foreign_key "payment_certificates", "cash_flows", on_delete: :cascade
+  add_foreign_key "payment_certificates", "progress_claims", on_delete: :nullify
   add_foreign_key "payment_certificates", "users", column: "imported_by_id", on_delete: :nullify
   add_foreign_key "progress_claims", "cash_flows", on_delete: :cascade
   add_foreign_key "project_delays", "cash_flows", on_delete: :cascade

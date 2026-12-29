@@ -5,6 +5,7 @@
 # are actuals, and the remaining contract value is re-forecast from it.
 class PaymentCertificate < ApplicationRecord
   belongs_to :cash_flow
+  belongs_to :progress_claim, optional: true
   belongs_to :imported_by, class_name: "User", optional: true
   has_many :lines, class_name: "PaymentCertificateLine", dependent: :destroy, inverse_of: :payment_certificate
 
