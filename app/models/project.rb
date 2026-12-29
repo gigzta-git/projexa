@@ -35,6 +35,31 @@ class Project < ApplicationRecord
     currency.presence || organization&.resolved_currency || Organization::DEFAULT_CURRENCY
   end
 
+  # Active people who can work in this project: organization admins plus accepted
+  # members/clients with a project membership. Invited (pending) accounts are
+  # excluded so they are never offered as recipients or sharing targets.
+  def active_project_users
+    member_ids = project_memberships.select(:user_id)
+    shared_ids = CashFlowShare.joins(:cash_flow)
+                              .where(cash_flows: { project_id: id })
+                              .select(:user_id)
+    User.active.where(organization_id: organization_id)
+        .where("users.role = ? OR users.id IN (?) OR users.id IN (?)",
+               User.roles[:admin], member_ids, shared_ids)
+        .order(:username)
+  end
+
+  # Active contractor-side team (admins and members, not clients) for this project.
+  def active_team_members
+    active_project_users.where(role: %w[admin member])
+  end
+
+  # Active clients who can open this project or one of its cash flows — the
+  # recipients a member submits a progress claim to.
+  def active_clients
+    active_project_users.where(role: :client)
+  end
+
 
   # The cash flow plain project links, the Summary default and the projects list
   # show — the one marked default, falling back to the oldest.

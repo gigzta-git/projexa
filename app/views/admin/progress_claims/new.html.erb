@@ -1,0 +1,13 @@
+<div class="w-full mx-auto space-y-6">
+  <div class="flex items-center gap-4 pb-4 border-b border-border">
+    <%= link_to project_payment_certificates_path(@project, anchor: "progress-claims"),
+          class: "app-button app-button--secondary app-button--icon", title: "Back", aria: { label: "Back" } do %>
+      <%= icon "arrow-left", class: "w-5 h-5" %>
+    <% end %>
+    <div>
+      <h1 class="text-2xl font-bold text-foreground tracking-tight">Generate progress claim</h1>
+      <p class="text-sm text-muted"><%= @project.name %> · <%= @cash_flow.name %> · claim from its trade breakdown</p>
+    </div>
+  </div>
+  <%= render "generated_form", claim: @claim, line_rows: @line_rows, url: generate_project_progress_claims_path(@project), method: :post, submit_label: "Save draft" %>
+</div>

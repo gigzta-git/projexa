@@ -1,6 +1,12 @@
 <div class="space-y-6">
   <div class="flex flex-wrap items-center justify-between gap-4">
     <div class="flex items-center gap-3">
+      <%= link_to project_payment_certificates_path(@project),
+            class: "app-button app-button--secondary app-button--icon",
+            title: "Back to claims",
+            aria: { label: "Back to claims" } do %>
+        <%= icon "arrow-left", class: "w-5 h-5" %>
+      <% end %>
       <div>
         <p class="text-xs font-semibold uppercase tracking-wider text-muted">
           <%= link_to @project.name, project_home_path, class: "hover:text-accent-strong" %> ·
@@ -10,6 +16,7 @@
         <p class="text-sm text-muted mt-1">
           Issued <%= @certificate.date_issued.strftime("%d %b %Y") %> · reference date <%= @certificate.reference_date.strftime("%d %b %Y") %>
           · payment due <%= @certificate.payment_due_on.strftime("%d %b %Y") %>
+          <% if @linked_claim %> · submitted against <%= link_to @linked_claim.label, project_progress_claim_path(@project, @linked_claim), class: "font-semibold text-teal-dark hover:underline" %><% end %>
         </p>
       </div>
     </div>
@@ -33,6 +40,21 @@
       <% end %>
     </div>
   </div>
+
+  <% if @linked_claim %>
+    <div class="rounded-2xl border border-card-border bg-surface shadow-panel px-4 py-3 text-xs text-navy-soft">
+      Submitted in response to
+      <%= link_to @linked_claim.label, project_progress_claim_path(@project, @linked_claim), class: "font-semibold text-teal-dark hover:underline" %>
+      <% if @certificate.imported_by %>by <span class="font-semibold text-navy"><%= @certificate.imported_by.username %></span> (<%= @certificate.imported_by.role_labels.join(", ") %>)<% end %>,
+      to <span class="font-semibold text-navy"><%= @certificate_recipient&.username || @project.organization&.name %></span><% if @project.organization %> at <%= @project.organization.name %><% end %>
+      (active project team: <%= @active_team_members.map(&:username).to_sentence.presence || "none yet" %>).
+      <% if @linked_claim.certified? && @linked_claim.certified_by_certificate_id == @certificate.id %>
+        Confirmed — this certificate certifies the claim.
+      <% elsif @certificate.draft? %>
+        It is a draft until confirmed; confirming it certifies the claim and updates the forecast.
+      <% end %>
+    </div>
+  <% end %>
 
   <% if @certificate.draft? %>
     <section class="rounded-2xl border border-amber-border bg-amber-bg shadow-panel p-4 flex flex-wrap items-start justify-between gap-4">

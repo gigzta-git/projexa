@@ -147,10 +147,11 @@ class CashFlow < ApplicationRecord
     user.staff? || owner_id == user.id
   end
 
-  # People this cash flow can be shared with: members and clients who already
-  # have access to its project, apart from the owner (who always has it).
+  # Active members/clients who already have access to its project, plus active
+  # admins, apart from the owner (who always has it). Invited/pending accounts
+  # cannot be shared with.
   def shareable_users
-    project.organization.users.where.not(id: owner_id).order(:username)
+    project.active_project_users.where.not(id: owner_id).order(:username)
   end
 
   # Makes this the default cash flow for its owner (the one their project links

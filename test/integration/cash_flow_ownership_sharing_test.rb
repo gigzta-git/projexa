@@ -334,4 +334,28 @@ class CashFlowOwnershipSharingTest < ActionDispatch::IntegrationTest
     assert_includes badge.text, "+1"
     assert_includes badge["title"], users.first.username
   end
+  test "invited accounts are not active project members and cannot be shared a cash flow" do
+    invited = @org.users.create!(username: "invited_share_#{SecureRandom.hex(3)}",
+                                 email: "invited_share_#{SecureRandom.hex(3)}@example.com",
+                                 role: :member, invited_at: Time.current)
+    refute invited.active?
+    assert_not_includes @project.active_team_members.to_a, invited
+    membership = @project.project_memberships.new(user: invited)
+    refute membership.valid?
+    assert_includes membership.errors[:user].join, "active account"
+
+    assert_difference -> { CashFlow.count }, 1 do
+      sign_in_as @admin
+      post project_cash_flows_path(@project), params: { cash_flow: { name: "Active team flow", forecast_stance: "balanced" } }
+    end
+    flow = @project.cash_flows.find_by!(name: "Active team flow")
+    get share_project_cash_flow_path(@project, flow)
+    assert_response :success
+    assert_select "input[type=checkbox][name='user_ids[]'][value=?]", invited.id.to_s, count: 0
+    assert_select "input[type=checkbox][name='user_ids[]'][value=?]", @other_member.id.to_s
+
+    share = flow.cash_flow_shares.new(user: invited)
+    refute share.valid?
+    assert_includes share.errors[:user].join, "active account"
+  end
 end

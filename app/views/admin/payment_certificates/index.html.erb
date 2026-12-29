@@ -9,10 +9,20 @@
         <p class="text-sm text-muted mt-1">
           <%= pluralize(@certificates.size, "certificate") %> and
           <%= pluralize(@progress_claims.size, "progress claim") %> on record ·
-          confirm a progress claim to reduce the forecast, then upload its payment schedule to certify it
+          <% if Current.user.client? %>
+            submitted progress claims from the contractor appear here for review
+          <% else %>
+            confirm a progress claim to reduce the forecast, then upload its payment schedule to certify it
+          <% end %>
         </p>
       </div>
     </div>
+    <% unless Current.user.client? %>
+      <div class="flex flex-wrap items-center gap-2">
+        <%= link_to "Generate progress claim", new_project_progress_claim_path(@project),
+              class: "app-button app-button--primary" %>
+      </div>
+    <% end %>
   </div>
 
   <% if @result.certificates? %>
@@ -37,35 +47,56 @@
 
   <section id="progress-claims" class="rounded-2xl bg-surface border border-card-border shadow-panel overflow-hidden">
     <div class="px-4 py-3 bg-card-head border-b border-card-border flex flex-wrap items-center justify-between gap-2">
-      <h2 class="text-xs font-bold uppercase tracking-wider text-navy">Progress claims &amp; payment certificates</h2>
-      <span class="text-xs text-navy-soft">progress claim numbers, their corresponding payment certificates and uncertified values</span>
+      <h2 class="text-xs font-bold uppercase tracking-wider text-navy">Progress claim history</h2>
+      <span class="text-xs text-navy-soft">submitted claims, their payment certificates and uncertified values</span>
+    </div>
+    <div class="px-4 pt-3">
+      <div class="rounded-xl border border-card-border bg-surface-2/40 px-3 py-2 text-xs text-navy-soft">
+        <% if Current.user.client? %>
+          <span class="font-semibold text-navy">How it works:</span>
+          the contractor submits progress claims to you. Open a submitted claim and submit the payment certificate
+          against it — confirming the certificate certifies that claim and updates the forecast.
+        <% else %>
+          <span class="font-semibold text-navy">How it works:</span>
+          submit a progress claim to the client with <span class="font-semibold text-navy">Submit to client</span>.
+          The client — or your team — can submit the payment certificate against that specific claim; confirm the
+          certificate to certify the claim and update the forecast.
+        <% end %>
+      </div>
     </div>
     <div class="p-4 space-y-3">
-      <%= form_with url: project_progress_claims_path(@project), multipart: true, class: "space-y-3",
-            data: { controller: "import-progress file-submit",
-                    action: "submit->import-progress#submit change->file-submit#refresh",
-                    import_progress_busy_label_value: "Importing…" } do |form| %>
-        <div class="flex flex-wrap items-end gap-4">
-          <div>
-            <%= form.label :document, "Progress claim (XLSX)", for: "progress_claim_document", class: "form-label" %>
-            <%= form.file_field :document, id: "progress_claim_document", accept: ".xlsx", required: true,
-                  class: "form-file form-help text-xs file:mr-3 cursor-pointer",
-                  data: { file_submit_target: "input" } %>
+      <% unless Current.user.client? %>
+        <%= form_with url: project_progress_claims_path(@project), multipart: true, class: "space-y-3",
+              data: { controller: "import-progress file-submit",
+                      action: "submit->import-progress#submit change->file-submit#refresh",
+                      import_progress_busy_label_value: "Importing…" } do |form| %>
+          <div class="flex flex-wrap items-end gap-4">
+            <div>
+              <%= form.label :document, "Progress claim (XLSX)", for: "progress_claim_document", class: "form-label" %>
+              <%= form.file_field :document, id: "progress_claim_document", accept: ".xlsx", required: true,
+                    class: "form-file form-help text-xs file:mr-3 cursor-pointer",
+                    data: { file_submit_target: "input" } %>
+            </div>
+            <%= form.submit "Import progress claim",
+                  class: "app-button app-button--primary",
+                  data: { import_progress_target: "submit", file_submit_target: "submit" } %>
           </div>
-          <%= form.submit "Import progress claim",
-                class: "app-button app-button--primary",
-                data: { import_progress_target: "submit", file_submit_target: "submit" } %>
-        </div>
-        <%= render "admin/shared/import_progress",
-              title: "Processing the progress claim…",
-              hint: "Uploading and reading the workbook — usually a few seconds" %>
+          <%= render "admin/shared/import_progress",
+                title: "Processing the progress claim…",
+                hint: "Uploading and reading the workbook — usually a few seconds" %>
+        <% end %>
+        <p class="form-help">
+          The upload is a draft until you review the claim and confirm it. A confirmed claim reduces the matched trades'
+          forecast from the claim month forward by the uncertified This Month Claim values. When the payment schedule for
+          the claim is uploaded and confirmed below, the claim becomes certified and the certificate's assessed actuals
+          drive the forecast instead.
+        </p>
+      <% else %>
+        <p class="form-help">
+          Only submitted progress claims are shown here. Members of the contractor’s team submit claims to you for review;
+          download the PDF and upload the payment schedule below once it has been assessed.
+        </p>
       <% end %>
-      <p class="form-help">
-        The upload is a draft until you review the claim and confirm it. A confirmed claim reduces the matched trades'
-        forecast from the claim month forward by the uncertified This Month Claim values. When the payment schedule for
-        the claim is uploaded and confirmed below, the claim becomes certified and the certificate's assessed actuals
-        drive the forecast instead.
-      </p>
     </div>
     <% if @progress_claims.any? %>
       <% confirmed_claims = @progress_claims.select(&:confirmed?) %>
@@ -74,6 +105,7 @@
           <thead class="bg-surface-2/60 text-left">
             <tr>
               <th class="px-4 py-2 text-[10px] font-bold uppercase tracking-wider text-foreground">Progress claim</th>
+              <th class="px-4 py-2 text-[10px] font-bold uppercase tracking-wider text-foreground">Submitted</th>
               <th class="px-4 py-2 text-[10px] font-bold uppercase tracking-wider text-foreground">Claim month</th>
               <th class="px-4 py-2 text-[10px] font-bold uppercase tracking-wider text-foreground text-right">Claimed this month</th>
               <th class="px-4 py-2 text-[10px] font-bold uppercase tracking-wider text-foreground">Payment certificate</th>
@@ -92,6 +124,16 @@
                   <%= link_to "Progress Claim No. #{claim.number}", project_progress_claim_path(@project, claim),
                         class: "font-bold text-navy hover:text-accent-strong" %>
                   <span class="block text-[10px] text-muted">reference <%= claim.reference_date.strftime("%d %b %y") %></span>
+                </td>
+                <td class="px-4 py-2.5 text-xs whitespace-nowrap">
+                  <% if claim.draft? %>
+                    <span class="text-[10px] font-bold uppercase tracking-wider text-amber-text">draft — not submitted</span>
+                  <% else %>
+                    <span class="text-navy"><%= (claim.issued_at || claim.confirmed_at)&.strftime("%d %b %y") %></span>
+                    <% if claim.imported_by %>
+                      <span class="block text-[10px] text-muted">by <%= claim.imported_by.username %></span>
+                    <% end %>
+                  <% end %>
                 </td>
                 <td class="px-4 py-2.5 text-xs text-navy-soft whitespace-nowrap"><%= claim.reference_date.strftime("%b %Y") %></td>
                 <td class="px-4 py-2.5 text-right font-semibold text-navy whitespace-nowrap tabular-nums"><%= cash(claim.this_month_claim_cents, @project) %></td>
@@ -142,7 +184,7 @@
           <% if confirmed_claims.any? %>
             <tfoot class="bg-surface-2/60 font-bold text-navy">
               <tr>
-                <td class="px-4 py-2.5 text-xs" colspan="2">Confirmed claims total</td>
+                <td class="px-4 py-2.5 text-xs" colspan="3">Confirmed claims total</td>
                 <td class="px-4 py-2.5 text-right text-xs whitespace-nowrap tabular-nums"><%= cash(confirmed_claims.sum(&:this_month_claim_cents), @project) %></td>
                 <td></td>
                 <td class="px-4 py-2.5 text-right text-xs whitespace-nowrap tabular-nums"><%= cash(confirmed_claims.sum(&:certified_cents), @project) %></td>
@@ -155,7 +197,11 @@
       </div>
     <% else %>
       <p class="px-4 py-3 border-t border-card-border text-xs text-navy-soft">
-        No progress claims recorded yet. Upload the contractor's progress claim workbook above to reduce uncertified values from the forecast.
+        <% if Current.user.client? %>
+          No submitted progress claims yet.
+        <% else %>
+          No progress claims recorded yet. Upload the contractor's progress claim workbook above to reduce uncertified values from the forecast.
+        <% end %>
       </p>
     <% end %>
   </section>
@@ -171,6 +217,13 @@
                     action: "submit->import-progress#submit change->file-submit#refresh",
                     import_progress_busy_label_value: "Importing…" } do |form| %>
         <div class="flex flex-wrap items-end gap-4">
+          <div>
+            <%= label_tag :progress_claim_id, "Related progress claim", class: "form-label" %>
+            <%= select_tag :progress_claim_id,
+                  options_from_collection_for_select(@progress_claim_options, :id, :label),
+                  include_blank: "Not linked to a specific claim",
+                  class: "form-select" %>
+          </div>
           <div>
             <%= form.label :document, "Payment certificate (PDF)", for: "payment_certificate_document", class: "form-label" %>
             <%= form.file_field :document, id: "payment_certificate_document", accept: ".pdf", required: true,
@@ -197,8 +250,8 @@
 
   <section class="rounded-2xl bg-surface border border-card-border shadow-panel overflow-hidden">
     <div class="px-4 py-3 bg-card-head border-b border-card-border flex flex-wrap items-center justify-between gap-2">
-      <h2 class="text-xs font-bold uppercase tracking-wider text-navy">All payment certificates</h2>
-      <span class="text-xs text-navy-soft">newest first · the first row is the one the forecast uses</span>
+      <h2 class="text-xs font-bold uppercase tracking-wider text-navy">Payment certificate history</h2>
+      <span class="text-xs text-navy-soft">newest first · the first confirmed row is the one the forecast uses</span>
     </div>
     <% if @certificates.any? %>
       <div class="overflow-x-auto">
@@ -209,6 +262,7 @@
               <th class="px-4 py-2 text-[10px] font-bold uppercase tracking-wider text-foreground">Issued</th>
               <th class="px-4 py-2 text-[10px] font-bold uppercase tracking-wider text-foreground">Reference date</th>
               <th class="px-4 py-2 text-[10px] font-bold uppercase tracking-wider text-foreground">Payment due</th>
+              <th class="px-4 py-2 text-[10px] font-bold uppercase tracking-wider text-foreground">Submitted by</th>
               <th class="px-4 py-2 text-[10px] font-bold uppercase tracking-wider text-foreground text-right">Assessed this claim</th>
               <th class="px-4 py-2 text-[10px] font-bold uppercase tracking-wider text-foreground text-right">Certified to date</th>
               <th class="px-4 py-2 text-[10px] font-bold uppercase tracking-wider text-foreground text-right">Contract total</th>
@@ -231,6 +285,14 @@
                 <td class="px-4 py-2.5 text-xs text-navy-soft whitespace-nowrap"><%= certificate.date_issued.strftime("%d %b %y") %></td>
                 <td class="px-4 py-2.5 text-xs text-navy-soft whitespace-nowrap"><%= certificate.reference_date.strftime("%d %b %y") %></td>
                 <td class="px-4 py-2.5 text-xs text-navy whitespace-nowrap"><%= certificate.payment_due_on.strftime("%d %b %y") %></td>
+                <td class="px-4 py-2.5 text-xs whitespace-nowrap">
+                  <% if certificate.imported_by %>
+                    <span class="text-navy"><%= certificate.imported_by.username %></span>
+                    <span class="block text-[10px] text-muted"><%= certificate.imported_by.role_labels.join(", ") %></span>
+                  <% else %>
+                    <span class="text-muted">—</span>
+                  <% end %>
+                </td>
                 <td class="px-4 py-2.5 text-right font-semibold text-navy whitespace-nowrap"><%= cash(certificate.assessed_cents, @project) %></td>
                 <td class="px-4 py-2.5 text-right font-semibold text-navy whitespace-nowrap"><%= cash(certificate.assessed_to_date_cents, @project) %></td>
                 <td class="px-4 py-2.5 text-right text-navy-soft whitespace-nowrap"><%= cash(certificate.contract_total_cents, @project) %></td>
@@ -240,7 +302,9 @@
                     <% claims.each_with_index do |claim, index| %>
                       <%= " · " if index.positive? %>
                       <%= link_to claim.label, project_progress_claim_path(@project, claim), class: "font-semibold text-accent-strong hover:underline" %>
-                      <% unless claim.certified? %>
+                      <% if certificate.progress_claim_id == claim.id %>
+                        <span class="ml-1 text-[10px] font-semibold uppercase tracking-wider text-accent-strong">submitted for claim</span>
+                      <% elsif !claim.certified? %>
                         <span class="ml-1 text-[10px] font-semibold uppercase tracking-wider text-amber-text">matched</span>
                       <% end %>
                     <% end %>

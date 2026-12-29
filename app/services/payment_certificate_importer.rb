@@ -31,10 +31,11 @@ class PaymentCertificateImporter
     "nett valuation this claim"
   ].freeze
 
-  def self.from_pdf(path, project:, imported_by: nil, source_filename: nil)
+  def self.from_pdf(path, project:, imported_by: nil, source_filename: nil, progress_claim: nil)
     parsed = parse(pdf_text(path))
     new(project: project, imported_by: imported_by,
-        source_filename: source_filename.presence || File.basename(path.to_s)).import(parsed)
+        source_filename: source_filename.presence || File.basename(path.to_s),
+        progress_claim: progress_claim).import(parsed)
   end
 
   # pdftotext -layout keeps the row and column structure the parser needs. When
@@ -79,10 +80,11 @@ class PaymentCertificateImporter
     { summary: summary, lines: schedule[:lines], reasons: parse_reasons(lines) }
   end
 
-  def initialize(project:, imported_by: nil, source_filename: nil)
+  def initialize(project:, imported_by: nil, source_filename: nil, progress_claim: nil)
     @project = project
     @imported_by = imported_by
     @source_filename = source_filename
+    @progress_claim = progress_claim
   end
 
   # Stores the certificate and its lines in one go, mapping each line to a trade where
@@ -99,6 +101,7 @@ class PaymentCertificateImporter
       trades = trade_lookup
       certificate = @project.payment_certificates.create!(summary.merge(imported_by: @imported_by,
                                                                         source_filename: @source_filename,
+                                                                        progress_claim: @progress_claim,
                                                                         reasons: parsed[:reasons]))
       parsed[:lines].each do |line|
         description = line[:description]

@@ -1,6 +1,12 @@
 <div class="space-y-6">
   <div class="flex flex-wrap items-center justify-between gap-4">
     <div class="flex items-center gap-3">
+      <%= link_to project_payment_certificates_path(@project, anchor: "progress-claims"),
+            class: "app-button app-button--secondary app-button--icon",
+            title: "Back to claims",
+            aria: { label: "Back to claims" } do %>
+        <%= icon "arrow-left", class: "w-5 h-5" %>
+      <% end %>
       <div>
         <p class="text-xs font-semibold uppercase tracking-wider text-muted">
           <%= link_to @project.name, project_home_path, class: "hover:text-accent-strong" %> ·
@@ -15,23 +21,60 @@
       </div>
     </div>
     <div class="flex flex-wrap items-center gap-2">
-      <% if @claim.draft? %>
-        <%= button_to "Confirm progress claim", confirm_project_progress_claim_path(@project, @claim), method: :post,
-              class: "app-button app-button--primary" %>
-        <% if !Current.user.client? || @claim.imported_by_id == Current.user.id %>
+      <%= link_to document_project_progress_claim_path(@project, @claim),
+            class: "app-button app-button--secondary", title: "Download PDF", aria: { label: "Download PDF" } do %>
+        <%= icon "file-text", class: "w-4 h-4" %>
+        Download PDF
+      <% end %>
+      <% unless Current.user.client? %>
+        <% if @claim.editable? %>
+          <%= link_to "Edit draft", edit_project_progress_claim_path(@project, @claim),
+                class: "app-button app-button--secondary" %>
+          <%= button_to "Submit to client", issue_project_progress_claim_path(@project, @claim), method: :post,
+                class: "app-button app-button--primary" %>
           <%= button_to "Discard draft", project_progress_claim_path(@project, @claim), method: :delete,
                 form: { data: { turbo_confirm: "Discard Progress Claim No. #{@claim.number}? Nothing has been applied to the forecast." } },
                 class: "app-button app-button--danger" %>
-        <% end %>
-      <% elsif !Current.user.client? %>
+        <% elsif @claim.draft? %>
+          <%= button_to "Confirm progress claim", confirm_project_progress_claim_path(@project, @claim), method: :post,
+                class: "app-button app-button--primary" %>
+          <%= button_to "Discard draft", project_progress_claim_path(@project, @claim), method: :delete,
+                form: { data: { turbo_confirm: "Discard Progress Claim No. #{@claim.number}? Nothing has been applied to the forecast." } },
+                class: "app-button app-button--danger" %>
+        <% else %>
         <%= button_to "Remove claim", project_progress_claim_path(@project, @claim), method: :delete,
               form: { data: { turbo_confirm: "Remove Progress Claim No. #{@claim.number}? The forecast will be recalculated." } },
               class: "app-button app-button--danger" %>
+        <% end %>
       <% end %>
     </div>
   </div>
 
-  <% if @claim.draft? %>
+  <% if @claim.editable? %>
+    <section class="rounded-2xl border border-amber-border bg-amber-bg shadow-panel p-4">
+      <h2 class="text-sm font-bold uppercase tracking-wider text-amber-text">Draft — review before issuing</h2>
+      <p class="text-sm text-amber-ink mt-1">
+        Nothing has been applied to the forecast yet. Check the claim lines, then press
+        <span class="font-semibold">Submit to client</span> to send it to the client and apply
+        <%= cash(@claim.matched_this_month_cents, @project) %> from <%= @claim.claim_month.strftime("%b %Y") %> forward.
+      </p>
+      <p class="text-xs text-amber-ink mt-2">
+        <span class="font-semibold">Submitting to:</span>
+        <%= @active_clients.map(&:username).to_sentence.presence || "no active clients on this project yet — share it with an active client first" %>
+        <% if @project.organization %>at <%= @project.organization.name %><% end %>.
+      </p>
+    </section>
+  <% elsif @claim.generated? && @claim.issued? && !@claim.certified? %>
+    <section class="rounded-2xl border border-warning/40 bg-warning/10 shadow-panel p-4">
+      <h2 class="text-sm font-bold uppercase tracking-wider text-warning-ink">Issued to the client — reducing the forecast</h2>
+      <p class="text-sm text-navy-soft mt-1">
+        Submitted <%= @claim.issued_at&.strftime("%d %b %Y") %> to
+        <span class="font-semibold text-navy"><%= @active_clients.map(&:username).to_sentence.presence || "the project team" %></span>.
+        <%= cash(@claim.matched_this_month_cents, @project) %> of uncertified This Month Claim values reduce the matched
+        trades' forecast from <%= @claim.claim_month.strftime("%b %Y") %> forward until a payment certificate covers this claim.
+      </p>
+    </section>
+  <% elsif @claim.draft? %>
     <section class="rounded-2xl border border-amber-border bg-amber-bg shadow-panel p-4">
       <h2 class="text-sm font-bold uppercase tracking-wider text-amber-text">Draft — review before applying</h2>
       <p class="text-sm text-amber-ink mt-1">
@@ -62,6 +105,119 @@
       </p>
     </section>
   <% end %>
+
+  <section id="payment-certificate" class="rounded-2xl bg-surface border border-card-border shadow-panel overflow-hidden">
+    <div class="px-4 py-3 bg-card-head border-b border-card-border flex flex-wrap items-center justify-between gap-2">
+      <h2 class="text-xs font-bold uppercase tracking-wider text-navy">Claim history &amp; payment certificate</h2>
+      <span class="text-xs text-navy-soft">
+        <% if @claim.confirmed? %>
+          submitted <%= (@claim.issued_at || @claim.confirmed_at)&.strftime("%d %b %Y") %>
+          <% if @claim.imported_by %>by <%= @claim.imported_by.username %><% end %>
+          to <%= @active_clients.map(&:username).to_sentence.presence || "the project team" %>
+        <% else %>
+          draft — not submitted yet · will go to <%= @active_clients.map(&:username).to_sentence.presence || "no active clients yet" %>
+        <% end %>
+      </span>
+    </div>
+    <div class="p-4 space-y-4">
+      <div>
+        <h3 class="text-[10px] font-bold uppercase tracking-wider text-navy-soft mb-2">Payment certificates for this claim</h3>
+        <% if @related_certificates.any? %>
+          <div class="overflow-x-auto rounded-xl border border-border">
+            <table class="w-full text-sm">
+              <thead class="bg-surface-2/60 text-left">
+                <tr>
+                  <th class="px-3 py-2 text-[10px] font-bold uppercase tracking-wider text-foreground">Certificate</th>
+                  <th class="px-3 py-2 text-[10px] font-bold uppercase tracking-wider text-foreground">Status</th>
+                  <th class="px-3 py-2 text-[10px] font-bold uppercase tracking-wider text-foreground">Submitted by</th>
+                  <th class="px-3 py-2 text-[10px] font-bold uppercase tracking-wider text-foreground text-right">Assessed this claim</th>
+                  <th class="px-3 py-2 text-[10px] font-bold uppercase tracking-wider text-foreground text-right">Certified to date</th>
+                  <th class="px-3 py-2"></th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-border">
+                <% @related_certificates.each do |certificate| %>
+                  <tr>
+                    <td class="px-3 py-2 font-semibold text-navy whitespace-nowrap"><%= certificate.label %></td>
+                    <td class="px-3 py-2 text-xs whitespace-nowrap">
+                      <% if certificate.draft? %>
+                        <span class="text-[10px] font-bold uppercase tracking-wider text-amber-text">draft — awaiting confirmation</span>
+                      <% else %>
+                        <span class="text-[10px] font-bold uppercase tracking-wider text-accent-strong">confirmed</span>
+                      <% end %>
+                    </td>
+                    <td class="px-3 py-2 text-xs text-navy-soft whitespace-nowrap">
+                      <%= certificate.imported_by&.username || "—" %>
+                      <span class="block text-[10px] text-muted"><%= certificate.imported_by&.role_labels&.join(", ") %></span>
+                    </td>
+                    <td class="px-3 py-2 text-right font-semibold text-navy whitespace-nowrap tabular-nums"><%= cash(certificate.assessed_cents, @project) %></td>
+                    <td class="px-3 py-2 text-right text-navy-soft whitespace-nowrap tabular-nums"><%= cash(certificate.assessed_to_date_cents, @project) %></td>
+                    <td class="px-3 py-2 text-right">
+                      <%= link_to "View →", project_payment_certificate_path(@project, certificate),
+                            class: "text-xs font-semibold text-teal-dark hover:underline whitespace-nowrap" %>
+                    </td>
+                  </tr>
+                <% end %>
+              </tbody>
+            </table>
+          </div>
+        <% else %>
+          <p class="text-xs text-navy-soft">
+            No payment certificate has been submitted for this claim yet.
+            <% if @claim.confirmed? %>
+              <%= Current.user.client? ? "Submit the assessor's payment certificate below." : "The client or your team can submit the payment certificate below." %>
+            <% end %>
+          </p>
+        <% end %>
+      </div>
+
+      <% if @claim.confirmed? %>
+        <div class="rounded-xl border border-card-border bg-surface-2/30 p-4 space-y-3">
+          <div class="rounded-xl border border-teal/25 bg-teal/5 px-3 py-2 text-xs text-navy-soft">
+            <p class="text-[10px] font-bold uppercase tracking-wider text-teal-dark">Submitting to</p>
+            <p class="text-sm font-semibold text-navy mt-0.5">
+              <%= @claim_recipient&.username || @project.organization&.name %>
+              <% if @claim_recipient %> · <%= @claim_recipient.role_labels.join(", ") %><% end %>
+              <% if @project.organization %> · <%= @project.organization.name %><% end %>
+            </p>
+            <p class="mt-1">
+              Active project team:
+              <span class="font-medium text-navy"><%= @active_team_members.map(&:username).to_sentence.presence || "No active team members yet" %></span>.
+              This payment certificate will be linked to Progress Claim No. <%= @claim.number %> and visible to the active
+              project team.
+            </p>
+          </div>
+          <div>
+            <h3 class="text-[10px] font-bold uppercase tracking-wider text-navy-soft">Submit payment certificate for this claim</h3>
+            <p class="text-xs text-navy-soft mt-1">
+              Upload the payment schedule / certificate issued in response to Progress Claim No. <%= @claim.number %>.
+              It starts as a draft; confirm it to certify this claim and update the forecast.
+              <% if Current.user.client? %>This is your response to the contractor's submitted claim. <% end %>
+            </p>
+          </div>
+          <%= form_with url: project_payment_certificates_path(@project), multipart: true, class: "space-y-3",
+                data: { controller: "import-progress file-submit",
+                        action: "submit->import-progress#submit change->file-submit#refresh",
+                        import_progress_busy_label_value: "Uploading…" } do |form| %>
+            <%= hidden_field_tag :progress_claim_id, @claim.id %>
+            <div class="flex flex-wrap items-end gap-4">
+              <div>
+                <%= label_tag :document, "Payment certificate (PDF)", for: "claim_payment_certificate_document", class: "form-label" %>
+                <%= file_field_tag :document, id: "claim_payment_certificate_document", accept: ".pdf", required: true,
+                      class: "form-file form-help text-xs file:mr-3 cursor-pointer",
+                      data: { file_submit_target: "input" } %>
+              </div>
+              <%= submit_tag "Submit payment certificate", class: "app-button app-button--primary",
+                    data: { import_progress_target: "submit", file_submit_target: "submit" } %>
+            </div>
+            <%= render "admin/shared/import_progress",
+                  title: "Processing the payment certificate…",
+                  hint: "Uploading and reading the PDF — usually a few seconds" %>
+          <% end %>
+        </div>
+      <% end %>
+    </div>
+  </section>
 
   <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
     <div class="p-4 rounded-2xl bg-surface border border-card-border border-t-[3px] border-t-teal shadow-panel">
@@ -111,7 +267,9 @@
                   <%= link_to line.description, project_trade_path(@project, line.trade), class: "font-semibold text-accent-strong hover:underline" %>
                 <% else %>
                   <%= line.description %>
-                  <span class="ml-1 text-[10px] font-semibold uppercase tracking-wider text-amber-text">not matched</span>
+                  <% unless line.section == "variation" %>
+                    <span class="ml-1 text-[10px] font-semibold uppercase tracking-wider text-amber-text">not matched</span>
+                  <% end %>
                 <% end %>
               </td>
               <td class="px-4 py-2 text-xs text-navy-soft text-right whitespace-nowrap tabular-nums"><%= cash(line.contract_sum_cents, @project) %></td>

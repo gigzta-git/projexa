@@ -115,6 +115,13 @@ class User < ApplicationRecord
 
   MAX_USERNAME_LENGTH = 20
 
+  # An active account has accepted its invitation / holds a password. Invited
+  # accounts are pending until they accept, so they cannot be added to projects
+  # or chosen as recipients/sharing targets.
+  scope :active, -> { where.not(password_digest: nil) }
+
+  def active? = password_digest.present?
+
   # --- Roles ---------------------------------------------------------------
 
   # Can this user reach the admin area at all? Both an organization's admin and

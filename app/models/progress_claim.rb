@@ -5,8 +5,11 @@
 # Claim" values. When a payment certificate covering that claim is confirmed, the
 # claim is marked certified and the certificate drives the forecast instead.
 class ProgressClaim < ApplicationRecord
+  ORIGINS = %w[imported generated].freeze
+
   belongs_to :cash_flow
   belongs_to :imported_by, class_name: "User", optional: true
+  has_many :payment_certificates, dependent: :nullify
   belongs_to :certified_by_certificate, class_name: "PaymentCertificate", optional: true
   has_many :lines, class_name: "ProgressClaimLine", dependent: :destroy, inverse_of: :progress_claim
 
@@ -16,11 +19,14 @@ class ProgressClaim < ApplicationRecord
 
   validates :number, presence: true, numericality: { only_integer: true, greater_than: 0 },
                      uniqueness: { scope: :cash_flow_id }
+  validates :origin, inclusion: { in: ORIGINS }
   validates :reference_date, presence: true
   validates :contract_works_cents, :variations_cents, :contract_total_cents,
             :claimed_to_date_cents, :previously_approved_cents, :this_month_claim_cents,
             numericality: { only_integer: true }
 
+  scope :imported_origin, -> { where(origin: "imported") }
+  scope :generated, -> { where(origin: "generated") }
   scope :latest_first, -> { order(reference_date: :desc, number: :desc, id: :desc) }
   scope :confirmed, -> { where.not(confirmed_at: nil) }
   scope :drafts, -> { where(confirmed_at: nil) }
@@ -29,13 +35,27 @@ class ProgressClaim < ApplicationRecord
 
   def project = cash_flow&.project
 
+  def generated? = origin == "generated"
+  def imported? = origin == "imported"
+  def issued? = generated? && issued_at.present?
+  def editable? = generated? && draft?
   def label = "Progress Claim No. #{number}"
   def audit_label = label
   def draft? = confirmed_at.nil?
   def confirmed? = confirmed_at.present?
   def certified? = certified_at.present?
   def claim_month = reference_date.beginning_of_month
-  def status_label = draft? ? "Draft" : (certified? ? "Certified" : "Uncertified")
+  def status_label
+    if generated?
+      return "Draft" if draft?
+      return "Certified" if certified?
+      return "Issued" if issued?
+
+      "Uncertified"
+    else
+      draft? ? "Draft" : (certified? ? "Certified" : "Uncertified")
+    end
+  end
 
   def covered_by_certificate?(certificate)
     return false unless certificate
@@ -70,9 +90,11 @@ class ProgressClaim < ApplicationRecord
   # certificate as certified. Idempotent; returns the claims it changed.
   def self.certify_covered_by!(project: nil, certificate:, cash_flow: nil)
     owner = cash_flow || certificate.cash_flow || project&.plan_cash_flow
+    target_claim_id = certificate.progress_claim_id || 0
     claims = owner.progress_claims.confirmed
                     .where(certified_at: nil)
-                    .where("number <= ? OR reference_date <= ?", certificate.number, certificate.reference_date)
+                    .where("number <= ? OR reference_date <= ? OR id = ?",
+                           certificate.number, certificate.reference_date, target_claim_id)
                     .to_a
     claims.each do |claim|
       claim.update!(certified_at: Time.current, certified_by_certificate: certificate)
